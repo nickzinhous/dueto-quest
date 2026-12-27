@@ -13,6 +13,9 @@ import { CalendarView } from './components/CalendarView';
 import { AiTutorView } from './components/AiTutorView';
 import { SettingsModal } from './components/SettingsModal';
 import { LevelTestModal } from './components/LevelTestModal';
+import { TrainingHome } from './training/TrainingHome';
+import { TrainingRun } from './training/TrainingRun';
+import { RunMode } from './training/engine';
 import { GameFxOverlay } from './components/GameFxOverlay';
 import { UiLang } from './utils/i18n';
 
@@ -39,6 +42,8 @@ export default function App() {
   } | null>(null);
   const [randomAiLevel, setRandomAiLevel] = useState<CefrLevel | null>(null);
   const [aiScenarioJump, setAiScenarioJump] = useState<string | null>(null);
+
+  const [run, setRun] = useState<RunMode | null>(null);
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     return localStorage.getItem('dueto_game_theme') === 'light' ? 'light' : 'dark';
@@ -105,6 +110,7 @@ export default function App() {
           uiLang={uiLang}
           onAction={sendAction}
           onNavigate={setActiveTab}
+          onTrain={setRun}
           onJumpToDeck={(deckName) => {
             setSelectedDeckJump(deckName);
             setActiveTab('flashcards');
@@ -125,6 +131,10 @@ export default function App() {
           onOpenLevelTest={() => setLevelTestOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
         />
+      )}
+
+      {activeTab === 'train' && (
+        <TrainingHome room={room} activePlayer={activePlayer} uiLang={uiLang} onStart={setRun} />
       )}
 
       {activeTab === 'trail' && (
@@ -193,6 +203,8 @@ export default function App() {
           initialEpisodeId={voiceJump?.episodeId}
           initialSubTab={voiceJump?.subTab}
           onClearInitialVoice={() => setVoiceJump(null)}
+          onTrain={() => setRun('listening')}
+          uiLang={uiLang}
           onAction={sendAction}
         />
       )}
@@ -224,6 +236,8 @@ export default function App() {
           }}
         />
       )}
+
+      {run && <TrainingRun me={activeProfile} mode={run} pt={uiLang === 'pt'} onAction={sendAction} onClose={() => setRun(null)} />}
 
       {settingsOpen && (
         <SettingsModal

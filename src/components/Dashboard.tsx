@@ -10,6 +10,7 @@ import {
   Layers,
   MessageSquareHeart,
   Mic,
+  Play,
   Send,
   Skull,
   Sparkles,
@@ -29,12 +30,15 @@ import { BUILTIN_STORIES } from '../data/stories';
 import { createInitialBossRaidState, getBossMeta } from '../data/bosses';
 import { getDailyBundle, getTimeGreeting } from '../utils/dailyRotation';
 import {
+  assignRankedMatchmaking,
   getDefaultRating,
   getRankInfo,
   getSkillLabel,
   getSkillRatings,
   getWeakestSkill,
 } from '../utils/rating';
+import { RANDOM_AI_SCENARIOS } from '../data/randomTopics';
+import { byLevel, levelOf, pickNextStory } from '../utils/nextUp';
 import { RankCrestSvg } from './RankCrestSvg';
 import { TodayVisualWidget } from './TodayVisualWidget';
 import { speakText } from '../utils/speech';
@@ -47,6 +51,7 @@ interface DashboardProps {
   uiLang: UiLang;
   onAction: (type: string, payload: Record<string, unknown>) => Promise<unknown>;
   onNavigate: (tab: NavTab) => void;
+  onTrain: (mode: 'mix' | 'listening') => void;
   onJumpToDeck: (deckName: string) => void;
   onJumpToStory: (storyId: string) => void;
   onJumpToVoice: (episodeId?: string, subTab?: 'listening' | 'fluency') => void;
@@ -67,10 +72,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
   uiLang,
   onAction,
   onNavigate,
+  onTrain,
   onJumpToStory,
   onJumpToVoice,
   onJumpToAiScenario,
-  onOpenLevelTest,
 }) => {
   const t = UI_TEXT[uiLang];
   const isPt = uiLang === 'pt';
@@ -106,8 +111,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const myTrackStories = [...room.customStories, ...BUILTIN_STORIES].filter(
     (s) => s.lang === me.targetLang
   );
-  const nextStory =
-    myTrackStories.find((s) => !me.completedStoryIds.includes(s.id)) || myTrackStories[0];
+  const nextStory = pickNextStory(myTrackStories, me);
+  const chat = byLevel(RANDOM_AI_SCENARIOS.filter((x) => x.lang === me.targetLang), levelOf(me, 'speaking'))[0];
+  const match = assignRankedMatchmaking(me, 'overall');
+  const levels = match.stretchRatio && match.stretchLevel !== match.primaryLevel ? `${match.primaryLevel}/${match.stretchLevel}` : match.primaryLevel;
 
   const [bottomTab, setBottomTab] = useState<'duo' | 'picks' | 'tips' | 'activity'>('duo');
   const [openGrammarTip, setOpenGrammarTip] = useState(false);
@@ -134,62 +141,43 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const friendTips = room.friendTips || [];
 
   return (
-    <div className="stack-md">
-      {/* 1. COMPACT COZY HERO */}
-      <section
-        className="card"
-        style={{
-          padding: '18px 22px',
-          backgroundImage: `linear-gradient(100deg, rgba(17, 21, 34, 0.94) 0%, rgba(17, 21, 34, 0.84) 55%, rgba(17, 21, 34, 0.48) 100%), url('/cozy-hero.jpg')`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center right',
-          color: '#f5f2eb',
-          borderColor: 'rgba(246, 189, 65, 0.3)',
-        }}
-      >
-        <div className="row-between" style={{ flexWrap: 'wrap', gap: 14 }}>
-          <div className="row" style={{ gap: 14, alignItems: 'center' }}>
-            <RankCrestSvg level={myRank.tier.level} division={myRank.division} size={54} />
-            <div className="stack-sm" style={{ gap: 3 }}>
-              <h1 className="page-title" style={{ color: '#fff', fontSize: 24 }}>
-                {greeting}, {me.name}
-              </h1>
-              <div className="xs" style={{ color: 'rgba(245, 242, 235, 0.82)' }}>
-                {isPt ? myRank.divisionLabelPt : myRank.divisionLabelEn} ·{' '}
-                <strong>{myRating} pts</strong> ·{' '}
-                {isPt ? `Foco: ${getSkillLabel(weakestSkill, true)}` : `Focus: ${getSkillLabel(weakestSkill, false)}`}
-              </div>
-            </div>
+    <div className="dash">
+      <div className="dash-top">
+        <section className="th-hero">
+          <h1>{greeting}, {me.name}</h1>
+          <p>
+            {isPt
+              ? `Os monstros do Boss estão de folga e falando demais. Rodadas curtas em ${levels}, com reforço em ${getSkillLabel(weakestSkill, true).toLowerCase()}.`
+              : `The raid bosses are off duty and talking too much. Short rounds at ${levels}, with extra ${getSkillLabel(weakestSkill, false).toLowerCase()}.`}
+          </p>
+          <div className="th-row">
+            <button type="button" className="th-go" onClick={() => onTrain('mix')}><Play size={21} fill="currentColor" /> {isPt ? 'Treinar agora' : 'Train now'}</button>
+            <button type="button" className="th-alt" onClick={() => onTrain('listening')}><Headphones size={20} /> {isPt ? 'Só listening' : 'Listening only'}</button>
           </div>
-
-          <div className="row-wrap dash-hero-actions" style={{ gap: 8 }}>
-            <button className="btn btn-gold btn-sm dash-hero-btn" style={{ padding: '9px 14px' }} onClick={() => onNavigate('trail')}>
-              <Compass size={16} /> {isPt ? 'Ranqueada' : 'Ranked'}
-            </button>
-            <button
-              className="btn btn-sm dash-hero-btn"
-              style={{
-                background: 'rgba(17, 21, 34, 0.78)',
-                color: bossMeta.def.accent,
-                borderColor: `${bossMeta.def.accent}88`,
-                padding: '9px 12px',
-              }}
-              onClick={() => onNavigate('boss')}
-            >
-              <Skull size={16} /> Boss #{bossMeta.bossNumber} · {bossHpPct}%
-            </button>
-            <button
-              className="btn btn-sm dash-hero-btn"
-              style={{ background: 'rgba(17, 21, 34, 0.74)', color: '#fff', borderColor: 'rgba(255,255,255,0.22)', padding: '9px 12px' }}
-              onClick={onOpenLevelTest}
-            >
-              <Award size={16} /> {isPt ? 'Teste A1–C1' : 'Exam'}
-            </button>
-          </div>
+        </section>
+        <div className="dash-side">
+          <button type="button" className="dash-tile" onClick={() => onNavigate('trail')}>
+            <div className="crest"><RankCrestSvg level={myRank.tier.level} division={myRank.division} size={104} /></div>
+            <strong>{isPt ? 'Ranqueada' : 'Ranked'}</strong>
+            <span>{isPt ? myRank.divisionLabelPt : myRank.divisionLabelEn}, {myRating} pts</span>
+            <div className="bar"><i style={{ width: `${Math.max(4, myRank.pctInTier)}%`, background: myRank.tier.color }} /></div>
+          </button>
+          <button type="button" className="dash-tile" onClick={() => onNavigate('boss')}>
+            <img className="art" src={`/bosses/${bossMeta.def.artVariant}.jpg`} alt="" />
+            <strong>Boss Raid</strong>
+            <span>{isPt ? bossMeta.def.namePt : bossMeta.def.nameEn}</span>
+            <div className="bar" aria-label={`${bossHpPct}% HP`}><i style={{ width: `${bossHpPct}%`, background: '#ff6b6b' }} /></div>
+          </button>
         </div>
-      </section>
+      </div>
 
-      {/* 2. VISUAL CHARTS ROW (DAILY RING + 7-DAY RHYTHM BAR CHART) */}
+      <div className="dash-more">
+        <button type="button" onClick={() => onNavigate('flashcards')}><Layers size={24} /><span><b>{isPt ? 'Revisar cards' : 'Review cards'}</b><small>{dueCount ? (isPt ? `${Math.min(12, dueCount)} separados para hoje` : `${Math.min(12, dueCount)} picked for today`) : isPt ? 'Tudo em dia' : 'All caught up'}</small></span></button>
+        <button type="button" onClick={() => (nextStory ? onJumpToStory(nextStory.id) : onNavigate('stories'))}><BookOpen size={24} /><span><b>{isPt ? 'Ler uma história' : 'Read a story'}</b><small>{nextStory?.title}</small></span></button>
+        <button type="button" onClick={() => onJumpToVoice(undefined, 'fluency')}><Mic size={24} /><span><b>{isPt ? 'Soltar a língua' : 'Loosen up'}</b><small>{isPt ? 'Fale por 90 segundos' : 'Talk for 90 seconds'}</small></span></button>
+        <button type="button" onClick={() => onJumpToAiScenario(chat.id, chat.level)}><Sparkles size={24} /><span><b>{isPt ? 'Conversar com a IA' : 'Chat with the AI'}</b><small>{chat.title}</small></span></button>
+      </div>
+
       <TodayVisualWidget
         room={room}
         activePlayer={activePlayer}
@@ -197,77 +185,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
         onOpenCalendar={() => onNavigate('calendar')}
         onOpenRanked={() => onNavigate('trail')}
       />
-
-      {/* 3. COMPACT FREE MODE SHORTCUT STRIP */}
-      <div className="grid-4" style={{ gap: 10 }}>
-        <button
-          type="button"
-          className="card row-between dash-shortcut-card"
-          style={{ padding: '12px 14px', textAlign: 'left', borderLeft: '3px solid var(--sky)' }}
-          onClick={() => (nextStory ? onJumpToStory(nextStory.id) : onNavigate('stories'))}
-        >
-          <div className="row" style={{ gap: 10, minWidth: 0 }}>
-            <BookOpen size={18} color="var(--sky)" style={{ flexShrink: 0 }} />
-            <div style={{ minWidth: 0 }}>
-              <div className="small" style={{ fontWeight: 700 }}>{isPt ? 'História' : 'Story'}</div>
-              <div className="xs muted" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {nextStory ? nextStory.title : 'Stories'}
-              </div>
-            </div>
-          </div>
-          <ArrowRight size={16} color="var(--ink-soft)" className="mobile-only" style={{ flexShrink: 0 }} />
-        </button>
-
-        <button
-          type="button"
-          className="card row-between dash-shortcut-card"
-          style={{ padding: '12px 14px', textAlign: 'left', borderLeft: `3px solid ${isEn ? 'var(--ca)' : 'var(--br)'}` }}
-          onClick={() => onNavigate('flashcards')}
-        >
-          <div className="row" style={{ gap: 10, minWidth: 0 }}>
-            <Layers size={18} color={isEn ? 'var(--ca)' : 'var(--br)'} style={{ flexShrink: 0 }} />
-            <div style={{ minWidth: 0 }}>
-              <div className="small" style={{ fontWeight: 700 }}>Flashcards</div>
-              <div className="xs muted">{dueCount} {isPt ? 'hoje' : 'due'}</div>
-            </div>
-          </div>
-          <ArrowRight size={16} color="var(--ink-soft)" className="mobile-only" style={{ flexShrink: 0 }} />
-        </button>
-
-        <button
-          type="button"
-          className="card row-between dash-shortcut-card"
-          style={{ padding: '12px 14px', textAlign: 'left', borderLeft: '3px solid var(--voice)' }}
-          onClick={() => onJumpToVoice(undefined, 'fluency')}
-        >
-          <div className="row" style={{ gap: 10, minWidth: 0 }}>
-            <Mic size={18} color="var(--voice)" style={{ flexShrink: 0 }} />
-            <div style={{ minWidth: 0 }}>
-              <div className="small" style={{ fontWeight: 700 }}>{isPt ? 'Fala & Ditado' : 'Voice'}</div>
-              <div className="xs muted">{isPt ? 'Treino livre' : 'Free drill'}</div>
-            </div>
-          </div>
-          <ArrowRight size={16} color="var(--ink-soft)" className="mobile-only" style={{ flexShrink: 0 }} />
-        </button>
-
-        <button
-          type="button"
-          className="card row-between dash-shortcut-card"
-          style={{ padding: '12px 14px', textAlign: 'left', borderLeft: '3px solid var(--coop)' }}
-          onClick={() => onJumpToAiScenario(daily.dailyAiScenario.id, daily.dailyAiScenario.level)}
-        >
-          <div className="row" style={{ gap: 10, minWidth: 0 }}>
-            <Sparkles size={18} color="var(--coop)" style={{ flexShrink: 0 }} />
-            <div style={{ minWidth: 0 }}>
-              <div className="small" style={{ fontWeight: 700 }}>{isPt ? 'Chat IA' : 'AI Chat'}</div>
-              <div className="xs muted" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {daily.dailyAiScenario.title}
-              </div>
-            </div>
-          </div>
-          <ArrowRight size={16} color="var(--ink-soft)" className="mobile-only" style={{ flexShrink: 0 }} />
-        </button>
-      </div>
 
       {/* 4. SINGLE CLEAN TABBED HUB (AMIGOS · DESTAQUES · DICAS · ATIVIDADE) */}
       <section className="card stack-md" style={{ padding: 18 }}>
@@ -385,7 +302,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <strong className="small">{daily.dailyListening.title}</strong>
               </div>
               <div className="row" style={{ gap: 6 }}>
-                <button className="btn btn-sm btn-primary" onClick={() => onJumpToAiScenario(daily.dailyAiScenario.id, daily.dailyAiScenario.level)}>
+                <button className="btn btn-sm btn-primary" onClick={() => onJumpToAiScenario(chat.id, chat.level)}>
                   Chat IA
                 </button>
                 <button className="btn btn-sm" onClick={() => onJumpToVoice(daily.dailyListening.id, 'listening')}>

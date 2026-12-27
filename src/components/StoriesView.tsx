@@ -23,6 +23,7 @@ import { BUILTIN_STORIES } from '../data/stories';
 import { speakText, stopSpeaking } from '../utils/speech';
 import { getTodayKey } from '../utils/srs';
 import { playSfx, triggerRewardFx } from '../utils/gameFx';
+import { byLevel, levelOf, pickNextStory } from '../utils/nextUp';
 import { UiLang } from '../utils/i18n';
 
 interface StoriesViewProps {
@@ -109,8 +110,8 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
     [allStories, me.targetLang]
   );
   const nextUnreadStory = useMemo(
-    () => myTrackStories.find((s) => !me.completedStoryIds.includes(s.id)) || myTrackStories[0] || null,
-    [myTrackStories, me.completedStoryIds]
+    () => pickNextStory(myTrackStories, me),
+    [myTrackStories, me]
   );
 
   const visibleStories = useMemo(() => {
@@ -881,6 +882,7 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
   // ============================================
   // CLEAN LIBRARY VIEW
   // ============================================
+  const moreStories = byLevel(myTrackStories.filter((s) => s.id !== nextUnreadStory?.id && !me.completedStoryIds.includes(s.id)), levelOf(me, 'reading')).slice(0, 4);
   const myReadCount = myTrackStories.filter((s) => me.completedStoryIds.includes(s.id)).length;
 
   return (
@@ -896,11 +898,6 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
         </div>
 
         <div className="row-wrap story-lib-actions" style={{ gap: 8 }}>
-          {nextUnreadStory && (
-            <button className="btn btn-gold btn-sm story-lib-btn" onClick={() => setSelectedStoryId(nextUnreadStory.id)}>
-              <BookOpen size={15} /> {isPt ? 'Continuar Leitura' : 'Continue Reading'}
-            </button>
-          )}
           <button className="btn btn-sm story-lib-btn" onClick={() => setShowWriteForm((v) => !v)}>
             <Plus size={15} /> {isPt ? 'Escrever História' : 'Write Story'}
           </button>
@@ -954,6 +951,24 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
         </form>
       )}
 
+      {nextUnreadStory && (
+        <section className="next-up">
+          <p>{isPt ? `Escolhida para o seu nível, ${nextUnreadStory.level}. ${nextUnreadStory.readMinutes} minutos.` : `Picked for your level, ${nextUnreadStory.level}. ${nextUnreadStory.readMinutes} minutes.`}</p>
+          <h2>{nextUnreadStory.title}</h2>
+          <p>{nextUnreadStory.subtitle}</p>
+          <button type="button" className="th-go" onClick={() => setSelectedStoryId(nextUnreadStory.id)}><BookOpen size={20} /> {isPt ? 'Ler agora' : 'Read now'}</button>
+        </section>
+      )}
+
+      <div className="dash-more">
+        {moreStories.map((s) => (
+          <button key={s.id} type="button" onClick={() => setSelectedStoryId(s.id)}><BookOpen size={24} /><span><b>{s.title}</b><small>{s.level}, {s.readMinutes} min</small></span></button>
+        ))}
+      </div>
+
+      <details className="library">
+      <summary>{isPt ? `Ver as ${allStories.length} histórias` : `Browse all ${allStories.length} stories`}</summary>
+      <div className="stack-md">
       {/* Search + Compact Filters */}
       <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
         <div className="row-wrap story-search-row" style={{ gap: 8, flex: 1 }}>
@@ -1042,6 +1057,8 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
           );
         })}
       </div>
+      </div>
+      </details>
     </div>
   );
 };

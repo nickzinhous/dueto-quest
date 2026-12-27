@@ -16,6 +16,7 @@ import {
 import { CefrLevel, Flashcard, PlayerId, RoomState, Story } from '../types';
 import { LiveSpeechController, speakText, startLiveSpeechSession, stopSpeaking } from '../utils/speech';
 import { getTodayKey } from '../utils/srs';
+import { byLevel, levelOf } from '../utils/nextUp';
 import { UiLang } from '../utils/i18n';
 import {
   pickRandom,
@@ -80,9 +81,14 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
 
   const hasGemini = Boolean(apiKey.trim() || serverHasAi);
 
+  const scenariosAtMyLevel = () => {
+    const near = byLevel(scenariosForLang, levelOf(me, 'speaking'));
+    return near.filter((s) => s.level === near[0].level);
+  };
+
   // Chat state — starts with a fresh random scenario!
   const [activeScenario, setActiveScenario] = useState<RandomScenario>(() =>
-    pickRandom(RANDOM_AI_SCENARIOS.filter((s) => s.lang === lang))
+    pickRandom(scenariosAtMyLevel())
   );
   const [chatLevel, setChatLevel] = useState<CefrLevel>(activeScenario.level);
   const [chatInput, setChatInput] = useState('');
@@ -144,14 +150,14 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
   const rollRandomScenario = (preferredLevel?: CefrLevel) => {
     const levelPool = preferredLevel
       ? scenariosForLang.filter((s) => s.level === preferredLevel)
-      : scenariosForLang;
+      : scenariosAtMyLevel();
     const pool = levelPool.length ? levelPool : scenariosForLang;
     const next = pickRandom(pool, activeScenario);
     applyScenario(next);
   };
 
   useEffect(() => {
-    const picked = pickRandom(scenariosForLang);
+    const picked = pickRandom(scenariosAtMyLevel());
     applyScenario(picked);
   }, [lang]);
 
@@ -188,7 +194,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
 
   // Story & Card Generator state
   const [storyTopic, setStoryTopic] = useState('');
-  const [storyLevel, setStoryLevel] = useState<CefrLevel>('B1');
+  const [storyLevel, setStoryLevel] = useState<CefrLevel>(() => levelOf(me, 'reading'));
   const [storyLoading, setStoryLoading] = useState(false);
   const [cardsLoading, setCardsLoading] = useState(false);
   const [generatedStory, setGeneratedStory] = useState<Story | null>(null);

@@ -1,4 +1,5 @@
 import { Flashcard, LangCode } from '../types';
+import { CORE_EN_CARDS, CORE_PT_CARDS } from './flashcardsCore';
 import { RAW_EN_CA_CARDS } from './flashcardsEnCa';
 import { EXTRA_EN_CA_CARDS } from './flashcardsEnCaExtra';
 import { RAW_PT_BR_CARDS } from './flashcardsPtBr';
@@ -12,8 +13,8 @@ function todayIso() {
 export function buildSeedCards(lang: LangCode): Flashcard[] {
   const source =
     lang === 'en-CA'
-      ? [...RAW_EN_CA_CARDS, ...EXTRA_EN_CA_CARDS]
-      : [...RAW_PT_BR_CARDS, ...EXTRA_PT_BR_CARDS];
+      ? [...CORE_EN_CARDS, ...RAW_EN_CA_CARDS, ...EXTRA_EN_CA_CARDS]
+      : [...CORE_PT_CARDS, ...RAW_PT_BR_CARDS, ...EXTRA_PT_BR_CARDS];
   const dueDate = todayIso();
   return source.map((c) => ({
     ...c,

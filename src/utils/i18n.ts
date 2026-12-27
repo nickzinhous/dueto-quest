@@ -3,11 +3,12 @@ export type UiLang = 'pt' | 'en';
 export const UI_TEXT = {
   pt: {
     navToday: 'Hoje',
+    navTrain: 'Treino',
     navTrail: 'Ranqueada',
     navBoss: 'Boss Raid',
     navCards: 'Cards',
     navStories: 'Histórias',
-    navVoice: 'Listening & Voz',
+    navVoice: 'Voz & áudios',
     navCoop: 'Juntos',
     navCalendar: 'Calendário',
     navAi: 'IA Tutor',
@@ -39,11 +40,12 @@ export const UI_TEXT = {
   },
   en: {
     navToday: 'Today',
+    navTrain: 'Training',
     navTrail: 'Ranked',
     navBoss: 'Boss Raid',
     navCards: 'Cards',
     navStories: 'Stories',
-    navVoice: 'Listening & Voice',
+    navVoice: 'Voice & audio',
     navCoop: 'Together',
     navCalendar: 'Calendar',
     navAi: 'AI Tutor',

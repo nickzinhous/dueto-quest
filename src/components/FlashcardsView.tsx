@@ -3,28 +3,26 @@ import {
   Check,
   Gift,
   Layers,
-  Mic,
   Plus,
   RotateCcw,
-  Sparkles,
   Trash2,
   Volume2,
 } from 'lucide-react';
 import { CefrLevel, Flashcard, PlayerId, RoomState } from '../types';
 import {
   computeNextSrs,
-  formatIntervalHint,
   getTodayKey,
   isCardDue,
   ReviewRating,
 } from '../utils/srs';
-import {
-  getSpeechRecognitionCtor,
-  scorePronunciation,
-  speakText,
-} from '../utils/speech';
-import { playSfx, triggerRewardFx } from '../utils/gameFx';
+import { speakText } from '../utils/speech';
+import { isCore, isLocal } from '../data/flashcardsCore';
+import { shuffle } from '../training/engine';
+import { CardReview } from './CardReview';
+import { byLevel, levelOf } from '../utils/nextUp';
 import { UiLang } from '../utils/i18n';
+
+const SESSION = 12;
 
 interface FlashcardsViewProps {
   room: RoomState;
@@ -57,14 +55,6 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
   const [mode, setMode] = useState<'review' | 'browse' | 'create'>('review');
   const [selectedDeck, setSelectedDeck] = useState<string>(initialDeck || 'ALL');
   const [levelFilter, setLevelFilter] = useState<'ALL' | CefrLevel>('ALL');
-  const [cramMode, setCramMode] = useState(false);
-  const [cramIndex, setCramIndex] = useState(0);
-  const [flipped, setFlipped] = useState(false);
-  const [slowAudio, setSlowAudio] = useState(false);
-  const [clozeMode, setClozeMode] = useState(false);
-  const [typeMode, setTypeMode] = useState(false);
-  const [typedGuess, setTypedGuess] = useState('');
-  const [sessionReviewed, setSessionReviewed] = useState(0);
 
   // Bulk paste import
   const [bulkText, setBulkText] = useState('');
@@ -74,14 +64,10 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
       setSelectedDeck(initialDeck);
       setLevelFilter('ALL');
       setMode('review');
-      setCramIndex(0);
       onClearInitialDeck?.();
     }
   }, [initialDeck, onClearInitialDeck]);
 
-  // Pronunciation quick-check on card
-  const [listening, setListening] = useState(false);
-  const [spokenResult, setSpokenResult] = useState<{ text: string; score: number } | null>(null);
 
   // Create / Gift card form
   const [giftToPartner, setGiftToPartner] = useState(false);
@@ -118,90 +104,37 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
   }, [myCards, selectedDeck, levelFilter]);
 
   const dueQueue = useMemo(() => {
-    return filteredCards.filter((c) => isCardDue(c.srs));
-  }, [filteredCards]);
+    // What is already being learned comes back first. New words follow at the player's level: everyday ones,
+    // then the rest of the units. Local slang stays in the full list until the player opens that deck.
+    const due = byLevel(filteredCards.filter((c) => isCardDue(c.srs)), levelOf(me, 'vocab'));
+    const fresh = due.filter((c) => !c.srs.lastReviewed);
+    const own = (c: Flashcard) => c.createdBy !== 'system';
+    return [
+      ...due.filter((c) => c.srs.lastReviewed),
+      ...fresh.filter(own),
+      ...fresh.filter((c) => !own(c) && isCore(c.id)),
+      ...fresh.filter((c) => !own(c) && !isCore(c.id) && (selectedDeck !== 'ALL' || !isLocal(c))),
+    ];
+  }, [filteredCards, me, selectedDeck]);
 
-  const activeCard: Flashcard | undefined = cramMode
-    ? filteredCards[cramIndex % Math.max(1, filteredCards.length)]
-    : dueQueue[0];
+  // A round is picked once and stays put while the room syncs in the background.
+  const [cramMode, setCramMode] = useState(false);
+  const [round, setRound] = useState(0);
+  const pick = () => (cramMode ? shuffle(filteredCards) : dueQueue).slice(0, SESSION);
+  const [session, setSession] = useState<Flashcard[]>(pick);
+  const startRound = () => {
+    setSession(pick());
+    setRound((n) => n + 1);
+  };
+  useEffect(startRound, [selectedDeck, levelFilter, cramMode, activePlayer, myCards.length === 0]);
 
-  useEffect(() => {
-    setFlipped(false);
-    setSpokenResult(null);
-    setTypedGuess('');
-  }, [activeCard?.id, activePlayer]);
-
-  const handleRate = async (rating: ReviewRating) => {
-    if (!activeCard) return;
-    const nextSrs = computeNextSrs(activeCard.srs, rating);
-    const xpGain = rating === 'again' ? 4 : rating === 'easy' ? 12 : 9;
-    const ratingDelta = rating === 'again' ? -4 : rating === 'hard' ? 2 : rating === 'easy' ? 8 : 5;
-    await onAction('REVIEW_CARD', {
+  const handleRate = (card: Flashcard, rating: ReviewRating) =>
+    onAction('REVIEW_CARD', {
       playerId: activePlayer,
-      cardId: activeCard.id,
-      srs: nextSrs,
-      xp: xpGain,
-      ratingDelta,
+      cardId: card.id,
+      srs: computeNextSrs(card.srs, rating),
+      xp: rating === 'again' ? 4 : rating === 'easy' ? 12 : 9,
     });
-    if (rating === 'again') {
-      playSfx('click');
-    } else {
-      triggerRewardFx(`+${xpGain} XP ✨`, (sessionReviewed + 1) % 5 === 0, 'correct');
-    }
-    setSessionReviewed((n) => n + 1);
-    setFlipped(false);
-    setSpokenResult(null);
-    if (cramMode) {
-      setCramIndex((idx) => idx + 1);
-    }
-  };
-
-  // Keyboard shortcuts during review
-  useEffect(() => {
-    if (mode !== 'review' || !activeCard) return;
-    const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.code === 'Space') {
-        e.preventDefault();
-        setFlipped((f) => !f);
-      } else if (flipped) {
-        if (e.key === '1') handleRate('again');
-        if (e.key === '2') handleRate('hard');
-        if (e.key === '3') handleRate('good');
-        if (e.key === '4') handleRate('easy');
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [mode, activeCard, flipped]);
-
-  const handleSpeakCheck = () => {
-    if (!activeCard) return;
-    const Ctor = getSpeechRecognitionCtor();
-    if (!Ctor) {
-      setSpokenResult({
-        text: 'Speech recognition is available in Chrome / Edge.',
-        score: -1,
-      });
-      return;
-    }
-    const rec = new Ctor();
-    rec.lang = activeCard.lang;
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    setListening(true);
-    rec.onresult = (evt: any) => {
-      const transcript = evt.results?.[0]?.[0]?.transcript || '';
-      const cleanTarget = activeCard.front.split('/')[0].replace(/\(.*?\)/g, '').trim();
-      const { score } = scorePronunciation(cleanTarget, transcript);
-      setSpokenResult({ text: transcript, score });
-      setListening(false);
-    };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => setListening(false);
-    rec.start();
-  };
 
   const handleCreateCard = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -255,9 +188,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
       <div className="page-header">
         <div>
           <h1 className="page-title">Flashcards</h1>
-          <p className="page-subtitle">
-            {dueQueue.length} para revisar agora · {isCa ? 'Canadian English (A1→C1)' : 'Brazilian Portuguese (A1→C1)'}
-          </p>
+          <p className="page-subtitle">{isPt ? 'Escreva o que você acha que significa. O site avalia e escolhe quando a palavra volta.' : 'Write what you think it means. We check it and pick when the word comes back.'}</p>
         </div>
 
         <div className="tabs fc-mode-tabs">
@@ -265,7 +196,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
             className={`tab-btn ${mode === 'review' ? 'active' : ''}`}
             onClick={() => setMode('review')}
           >
-            {isPt ? 'Revisar' : 'Review'} ({dueQueue.length})
+            {isPt ? 'Revisar' : 'Review'}
           </button>
           <button
             className={`tab-btn ${mode === 'browse' ? 'active' : ''}`}
@@ -284,7 +215,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
       </div>
 
       {/* Clean Deck Dropdown & Level Filter */}
-      {mode !== 'create' && (
+      {mode === 'browse' && (
         <div className="row-between fc-filters-bar" style={{ flexWrap: 'wrap', gap: 10 }}>
           <select
             className="select fc-deck-select"
@@ -292,7 +223,6 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
             value={selectedDeck}
             onChange={(e) => {
               setSelectedDeck(e.target.value);
-              setCramIndex(0);
             }}
             aria-label="Select deck or unit"
           >
@@ -314,7 +244,6 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
                 style={{ padding: '5px 11px', fontSize: 12 }}
                 onClick={() => {
                   setLevelFilter(lvl);
-                  setCramIndex(0);
                 }}
               >
                 {lvl === 'ALL' ? 'All A1–C1' : lvl}
@@ -327,250 +256,28 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
       {/* MODE 1: REVIEW */}
       {mode === 'review' && (
         <div className="stack-md" style={{ maxWidth: 680, margin: '0 auto', width: '100%' }}>
-          {activeCard ? (
-            <>
-              <div className="row-between xs muted fc-review-bar" style={{ flexWrap: 'wrap', gap: 10 }}>
-                <span>
-                  {cramMode
-                    ? `Free practice · Card ${(cramIndex % filteredCards.length) + 1} of ${filteredCards.length}`
-                    : `${dueQueue.length} remaining in queue · ${sessionReviewed} reviewed this session`}
-                </span>
-                <div className="row-wrap fc-toggles-row" style={{ gap: 10 }}>
-                  <label className="row fc-toggle-chip" style={{ gap: 6, cursor: 'pointer' }} title="Pratique completando a lacuna na frase">
-                    <input
-                      type="checkbox"
-                      checked={clozeMode}
-                      onChange={(e) => setClozeMode(e.target.checked)}
-                    />
-                    Completar frase
-                  </label>
-                  <label className="row fc-toggle-chip" style={{ gap: 6, cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={typeMode}
-                      onChange={(e) => setTypeMode(e.target.checked)}
-                    />
-                    Type recall
-                  </label>
-                  <label className="row fc-toggle-chip" style={{ gap: 6, cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={slowAudio}
-                      onChange={(e) => setSlowAudio(e.target.checked)}
-                    />
-                    0.75x audio
-                  </label>
-                </div>
-              </div>
-
-              <div className={`flashcard-stage ${flipped ? 'is-flipped' : ''}`}>
-                <div className="row-between fc-stage-top" style={{ flexWrap: 'wrap', gap: 10 }}>
-                  <div className="row-wrap">
-                    <span className={`pill ${activeCard.lang === 'en-CA' ? 'pill-ca' : 'pill-br'}`}>
-                      {activeCard.level}
-                    </span>
-                    <span className="pill">{activeCard.deck}</span>
-                    {activeCard.giftedBy && room.players[activeCard.giftedBy] && (
-                      <span className="pill pill-coop">
-                        <Gift size={12} /> From {room.players[activeCard.giftedBy].name.split(' ')[0]}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="row" style={{ gap: 6 }}>
-                    <button
-                      className="btn btn-sm"
-                      onClick={() =>
-                        speakText(activeCard.front, activeCard.lang, {
-                          rate: slowAudio ? 0.75 : 1,
-                        })
-                      }
-                      title="Listen to pronunciation"
-                    >
-                      <Volume2 size={14} /> Listen
-                    </button>
-                    <button
-                      className={`btn btn-sm ${listening ? 'btn-primary' : ''}`}
-                      onClick={handleSpeakCheck}
-                      title="Test your pronunciation"
-                    >
-                      <Mic size={14} /> {listening ? 'Listening...' : 'Say It'}
-                    </button>
-                  </div>
-                </div>
-
-                <div style={{ padding: '18px 0' }}>
-                  {clozeMode && !flipped ? (
-                    <div className="stack-sm">
-                      <span className="pill pill-voice" style={{ width: 'fit-content' }}>
-                        Complete a frase
-                      </span>
-                      <div style={{ fontFamily: 'var(--font-serif)', fontSize: 24, lineHeight: 1.5, marginTop: 6 }}>
-                        {(() => {
-                          const targetWord = activeCard.front
-                            .split('/')[0]
-                            .replace(/\(.*?\)/g, '')
-                            .trim();
-                          const esc = targetWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                          const masked =
-                            targetWord.length >= 3 && new RegExp(esc, 'i').test(activeCard.example)
-                              ? activeCard.example.replace(new RegExp(esc, 'gi'), '________')
-                              : `${activeCard.example}  (_____)`;
-                          return masked;
-                        })()}
-                      </div>
-                      <div className="small muted">Hint: {activeCard.back}</div>
-                    </div>
-                  ) : (
-                    <div className="flashcard-term">{activeCard.front}</div>
-                  )}
-
-                  {spokenResult && (
-                    <div
-                      className="card-subtle small"
-                      style={{ marginTop: 10, display: 'inline-flex', gap: 8, alignItems: 'center' }}
-                    >
-                      {spokenResult.score >= 0 ? (
-                        <>
-                          <span
-                            className={`pill ${
-                              spokenResult.score >= 70 ? 'pill-success' : 'pill-coop'
-                            }`}
-                          >
-                            {spokenResult.score}% match
-                          </span>
-                          <span className="muted">Heard: “{spokenResult.text}”</span>
-                        </>
-                      ) : (
-                        <span className="muted">{spokenResult.text}</span>
-                      )}
-                    </div>
-                  )}
-
-                  {flipped ? (
-                    <div
-                      className="stack-md"
-                      style={{
-                        marginTop: 22,
-                        paddingTop: 20,
-                        borderTop: '1px solid var(--border)',
-                      }}
-                    >
-                      <div>
-                        <div className="xs muted" style={{ fontWeight: 600, marginBottom: 3 }}>
-                          Meaning
-                        </div>
-                        <div style={{ fontSize: 19, fontWeight: 600 }}>{activeCard.back}</div>
-                      </div>
-
-                      <div className="card-subtle stack-sm">
-                        <div className="row-between">
-                          <span className="xs muted" style={{ fontWeight: 600 }}>
-                            In context
-                          </span>
-                          <button
-                            className="btn btn-sm btn-ghost"
-                            onClick={() =>
-                              speakText(activeCard.example, activeCard.lang, {
-                                rate: slowAudio ? 0.75 : 1,
-                              })
-                            }
-                          >
-                            <Volume2 size={13} /> Hear sentence
-                          </button>
-                        </div>
-                        <div style={{ fontSize: 15, fontWeight: 500 }}>{activeCard.example}</div>
-                        <div className="small muted">{activeCard.exampleTranslation}</div>
-                      </div>
-
-                      {activeCard.note && (
-                        <div className="small muted" style={{ display: 'flex', gap: 7 }}>
-                          <Sparkles size={15} style={{ flexShrink: 0, marginTop: 3 }} />
-                          <span>{activeCard.note}</span>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="stack-sm" style={{ marginTop: 16 }}>
-                      {typeMode ? (
-                        <input
-                          className="input"
-                          value={typedGuess}
-                          onChange={(e) => setTypedGuess(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') setFlipped(true);
-                          }}
-                          placeholder="Type the meaning or a quick example sentence, then press Enter..."
-                        />
-                      ) : (
-                        <p className="muted small" style={{ margin: 0 }}>
-                          Think of the meaning and try using it in a sentence, then flip to check.
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  {!flipped ? (
-                    <button
-                      className="btn btn-primary"
-                      style={{ width: '100%', padding: '12px 16px' }}
-                      onClick={() => setFlipped(true)}
-                    >
-                      {isPt ? 'Mostrar Resposta' : 'Show Answer'}{' '}
-                      <span className="xs desktop-only" style={{ opacity: 0.7 }}>(Space)</span>
-                    </button>
-                  ) : (
-                    <div className="fc-rate-grid">
-                      {(
-                        [
-                          { id: 'again', label: isPt ? 'Errei' : 'Again', keyHint: '1' },
-                          { id: 'hard', label: isPt ? 'Difícil' : 'Hard', keyHint: '2' },
-                          { id: 'good', label: isPt ? 'Bom' : 'Good', keyHint: '3' },
-                          { id: 'easy', label: isPt ? 'Fácil' : 'Easy', keyHint: '4' },
-                        ] as { id: ReviewRating; label: string; keyHint: string }[]
-                      ).map((r) => (
-                        <button
-                          key={r.id}
-                          className={`btn fc-rate-btn ${r.id === 'good' ? 'btn-primary' : ''}`}
-                          style={{ flexDirection: 'column', gap: 2, padding: '10px 8px' }}
-                          onClick={() => handleRate(r.id)}
-                        >
-                          <span style={{ fontWeight: 700 }}>{r.label}</span>
-                          <span className="xs" style={{ opacity: 0.78 }}>
-                            {formatIntervalHint(activeCard.srs, r.id)}
-                            <span className="desktop-only"> · [{r.keyHint}]</span>
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </>
+          {session.length ? (
+            <CardReview key={round} cards={session} uiLang={uiLang} onRate={cramMode ? async () => undefined : handleRate} onDone={startRound} />
           ) : (
             <div className="card stack-md" style={{ textAlign: 'center', padding: '44px 28px' }}>
               <div style={{ margin: '0 auto' }} className="pill pill-success">
-                <Check size={14} /> Queue complete
+                <Check size={14} /> {isPt ? 'Tudo em dia' : 'All caught up'}
               </div>
-              <h2 style={{ margin: 0, fontSize: 22 }}>All due cards reviewed!</h2>
+              <h2 style={{ margin: 0, fontSize: 22 }}>{isPt ? 'Você revisou tudo por hoje' : 'You’re done for today'}</h2>
               <p className="muted small" style={{ margin: 0, maxWidth: 420, marginInline: 'auto' }}>
-                Your spaced repetition intervals are scheduled. Want to keep warming up or send a
-                custom card to {partner.name.split(' ')[0]}?
+                {isPt ? 'As palavras voltam sozinhas no dia certo. Se quiser continuar, treine sem compromisso.' : 'Words come back on the right day. Keep going with free practice if you like.'}
               </p>
               <div className="row" style={{ justifyContent: 'center', marginTop: 8 }}>
                 <button
                   className="btn"
                   onClick={() => {
                     setCramMode(true);
-                    setCramIndex(0);
                   }}
                 >
-                  <RotateCcw size={14} /> Free-Practise Deck
+                  <RotateCcw size={14} /> {isPt ? 'Treinar mesmo assim' : 'Free practice'}
                 </button>
                 <button className="btn btn-primary" onClick={() => setMode('create')}>
-                  <Gift size={14} /> Gift a Card to {partner.name.split(' ')[0]}
+                  <Gift size={14} /> {isPt ? 'Dar um card para' : 'Gift a card to'} {partner.name.split(' ')[0]}
                 </button>
               </div>
             </div>

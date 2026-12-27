@@ -16,3 +16,6 @@ dist/
 Thumbs.db
 *.log
 *.tmp
+
+# Shared preview build
+/preview-dist/

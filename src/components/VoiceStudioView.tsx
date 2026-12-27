@@ -29,6 +29,8 @@ import {
   VoiceNote,
 } from '../types';
 import { SHADOWING_PROMPTS, VOICE_NOTE_PROMPTS } from '../data/challenges';
+import { byLevel, levelOf } from '../utils/nextUp';
+import { UiLang } from '../utils/i18n';
 import { CURATED_VIDEO_RESOURCES, LISTENING_EPISODES } from '../data/listening';
 import {
   evaluateSpeakingAudioWithGemini,
@@ -51,6 +53,8 @@ import { FLUENCY_432_PROMPTS, getDailyBundle } from '../utils/dailyRotation';
 import { playSfx, triggerRewardFx } from '../utils/gameFx';
 
 interface VoiceStudioViewProps {
+  onTrain: () => void;
+  uiLang?: UiLang;
   room: RoomState;
   activePlayer: PlayerId;
   initialEpisodeId?: string | null;
@@ -79,9 +83,12 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
   initialEpisodeId,
   initialSubTab,
   onClearInitialVoice,
+  onTrain,
+  uiLang = 'pt',
   onAction,
 }) => {
   const me = room.players[activePlayer];
+  const pt = uiLang === 'pt';
   const friends = useMemo(
     () => Object.values(room.players).filter((p) => p.id !== activePlayer),
     [room.players, activePlayer]
@@ -117,9 +124,9 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
   }, [me.targetLang]);
 
   // --- FREE MODE AUDIO DICTATION LAB (HEAR & TYPE!) ---
-  const [dictLevel, setDictLevel] = useState<CefrLevel>(me.targetLang === 'en-CA' ? 'B1' : 'A1');
+  const [dictLevel, setDictLevel] = useState<CefrLevel>(levelOf(me, 'listening'));
   const [dictItem, setDictItem] = useState(() => {
-    const q = generateRankedMatch(me.targetLang, me.targetLang === 'en-CA' ? 'B1' : 'A1', 'listening', 6).find(
+    const q = generateRankedMatch(me.targetLang, levelOf(me, 'listening'), 'listening', 6).find(
       (x) => x.dictationTarget
     );
     return {
@@ -145,7 +152,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
   };
 
   useEffect(() => {
-    const defLvl: CefrLevel = me.targetLang === 'en-CA' ? 'B1' : 'A1';
+    const defLvl: CefrLevel = levelOf(me, 'listening');
     setDictLevel(defLvl);
     rollNextDictation(defLvl, me.targetLang);
   }, [me.targetLang]);
@@ -203,8 +210,12 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
   // --- TAB 1: LISTENING & VIDEOS ---
   const [listenLang, setListenLang] = useState<LangCode>(me.targetLang);
   const episodesForLang = useMemo(
-    () => LISTENING_EPISODES.filter((e) => e.lang === listenLang),
-    [listenLang]
+    () => {
+      const mine = LISTENING_EPISODES.filter((e) => e.lang === listenLang);
+      const done = new Set(me.completedListeningIds || []);
+      return byLevel(mine, levelOf(me, 'listening')).sort((a, b) => Number(done.has(a.id)) - Number(done.has(b.id)));
+    },
+    [listenLang] // the order is fixed while the screen is open
   );
   const videosForLang = useMemo(
     () => CURATED_VIDEO_RESOURCES.filter((v) => v.lang === listenLang),
@@ -214,6 +225,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
   const activeEpisode: ListeningEpisode | undefined =
     episodesForLang.find((e) => e.id === activeEpId) || episodesForLang[0];
 
+  const [openLibrary, setOpenLibrary] = useState(Boolean(initialEpisodeId));
   const [blindMode, setBlindMode] = useState(true);
   const [showListenTrans, setShowListenTrans] = useState(false);
   const [listenRate, setListenRate] = useState(1);
@@ -246,6 +258,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
       const target = LISTENING_EPISODES.find((e) => e.id === initialEpisodeId);
       if (target) {
         setTab('listening');
+        setOpenLibrary(true);
         setListenLang(target.lang);
         setActiveEpId(target.id);
         setListenAnswers({});
@@ -379,8 +392,9 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
 
   const promptsForLang = useMemo(
     () =>
-      SHADOWING_PROMPTS.filter(
-        (p) => p.lang === shadowLang && (shadowLevel === 'ALL' || p.level === shadowLevel)
+      byLevel(
+        SHADOWING_PROMPTS.filter((p) => p.lang === shadowLang && (shadowLevel === 'ALL' || p.level === shadowLevel)),
+        levelOf(me, 'speaking')
       ),
     [shadowLang, shadowLevel]
   );
@@ -602,10 +616,8 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
     <div className="stack-lg">
       <div className="page-header">
         <div>
-          <h1 className="page-title">Listening, Vídeos &amp; Voz</h1>
-          <p className="page-subtitle">
-            Train your ear with 2-speaker audio podcasts &amp; YouTube immersion, drill pronunciation, and exchange voice notes.
-          </p>
+          <h1 className="page-title">{pt ? 'Voz & áudios' : 'Voice & audio'}</h1>
+          <p className="page-subtitle">{pt ? 'Escute, fale e troque áudios com os amigos.' : 'Listen, speak, and swap voice notes with friends.'}</p>
         </div>
 
         <div className="tabs voice-sub-tabs">
@@ -696,21 +708,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
                 Treine ouvido + ortografia no Modo Livre (não mexe no Rating!).
               </div>
             </div>
-            <div className="row-wrap" style={{ gap: 5 }}>
-              {(['A1', 'A2', 'B1', 'B2', 'C1'] as CefrLevel[]).map((lvl) => (
-                <button
-                  key={lvl}
-                  className={`btn btn-sm ${dictLevel === lvl ? 'btn-gold' : ''}`}
-                  style={{ padding: '4px 10px', fontSize: 12 }}
-                  onClick={() => {
-                    setDictLevel(lvl);
-                    rollNextDictation(lvl);
-                  }}
-                >
-                  {lvl}
-                </button>
-              ))}
-            </div>
+            <span className="pill pill-coop">{pt ? 'Seu nível' : 'Your level'}: {dictLevel}</span>
           </div>
 
           <div
@@ -806,6 +804,14 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
       {/* TAB 1: LISTENING & VIDEOS STUDIO */}
       {tab === 'listening' && (
         <div className="stack-lg">
+          <section className="next-up listen">
+            <h2>{pt ? 'Aperte o play. O resto é com a gente.' : 'Press play. We’ll pick the rest.'}</h2>
+            <p>{pt ? `Seis áudios curtos no seu nível de listening, ${levelOf(me, 'listening')}. Fofoca, eco, palavra roubada e um mentiroso para pegar.` : `Six short clips at your listening level, ${levelOf(me, 'listening')}. Gossip, echoes, a stolen word, and a liar to catch.`}</p>
+            <button type="button" className="th-go" onClick={onTrain}><Play size={21} fill="currentColor" /> {pt ? 'Ouvir agora' : 'Listen now'}</button>
+          </section>
+          <details className="library" open={openLibrary} onToggle={(e) => setOpenLibrary(e.currentTarget.open)}>
+          <summary>{pt ? 'Diálogos longos e vídeos' : 'Longer dialogues and videos'}</summary>
+          <div className="stack-lg">
           <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
             <div className="tabs">
               <button
@@ -1160,6 +1166,8 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
               ))}
             </div>
           </section>
+          </div>
+          </details>
         </div>
       )}
 

@@ -84,6 +84,8 @@ export interface PlayerProfile {
   completedStoryIds: string[];
   completedListeningIds?: string[];
   completedTrailNodeIds?: string[];
+  runsDone?: number; // training runs finished
+  secrets?: string[]; // creature secrets revealed in training, e.g. "nessie:0"
 }
 
 export interface FriendTip {
@@ -355,4 +357,4 @@ export interface ListeningEpisode {
   }[];
 }
 
-export type NavTab = 'today' | 'trail' | 'boss' | 'flashcards' | 'stories' | 'voice' | 'coop' | 'calendar' | 'ai';
+export type NavTab = 'today' | 'train' | 'trail' | 'boss' | 'flashcards' | 'stories' | 'voice' | 'coop' | 'calendar' | 'ai';

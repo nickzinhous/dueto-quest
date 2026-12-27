@@ -6,6 +6,7 @@ import {
   CloudRain,
   Compass,
   Flame,
+  Gamepad2,
   Globe,
   Home,
   Layers,
@@ -47,7 +48,7 @@ interface LayoutProps {
   children: React.ReactNode;
 }
 
-const MORE_TABS: NavTab[] = ['stories', 'voice', 'calendar', 'ai'];
+const MORE_TABS: NavTab[] = ['flashcards', 'stories', 'voice', 'calendar', 'ai'];
 
 export const Layout: React.FC<LayoutProps> = ({
   room,
@@ -94,9 +95,10 @@ export const Layout: React.FC<LayoutProps> = ({
 
   const navItems: { id: NavTab; label: string; icon: React.ReactNode; badge?: string | number }[] = [
     { id: 'today', label: t.navToday, icon: <Home size={17} /> },
+    { id: 'train', label: t.navTrain, icon: <Gamepad2 size={17} /> },
     { id: 'trail', label: t.navTrail, icon: <Compass size={17} /> },
     { id: 'boss', label: t.navBoss, icon: <Skull size={17} />, badge: `${bossHpPct}%` },
-    { id: 'flashcards', label: t.navCards, icon: <Layers size={17} />, badge: dueCount || undefined },
+    { id: 'flashcards', label: t.navCards, icon: <Layers size={17} />, badge: dueCount ? Math.min(12, dueCount) : undefined },
     { id: 'stories', label: t.navStories, icon: <BookOpen size={17} /> },
     { id: 'voice', label: t.navVoice, icon: <Mic size={17} />, badge: partnerNotesCount || undefined },
     { id: 'calendar', label: t.navCalendar, icon: <Calendar size={17} /> },
@@ -118,6 +120,12 @@ export const Layout: React.FC<LayoutProps> = ({
       active: activeTab === 'today' && !moreOpen,
     },
     {
+      id: 'train',
+      label: t.navTrain,
+      icon: <Gamepad2 size={20} />,
+      active: activeTab === 'train' && !moreOpen,
+    },
+    {
       id: 'trail',
       label: isPt ? 'Ranqueada' : 'Ranked',
       icon: <Compass size={20} />,
@@ -129,13 +137,6 @@ export const Layout: React.FC<LayoutProps> = ({
       icon: <Skull size={20} />,
       badge: `${bossHpPct}%`,
       active: activeTab === 'boss' && !moreOpen,
-    },
-    {
-      id: 'flashcards',
-      label: 'Cards',
-      icon: <Layers size={20} />,
-      badge: dueCount > 99 ? '99+' : dueCount || undefined,
-      active: activeTab === 'flashcards' && !moreOpen,
     },
     {
       id: 'more',
@@ -154,6 +155,13 @@ export const Layout: React.FC<LayoutProps> = ({
     accent: string;
     badge?: number;
   }[] = [
+    {
+      id: 'flashcards',
+      label: t.navCards,
+      desc: isPt ? 'Revisão das expressões que você está aprendendo' : 'Review the expressions you are learning',
+      icon: <Layers size={20} />,
+      accent: 'var(--coop)',
+    },
     {
       id: 'stories',
       label: t.navStories,
@@ -250,8 +258,9 @@ export const Layout: React.FC<LayoutProps> = ({
 
         <nav className="nav-list" aria-label="Main navigation">
           {navItems.map((item) => (
+            <React.Fragment key={item.id}>
+            {item.id === 'flashcards' && <div className="nav-split" aria-hidden="true" />}
             <button
-              key={item.id}
               className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
               onClick={() => onSelectTab(item.id)}
             >
@@ -261,6 +270,7 @@ export const Layout: React.FC<LayoutProps> = ({
               </span>
               {item.badge ? <span className="nav-badge">{item.badge}</span> : null}
             </button>
+            </React.Fragment>
           ))}
         </nav>
 
