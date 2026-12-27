@@ -1,21 +1,26 @@
 import React, { useState } from 'react';
 import { ArrowRight, Check, Ear, Play } from 'lucide-react';
-import { CefrLevel, PlayerProfile } from '../types';
+import { CefrLevel, LangCode, PlayerProfile } from '../types';
 import { LEVEL_ORDER } from '../utils/rating';
 import { levelOf } from '../utils/nextUp';
-import { earPractice, isDone, Lesson, lessonPractice, lessonsFor, nextLesson, Practice } from './lessons';
+import { earPractice, isDone, Lesson, LESSONS, lessonPractice, lessonsFor, nextLesson, Practice } from './lessons';
 import './lessons.css';
 
-export const LessonRow: React.FC<{ lesson: Lesson; done: boolean; next?: boolean; pt: boolean; onOpen: () => void }> = ({ lesson, done, next, pt, onOpen }) => (
+export const LessonRow: React.FC<{ lesson: Lesson; done: boolean; next?: boolean; plain?: boolean; pt: boolean; onOpen: () => void }> = ({ lesson, done, next, plain, pt, onOpen }) => (
   <li>
     <button type="button" className={`ls-row ${done ? 'done' : ''} ${next ? 'next' : ''}`} onClick={onOpen}>
       <span className="ls-dot" aria-hidden="true">{done ? <Check size={17} /> : <Play size={14} fill="currentColor" />}</span>
       <span className="ls-name"><b>{lesson.title}</b><small>{lesson.goal}</small></span>
-      <span className="ls-meta">{lesson.theme}<br />{lesson.minutes} min</span>
+      <span className="ls-meta">{!plain && <>{lesson.theme}<br /></>}{lesson.minutes} min</span>
       <span className="sr-only">{done ? (pt ? 'concluída' : 'done') : ''}</span>
     </button>
   </li>
 );
+
+const THEMES: Record<LangCode, string[]> = {
+  'en-CA': ['Gente', 'Família', 'Casa', 'Comida', 'Cidade', 'Viagem', 'Trabalho', 'Estudo', 'Dinheiro', 'Saúde', 'Tecnologia', 'Natureza', 'Cultura', 'Curiosidade', 'Mistério', 'Debate', 'Diálogo', 'Podcast'],
+  'pt-BR': [...new Set(LESSONS.filter((l) => l.lang === 'pt-BR' && l.kind === 'listening').map((l) => l.theme))].sort(),
+};
 
 export const ListeningView: React.FC<{ me: PlayerProfile; pt: boolean; onOpen: (p: Practice) => void }> = ({ me, pt, onOpen }) => {
   const mine = levelOf(me, 'listening');
@@ -23,7 +28,9 @@ export const ListeningView: React.FC<{ me: PlayerProfile; pt: boolean; onOpen: (
   const all = lessonsFor(me, 'listening');
   const done = all.filter((l) => isDone(me, l));
   const next = nextLesson(me, 'listening');
-  const shown = all.filter((l) => l.level === level);
+  // One unit per theme, in the same order at every level.
+  const units = THEMES[me.targetLang].map((t) => [t, all.filter((l) => l.level === level && l.theme === t)] as const).filter(([, l]) => l.length);
+  const openUnit = (units.find(([, l]) => l.some((x) => x.id === next.id)) || units.find(([, l]) => l.some((x) => !isDone(me, x))) || units[0])?.[0];
   return (
     <div className="ls">
       <header>
@@ -48,7 +55,7 @@ export const ListeningView: React.FC<{ me: PlayerProfile; pt: boolean; onOpen: (
       </button>
 
       <section>
-        <h2>{pt ? 'Todas as lições' : 'All lessons'}</h2>
+        <h2>{pt ? 'Lições por nível e tema' : 'Lessons by level and theme'}</h2>
         <div className="ls-levels" role="group" aria-label={pt ? 'Nível' : 'Level'}>
           {LEVEL_ORDER.map((l) => {
             const inLevel = all.filter((x) => x.level === l);
@@ -61,9 +68,17 @@ export const ListeningView: React.FC<{ me: PlayerProfile; pt: boolean; onOpen: (
             );
           })}
         </div>
-        <ul className="ls-list">
-          {shown.map((l) => <LessonRow key={l.id} lesson={l} done={isDone(me, l)} next={l.id === next.id} pt={pt} onOpen={() => onOpen(lessonPractice(l))} />)}
-        </ul>
+        {units.map(([theme, lessons]) => {
+          const ok = lessons.filter((l) => isDone(me, l)).length;
+          return (
+            <details key={`${level}${theme}`} className="ls-unit" open={theme === openUnit}>
+              <summary><b>{theme}</b><span>{ok ? (pt ? `${ok} de ${lessons.length} feitas` : `${ok} of ${lessons.length} done`) : pt ? `${lessons.length} ${lessons.length === 1 ? 'lição' : 'lições'}` : `${lessons.length} ${lessons.length === 1 ? 'lesson' : 'lessons'}`}</span></summary>
+              <ul className="ls-list">
+                {lessons.map((l) => <LessonRow key={l.id} lesson={l} done={isDone(me, l)} next={l.id === next.id} plain pt={pt} onOpen={() => onOpen(lessonPractice(l))} />)}
+              </ul>
+            </details>
+          );
+        })}
       </section>
     </div>
   );

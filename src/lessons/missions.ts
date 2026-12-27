@@ -4,13 +4,13 @@ import { planToday } from '../utils/cardPlan';
 import { getTodayKey } from '../utils/srs';
 import { dueMistakes } from './lessons';
 
-export type MissionId = 'review' | 'ranked' | 'listening' | 'cards' | 'reading' | 'speaking' | 'writing' | 'training';
+export type MissionId = 'review' | 'ranked' | 'listening' | 'cards' | 'reading' | 'speaking' | 'writing' | 'training' | 'grammar';
 export interface Mission { id: MissionId; title: string; why: string; minutes: number; have: number; need: number; done: boolean }
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const day = (me: PlayerProfile, key: string): StudyDay => me.studyLog?.[key] || {};
 
-/** Four fixed missions plus one that changes with the day: reading, speaking or writing. */
+/** Fixed missions plus two that change with the day: training or grammar, and reading, speaking or writing. */
 export function todaysMissions(me: PlayerProfile, cards: Flashcard[], pt: boolean): Mission[] {
   const log = day(me, getTodayKey());
   const T = (a: string, b: string) => (pt ? a : b);
@@ -30,7 +30,9 @@ export function todaysMissions(me: PlayerProfile, cards: Flashcard[], pt: boolea
     row('ranked', T('Jogar uma partida ranqueada', 'Play a ranked match'), T('É ela que mede seu nível.', 'This is what measures your level.'), 8),
     row('listening', T('Fazer uma lição de listening', 'Do a listening lesson'), T('Escutar sem legenda, todo dia.', 'Listening without subtitles, every day.'), 6),
     ...(cardGoal ? [row('cards', T(`Revisar ${cardGoal} cards`, `Review ${cardGoal} cards`), T('Pouco e sempre fixa mais do que muito de uma vez.', 'A few every day beats many at once.'), 5, cardGoal)] : []),
-    row('training', T('Fazer um treino rápido', 'Do a quick training'), T('Uma rodada curta contra o boss da vez.', 'A short round against the current boss.'), 3),
+    Math.floor(Date.now() / 86400000) % 2
+      ? row('training', T('Fazer um treino rápido', 'Do a quick training'), T('Uma rodada curta contra o boss da vez.', 'A short round against the current boss.'), 3)
+      : row('grammar', T('Fazer uma aula de gramática', 'Do a grammar lesson'), T('Uma ideia, três exemplos e seis exercícios.', 'One idea, three examples and six exercises.'), 5, 1, log.training || 0),
     turning[Math.floor(Date.now() / 86400000) % 3],
   ];
 }
@@ -70,4 +72,4 @@ export function pathToGoal(me: PlayerProfile) {
   return { rating, goal, months, ahead: rating - at(Date.now()), perWeek: Math.max(0, Math.ceil((goal.rating - rating) / weeksLeft)), daysLeft: Math.max(0, Math.round((END.getTime() - Date.now()) / DAY)) };
 }
 
-export const MISSION_TAB: Record<MissionId, NavTab> = { review: 'today', training: 'training', ranked: 'trail', listening: 'listening', cards: 'flashcards', reading: 'stories', speaking: 'voice', writing: 'ai' };
+export const MISSION_TAB: Record<MissionId, NavTab> = { review: 'today', training: 'training', grammar: 'grammar', ranked: 'trail', listening: 'listening', cards: 'flashcards', reading: 'stories', speaking: 'voice', writing: 'ai' };

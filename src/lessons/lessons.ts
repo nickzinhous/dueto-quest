@@ -3,6 +3,7 @@ import { LevelTestQuestion } from '../data/levelTest';
 import { SCENES } from '../data/scenes';
 import { LISTENING_EPISODES } from '../data/listening';
 import { generateRankedMatch, markChallengesSeen, questionById } from '../data/rankedEngine';
+import { GrammarLesson } from '../data/grammar';
 import { byLevel, levelOf } from '../utils/nextUp';
 import { speechParts } from '../utils/speech';
 import { getTodayKey } from '../utils/srs';
@@ -64,8 +65,8 @@ export function nextLesson(me: PlayerProfile, kind: Lesson['kind'], after?: stri
   return all.find((l) => !isDone(me, l)) || all[Math.floor(Math.random() * all.length)];
 }
 
-/** What the player opened to practise. A lesson has a text; the other two are just questions. */
-export interface Practice { kind: 'lesson' | 'ear' | 'review'; title: string; lesson?: Lesson; questions: LevelTestQuestion[] }
+/** What the player opened to practise. A lesson has a text, grammar has an explanation; the other two are just questions. */
+export interface Practice { kind: 'lesson' | 'ear' | 'review' | 'grammar'; title: string; lesson?: Lesson; grammar?: GrammarLesson; questions: LevelTestQuestion[] }
 
 export function lessonPractice(lesson: Lesson): Practice {
   markChallengesSeen(lesson.lang, lesson.questions.map((q) => q.id)); // so that Ranked does not repeat them right away

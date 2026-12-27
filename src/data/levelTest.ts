@@ -14,6 +14,7 @@ export interface LevelTestQuestion {
   speakingTip?: string; // Pronunciation / rhythm focus tip
   dictationTarget?: string; // Exact sentence for Hear & Type Audio Dictation!
   dictationHint?: string; // Optional meaning hint for Dictation
+  accept?: string[]; // Typed answers for the ___ in the prompt, the best one first
   options: string[];
   answerIndex: number;
   explanation: string;

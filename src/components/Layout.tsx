@@ -14,6 +14,7 @@ import {
   LayoutGrid,
   LogOut,
   Mic,
+  PencilRuler,
   Moon,
   Settings,
   Skull,
@@ -49,7 +50,7 @@ interface LayoutProps {
   children: React.ReactNode;
 }
 
-const MORE_TABS: NavTab[] = ['training', 'flashcards', 'stories', 'voice', 'calendar', 'ai'];
+const MORE_TABS: NavTab[] = ['grammar', 'training', 'flashcards', 'stories', 'voice', 'calendar', 'ai'];
 
 export const Layout: React.FC<LayoutProps> = ({
   room,
@@ -101,6 +102,7 @@ export const Layout: React.FC<LayoutProps> = ({
     { id: 'trail', label: t.navTrail, icon: <Compass size={17} /> },
     { id: 'boss', label: t.navBoss, icon: <Skull size={17} /> },
     { id: 'listening', label: t.navListening, icon: <Headphones size={17} /> },
+    { id: 'grammar', label: isPt ? 'Gramática' : 'Grammar', icon: <PencilRuler size={17} /> },
     { id: 'flashcards', label: t.navCards, icon: <Layers size={17} />, badge: dueCount || undefined },
     { id: 'stories', label: t.navStories, icon: <BookOpen size={17} /> },
     { id: 'voice', label: t.navVoice, icon: <Mic size={17} />, badge: partnerNotesCount || undefined },
@@ -157,6 +159,13 @@ export const Layout: React.FC<LayoutProps> = ({
     accent: string;
     badge?: number;
   }[] = [
+    {
+      id: 'grammar',
+      label: isPt ? 'Gramática' : 'Grammar',
+      desc: isPt ? 'Uma ideia por aula, com exemplos e exercícios' : 'One idea per lesson, with examples and exercises',
+      icon: <PencilRuler size={20} />,
+      accent: 'var(--sky)',
+    },
     {
       id: 'training',
       label: t.navMissions,

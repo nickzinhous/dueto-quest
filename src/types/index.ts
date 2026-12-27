@@ -367,4 +367,4 @@ export interface ListeningEpisode {
   }[];
 }
 
-export type NavTab = 'today' | 'training' | 'listening' | 'trail' | 'boss' | 'flashcards' | 'stories' | 'voice' | 'coop' | 'calendar' | 'ai';
+export type NavTab = 'today' | 'grammar' | 'training' | 'listening' | 'trail' | 'boss' | 'flashcards' | 'stories' | 'voice' | 'coop' | 'calendar' | 'ai';

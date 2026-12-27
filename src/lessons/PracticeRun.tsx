@@ -1,12 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, Check, Headphones, Mic, Pause, Play, Plus, RotateCcw, Snail, Volume2, X } from 'lucide-react';
-import { LangCode, PlayerProfile } from '../types';
+import { Flashcard, LangCode, PlayerProfile } from '../types';
 import { LevelTestQuestion } from '../data/levelTest';
 import { playSfx } from '../utils/gameFx';
 import { getTodayKey } from '../utils/srs';
 import { dialogLines, hasClip, getSpeechRecognitionCtor, LiveSpeechController, scorePronunciation, scorePronunciationBest, speakText, speechParts, startLiveSpeechSession, stopSpeaking, WordMatch } from '../utils/speech';
+import { accepts } from '../data/trainings';
+import { GrammarPage, grammarPractice, nextGrammar } from './GrammarView';
+import { TapText, WordPanel } from '../components/SaveWord';
 import { lessonPractice, nextLesson, Practice } from './lessons';
 import './lessons.css';
+import './training.css';
 
 const T = (pt: boolean, a: string, b: string) => (pt ? a : b);
 
@@ -45,12 +49,12 @@ export const AudioPlayer: React.FC<{ text: string; lang: LangCode; pt: boolean; 
 };
 
 /** The full text, one block per speaker. Tapping a block plays it. */
-const Transcript: React.FC<{ text: string; lang: LangCode; pt: boolean }> = ({ text, lang, pt }) => (
+const Transcript: React.FC<{ text: string; lang: LangCode; pt: boolean; onWord: (word: string, sentence: string) => void }> = ({ text, lang, pt, onWord }) => (
   <ul className="pr-script" lang={lang}>
     {dialogLines(text).map((l, i) => (
       <li key={i}>
         <button type="button" onClick={() => speakText(l.who ? `[${l.who}] ${l.text}` : l.text, lang)} aria-label={T(pt, 'Ouvir este trecho', 'Play this part')}><Volume2 size={17} /></button>
-        <p>{l.who && <b>{l.who}</b>}{l.text}</p>
+        <p>{l.who && <b>{l.who}</b>}<TapText text={l.text} onWord={onWord} /></p>
       </li>
     ))}
   </ul>
@@ -74,6 +78,29 @@ const Dictation: React.FC<{ q: LevelTestQuestion; pt: boolean; locked: boolean; 
       <textarea className="textarea" rows={2} value={v} onChange={(e) => setV(e.target.value)} readOnly={locked} lang={q.lang} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false}
         aria-label={T(pt, 'O que você ouviu', 'What you heard')} placeholder={T(pt, 'Escreva o que você ouviu', 'Write what you heard')}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (v.trim() && !locked) check(); } }} />
+      {!locked && <button type="submit" className="btn btn-gold pr-main" disabled={!v.trim()}>{T(pt, 'Conferir', 'Check')}</button>}
+    </form>
+  );
+};
+
+const Gap: React.FC<{ text: string; fill: string }> = ({ text, fill }) => {
+  const [a, b] = text.split('___');
+  return b === undefined ? <>{text}</> : <>{a}<u>{fill || '\u00a0'}</u>{b}</>;
+};
+
+/** The missing words are typed instead of picked. */
+const Typed: React.FC<{ q: LevelTestQuestion; pt: boolean; locked: boolean; done: (v: Verdict) => void }> = ({ q, pt, locked, done }) => {
+  const [v, setV] = useState('');
+  const hint = q.prompt.match(/\s*\(([^)]*)\)\s*$/);
+  const text = hint ? q.prompt.slice(0, hint.index) : q.prompt;
+  const check = () => {
+    const ok = accepts({ answers: q.accept!, text }, v);
+    done({ ok, detail: <><p><b lang={q.lang}>{q.accept![0]}</b>{q.accept!.length > 1 && T(pt, ` ou ${q.accept!.slice(1).join(', ')}`, ` or ${q.accept!.slice(1).join(', ')}`)}</p><p>{q.explanation}</p></> });
+  };
+  return (
+    <form className="pr-form" onSubmit={(e) => { e.preventDefault(); if (v.trim() && !locked) check(); }}>
+      <p className="tr-gap" lang={q.lang}><Gap text={text} fill={locked ? q.accept![0] : ''} /> {hint && <span className="tr-key">{hint[1]}</span>}</p>
+      <input className="input tr-in" value={v} onChange={(e) => setV(e.target.value)} readOnly={locked} lang={q.lang} autoFocus autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-label={T(pt, 'O que falta na frase', 'What is missing')} placeholder={T(pt, 'Escreva o que falta', 'Type what is missing')} />
       {!locked && <button type="submit" className="btn btn-gold pr-main" disabled={!v.trim()}>{T(pt, 'Conferir', 'Check')}</button>}
     </form>
   );
@@ -120,19 +147,21 @@ const Speaking: React.FC<{ q: LevelTestQuestion; pt: boolean; locked: boolean; d
 };
 
 export const PracticeRun: React.FC<{
-  me: PlayerProfile; practice: Practice; pt: boolean;
+  me: PlayerProfile; cards: Flashcard[]; practice: Practice; pt: boolean;
   onAction: (type: string, payload: Record<string, unknown>) => Promise<unknown>;
   onOpen: (p: Practice) => void;
   onClose: () => void;
-}> = ({ me, practice, pt, onAction, onOpen, onClose }) => {
-  const { lesson, questions, kind } = practice;
+}> = ({ me, cards, practice, pt, onAction, onOpen, onClose }) => {
+  const { lesson, grammar, questions, kind } = practice;
   const lang = me.targetLang;
-  const [at, setAt] = useState(lesson ? -1 : 0);
+  const [at, setAt] = useState(lesson || grammar ? -1 : 0);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [pick, setPick] = useState<number | null>(null);
   const [results, setResults] = useState<Record<string, boolean>>({});
   const [saved, setSaved] = useState<'saving' | 'ok' | 'fail'>('saving');
   const [kept, setKept] = useState<string[]>([]);
+  const [word, setWord] = useState<{ word: string; sentence: string } | null>(null);
+  const onWord = (w: string, sentence: string) => { stopSpeaking(); setWord({ word: w, sentence }); };
   const started = useRef(Date.now());
   const boxRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -164,14 +193,14 @@ export const PracticeRun: React.FC<{
     const missed = questions.filter((x) => results[x.id] === false).map((x) => x.id);
     const reply = lesson?.kind === 'listening'
       ? await onAction('COMPLETE_LISTENING', { playerId: me.id, episodeId: lesson.id, episodeTitle: lesson.title, xp, minutes })
-      : await onAction('COMPLETE_PRACTICE', { playerId: me.id, kind: lesson ? 'reading' : kind === 'ear' ? 'listening' : 'review', lessonId: lesson?.id, xp, minutes });
+      : await onAction('COMPLETE_PRACTICE', { playerId: me.id, kind: grammar ? 'training' : lesson ? 'reading' : kind === 'ear' ? 'listening' : 'review', lessonId: lesson?.id || grammar?.id, xp, minutes });
     setSaved(reply ? 'ok' : 'fail');
     if (kind === 'review') await onAction('UPDATE_MISTAKES', { playerId: me.id, reviewed: Object.entries(results).map(([id, ok]) => ({ id, ok })) });
     else if (missed.length) await onAction('UPDATE_MISTAKES', { playerId: me.id, missed });
   };
 
   const advance = () => {
-    setVerdict(null); setPick(null);
+    setVerdict(null); setPick(null); setWord(null);
     boxRef.current?.scrollTo(0, 0);
     if (at + 1 >= questions.length) void finish();
     setAt(at + 1);
@@ -185,10 +214,10 @@ export const PracticeRun: React.FC<{
     } });
   };
 
-  const isChoice = q && !q.dictationTarget && !q.speakingTarget;
+  const isChoice = q && !q.dictationTarget && !q.speakingTarget && !q.accept;
   const fromText = Boolean(lesson && q && (q.audioText === lesson.text || q.passage === lesson.text));
   const progress = (Math.max(0, at) + (verdict ? 1 : 0)) / questions.length;
-  const following = lesson && over ? nextLesson(me, lesson.kind, lesson.id) : null;
+  const following = !over ? null : grammar ? grammarPractice(nextGrammar(me, grammar.id)) : lesson ? lessonPractice(nextLesson(me, lesson.kind, lesson.id)) : null;
 
   return (
     <div className="pr" role="dialog" aria-modal="true" aria-label={practice.title} ref={boxRef} tabIndex={-1} onKeyDown={(e) => {
@@ -212,8 +241,16 @@ export const PracticeRun: React.FC<{
               <AudioPlayer text={lesson.text} lang={lang} pt={pt} />
               <p className="pr-hint">{T(pt, 'Ouça uma ou duas vezes, sem texto. Não precisa entender tudo: procure a ideia geral. O texto aparece no final.', 'Listen once or twice without the text. Don’t try to catch every word: go for the main idea. The text comes at the end.')}</p>
             </>
-          ) : <p className="pr-passage" lang={lang}>{lesson.text}</p>}
-          <button type="button" className="btn btn-gold pr-main" onClick={() => { stopSpeaking(); setAt(0); }}>{lesson.kind === 'listening' ? T(pt, 'Ir para as perguntas', 'Go to the questions') : T(pt, 'Já li', 'I’ve read it')} <ArrowRight size={19} /></button>
+          ) : <><p className="pr-passage" lang={lang}><TapText text={lesson.text} onWord={onWord} /></p><p className="pr-hint">{T(pt, 'Toque em uma palavra para ver o que significa e guardar nos cards.', 'Tap a word to see what it means and save it to your cards.')}</p></>}
+          <button type="button" className="btn btn-gold pr-main" onClick={() => { stopSpeaking(); setWord(null); setAt(0); }}>{lesson.kind === 'listening' ? T(pt, 'Ir para as perguntas', 'Go to the questions') : T(pt, 'Já li', 'I’ve read it')} <ArrowRight size={19} /></button>
+        </main>
+      )}
+
+      {at < 0 && grammar && (
+        <main>
+          <p className="pr-meta">{grammar.level} · {T(pt, 'Gramática', 'Grammar')}</p>
+          <h1>{grammar.title}</h1>
+          <GrammarPage g={grammar} pt={pt} onStart={() => { stopSpeaking(); boxRef.current?.scrollTo(0, 0); setAt(0); }} />
         </main>
       )}
 
@@ -223,7 +260,9 @@ export const PracticeRun: React.FC<{
           {q.passage && (fromText
             ? <details className="pr-again"><summary><BookOpen size={18} /> {T(pt, 'Reler o texto', 'Read the text again')}</summary><p className="pr-passage" lang={q.lang}>{q.passage}</p></details>
             : <p className="pr-passage" lang={q.lang}>{q.passage}</p>)}
-          <h2>{q.prompt}</h2>
+          <h2>{(isChoice || q.accept) && grammar ? T(pt, 'Complete a frase', 'Complete the sentence') : q.prompt}</h2>
+          {grammar && isChoice && <p className="tr-gap" lang={lang}><Gap text={q.prompt} fill={verdict ? q.options[q.answerIndex] : ''} /></p>}
+          {q.accept && <Typed q={q} pt={pt} locked={Boolean(verdict)} done={done} />}
           {isChoice && (
             <div className="pr-options">
               {q.options.map((o, i) => (
@@ -260,16 +299,18 @@ export const PracticeRun: React.FC<{
           </p>
           {saved === 'fail' && <p className="pr-hint">{T(pt, 'Sem conexão com o servidor: este resultado não foi salvo.', 'No connection to the server: this result was not saved.')}</p>}
           <div className="pr-row">
-            {following && <button type="button" className="btn btn-gold pr-main" onClick={() => onOpen(lessonPractice(following))}>{T(pt, 'Próxima lição', 'Next lesson')} <ArrowRight size={19} /></button>}
+            {following && <button type="button" className="btn btn-gold pr-main" onClick={() => onOpen(following)}>{grammar ? T(pt, 'Próxima aula', 'Next lesson') : T(pt, 'Próxima lição', 'Next lesson')} <ArrowRight size={19} /></button>}
             <button type="button" className={`btn pr-main ${following ? '' : 'btn-gold'}`} onClick={onClose}>{T(pt, 'Concluir', 'Finish')}</button>
           </div>
           {lesson && (
             <section>
               <h2>{lesson.kind === 'listening' ? <><Headphones size={20} /> {T(pt, 'Agora ouça de novo, lendo', 'Now listen again while reading')}</> : <><RotateCcw size={19} /> {T(pt, 'Ouça o texto', 'Listen to the text')}</>}</h2>
               <AudioPlayer text={lesson.text} lang={lang} pt={pt} compact />
-              <Transcript text={lesson.text} lang={lang} pt={pt} />
+              <p className="pr-hint">{T(pt, 'Toque em uma palavra para ver o que significa e guardar nos cards.', 'Tap a word to see what it means and save it to your cards.')}</p>
+              <Transcript text={lesson.text} lang={lang} pt={pt} onWord={onWord} />
             </section>
           )}
+          {grammar && <details className="gr-see"><summary><BookOpen size={18} /> {T(pt, 'Rever a explicação', 'See the explanation again')}</summary><GrammarPage g={grammar} pt={pt} /></details>}
           {lesson?.phrases && (
             <section>
               <h2>{T(pt, 'Expressões desta conversa', 'Expressions from this one')}</h2>
@@ -283,6 +324,7 @@ export const PracticeRun: React.FC<{
           )}
         </main>
       )}
+      {word && <WordPanel pick={word} me={me} pt={pt} onAction={onAction} have={(f) => cards.some((c) => c.front.toLowerCase() === f.toLowerCase())} onClose={() => setWord(null)} />}
     </div>
   );
 };

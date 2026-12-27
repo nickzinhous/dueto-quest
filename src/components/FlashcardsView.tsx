@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Plus, Search, Trash2, Volume2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Search, Trash2, Volume2 } from 'lucide-react';
 import { Flashcard, PlayerId, RoomState, SrsState } from '../types';
 import { cardState, CardPlan, CardState, deckName, planDeck, planToday } from '../utils/cardPlan';
 import { getTodayKey } from '../utils/srs';
@@ -7,6 +7,7 @@ import { byLevel, levelOf } from '../utils/nextUp';
 import { speakText } from '../utils/speech';
 import { UiLang } from '../utils/i18n';
 import { CardReview } from './CardReview';
+import { SaveWord } from './SaveWord';
 import './cards.css';
 import './tutor.css';
 
@@ -121,7 +122,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({ room, activePlay
   const near = decks.slice(0, Math.max(6, decks.filter((d) => d.own).length + 4));
   return (
     <div className="fc">
-      <header className="page-header"><h1 className="page-title">Cards</h1><button type="button" className="btn" onClick={() => setPage({ name: 'create' })}><Plus size={16} /> {T('Criar card', 'Create a card')}</button></header>
+      <header className="page-header"><h1 className="page-title">Cards</h1></header>
 
       <section className="fc-today">
         <div>
@@ -144,6 +145,12 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({ room, activePlay
           </div>
         </div>
         {peek && <div className="fc-stack" aria-hidden="true"><i /><i /><div>{peek.front}</div></div>}
+      </section>
+
+      <section className="fc-add">
+        <h2 className="dash-h2">{T('Adicionar palavra', 'Add a word')}</h2>
+        <SaveWord me={me} pt={pt} onAction={onAction} have={(f) => cards.some((c) => c.front.toLowerCase() === f.toLowerCase())} />
+        <p className="sw-note">{T('Ela passa na frente das outras palavras novas. Nas lições, toque em qualquer palavra do texto para guardar também.', 'It goes ahead of the other new words. In lessons, tap any word in the text to save it too.')} <button type="button" className="pr-link" onClick={() => setPage({ name: 'create' })}>{T('Colar uma lista ou mandar para um amigo', 'Paste a list or send one to a friend')}</button></p>
       </section>
 
       <section>

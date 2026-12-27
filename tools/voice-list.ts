@@ -1,6 +1,7 @@
 /** Prints every text the site reads aloud, one JSON per line, for tools/lesson-voices.py. Run with: npx esbuild tools/voice-list.ts --bundle --platform=node | node */
 import { LESSONS } from '../src/lessons/lessons';
 import { DRILLS, SCENE_BANK } from '../src/data/scenes';
+import { GRAMMAR } from '../src/data/grammar';
 import { trainingAudio } from '../src/data/trainings';
 import { buildSeedCards } from '../src/data/flashcards';
 import { clipKey, speechParts, soundsFemale } from '../src/utils/speech';
@@ -27,3 +28,4 @@ for (const lang of ['en-CA', 'pt-BR'] as LangCode[]) {
   buildSeedCards(lang).forEach((c) => add(c.front, lang, c.front.replace(/\(.*?\)/g, '').replace(/\s*\/\s*/g, ', ').trim()));
 }
 for (const q of SCENE_BANK) for (const t of [q.audioText, q.dictationTarget, q.speakingTarget]) if (t) add(t, q.lang);
+for (const g of GRAMMAR) for (const e of g.examples) add(e.text, g.lang);

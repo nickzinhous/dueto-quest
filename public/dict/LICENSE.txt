@@ -1,0 +1,4 @@
+en.json and pt.json are derived from the FreeDict dictionaries eng-por and por-eng
+(https://freedict.org), available under the GNU General Public License, version 2 or later
+(https://www.gnu.org/licenses/gpl-2.0.html). They were shortened and corrected by tools/dictionary.py,
+whose source is in this repository.

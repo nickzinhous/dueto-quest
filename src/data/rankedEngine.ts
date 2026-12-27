@@ -8,6 +8,7 @@ import { RAW_PT_BR_CARDS } from './flashcardsPtBr';
 import { EXTRA_PT_BR_CARDS } from './flashcardsPtBrExtra';
 import { CORE_EN_CARDS, CORE_PT_CARDS, isCore, isLocal } from './flashcardsCore';
 import { SCENE_BANK } from './scenes';
+import { GRAMMAR } from './grammar';
 import { BUILTIN_STORIES } from './stories';
 import { LISTENING_EPISODES } from './listening';
 
@@ -149,8 +150,8 @@ let stats: { totalChallenges: number; enCaCount: number; ptBrCount: number } | n
 let byId: Map<string, LevelTestQuestion> | null = null;
 /** Finds a question again, for the review of past mistakes. */
 export function questionById(id: string): LevelTestQuestion | undefined {
-  byId ??= new Map((['en-CA', 'pt-BR'] as LangCode[]).flatMap((lang) =>
-    LEVELS.flatMap((l) => SKILLS.flatMap((s) => sourcesFor(lang, l, s).flatMap(([list]) => list)))).map((q) => [q.id, q]));
+  byId ??= new Map([...(['en-CA', 'pt-BR'] as LangCode[]).flatMap((lang) =>
+    LEVELS.flatMap((l) => SKILLS.flatMap((s) => sourcesFor(lang, l, s).flatMap(([list]) => list)))), ...GRAMMAR.flatMap((g) => g.questions)].map((q) => [q.id, q]));
   return byId.get(id);
 }
 

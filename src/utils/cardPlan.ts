@@ -23,7 +23,9 @@ export interface CardPlan { due: Flashcard[]; fresh: Flashcard[]; waiting: numbe
 export function planToday(cards: Flashcard[], me: PlayerProfile): CardPlan {
   const due = cards.filter((c) => c.srs.lastReviewed && isCardDue(c.srs)).sort((a, b) => a.srs.dueDate.localeCompare(b.srs.dueDate));
   const metToday = cards.filter((c) => c.srs.learnedOn === getTodayKey()).length;
-  return { due: due.slice(0, MAX_REVIEW), fresh: newWords(cards, me).slice(0, Math.max(0, NEW_A_DAY - metToday)), waiting: due.length };
+  const words = newWords(cards, me);
+  const own = words.filter((c) => c.createdBy !== 'system').length; // words the player saved never wait for tomorrow
+  return { due: due.slice(0, MAX_REVIEW), fresh: words.slice(0, Math.max(0, Math.min(own, 10), NEW_A_DAY - metToday)), waiting: due.length };
 }
 
 /** One deck: what is due, then up to ten new words, then the rest just to practise. */

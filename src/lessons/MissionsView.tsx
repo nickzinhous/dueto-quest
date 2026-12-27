@@ -1,12 +1,12 @@
 import React from 'react';
-import { BookOpen, Check, Compass, Headphones, Layers, Mic, PenLine, RotateCcw, Zap } from 'lucide-react';
+import { BookOpen, Check, Compass, Headphones, Layers, Mic, PencilRuler, PenLine, RotateCcw, Zap } from 'lucide-react';
 import { PlayerProfile } from '../types';
 import { RANK_TIERS } from '../utils/rating';
 import { Mission, MissionId, pathToGoal, weekGoals } from './missions';
 import './lessons.css';
 
 const ICON: Record<MissionId, React.ReactNode> = {
-  training: <Zap size={21} />, review: <RotateCcw size={21} />, ranked: <Compass size={21} />, listening: <Headphones size={21} />, cards: <Layers size={21} />, reading: <BookOpen size={21} />, speaking: <Mic size={21} />, writing: <PenLine size={21} />,
+  training: <Zap size={21} />, grammar: <PencilRuler size={21} />, review: <RotateCcw size={21} />, ranked: <Compass size={21} />, listening: <Headphones size={21} />, cards: <Layers size={21} />, reading: <BookOpen size={21} />, speaking: <Mic size={21} />, writing: <PenLine size={21} />,
 };
 
 export const MissionList: React.FC<{ missions: Mission[]; pt: boolean; onStart: (id: MissionId) => void }> = ({ missions, pt, onStart }) => {

@@ -92,7 +92,7 @@ const MALE_VOICE = /\b(david|mark|guy|liam|ryan|christopher|eric|roger|steffan|a
 const sexOf = (v: SpeechSynthesisVoice): 'f' | 'm' => (MALE_VOICE.test(v.name) && !/female/i.test(v.name) ? 'm' : 'f');
 
 /** People in the listening conversations whose voice should be a woman's. Everyone else gets a man's. */
-const WOMEN = new Set('Mia,Ana,Zoe,Kim,Nora,Eve,Ivy,Lin,Jade,Bea,Lara,Pia,Rita,Vera,Fay,Joy,Ada,Iris,Marta,Nell,Clinic,Moça,Bia,Dona Lúcia,Nara,Teca,Dora,Lia,Escritora,Repórter,Dr. Okoro,Claire,Elena,Hannah,Nadia,Sofia,Apresentadora,Prof. Beatriz,Priya,Dana,Lena,Ruth,Client,Caller,Curator,Cliente,Bela,Clara,Mãe,Isla,Doctor'.split(','));
+const WOMEN = new Set('Mia,Ana,Zoe,Kim,Nora,Eve,Ivy,Lin,Jade,Bea,Lara,Pia,Rita,Vera,Fay,Joy,Ada,Iris,Marta,Nell,Clinic,Moça,Bia,Dona Lúcia,Nara,Teca,Dora,Lia,Escritora,Repórter,Dr. Okoro,Claire,Elena,Hannah,Nadia,Sofia,Apresentadora,Prof. Beatriz,Priya,Dana,Lena,Ruth,Client,Caller,Curator,Cliente,Bela,Clara,Mãe,Isla,Doctor,Joan,Beatriz,Hannah'.split(','));
 
 export const soundsFemale = (who: string) => WOMEN.has(who);
 

@@ -5,6 +5,10 @@ import { EN_DRILLS } from './drillsEn';
 import { EN_TALKS } from './talksEn';
 import { PT_TALKS } from './talksPt';
 import { EN_MORE } from './moreEn';
+import { EN_LISTEN_A } from './listenA';
+import { EN_LISTEN_B1 } from './listenB1';
+import { EN_LISTEN_B2 } from './listenB2';
+import { EN_LISTEN_C1 } from './listenC1';
 import { PT_MORE } from './morePt';
 import { EN_CHALLENGES } from '../challengeBank/en';
 import { PT_CHALLENGES } from '../challengeBank/pt';
@@ -35,7 +39,7 @@ export interface Scene {
 
 const slug = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-function mix(right: string, wrong: string[]) {
+export function mix(right: string, wrong: string[]) {
   const options = [right, ...wrong];
   for (let i = options.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -79,7 +83,7 @@ function parseDrills(lang: LangCode, source: string): LevelTestQuestion[] {
   });
 }
 
-export const SCENES: Scene[] = [...parseScenes('en-CA', EN_SCENES + EN_TALKS + EN_MORE), ...parseScenes('pt-BR', PT_SCENES + PT_TALKS + PT_MORE)];
+export const SCENES: Scene[] = [...parseScenes('en-CA', EN_SCENES + EN_TALKS + EN_MORE + EN_LISTEN_A + EN_LISTEN_B1 + EN_LISTEN_B2 + EN_LISTEN_C1), ...parseScenes('pt-BR', PT_SCENES + PT_TALKS + PT_MORE)];
 export const DRILLS: LevelTestQuestion[] = [...parseDrills('en-CA', EN_DRILLS), ...parseDrills('pt-BR', PT_DRILLS)];
 /** Single questions written one by one. The right answer comes first in the source, so the options are shuffled here. */
 export const CHALLENGES: LevelTestQuestion[] = [...EN_CHALLENGES, ...PT_CHALLENGES].map((q) => (q.options.length ? { ...q, ...mix(q.options[0], q.options.slice(1)) } : q));

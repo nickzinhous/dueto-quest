@@ -13,6 +13,7 @@ import { CalendarView } from './components/CalendarView';
 import { AiTutorView } from './components/AiTutorView';
 import { SettingsModal } from './components/SettingsModal';
 import { LevelTestModal } from './components/LevelTestModal';
+import { GrammarView, grammarPractice, nextGrammar } from './lessons/GrammarView';
 import { ListeningView } from './lessons/ListeningView';
 import { MissionsView } from './lessons/MissionsView';
 import { MissionStrip } from './lessons/MissionStrip';
@@ -45,6 +46,7 @@ export default function App() {
   const [voiceJump, setVoiceJump] = useState<{
     subTab?: 'fluency' | 'shadowing' | 'notes' | null;
   } | null>(null);
+  useEffect(() => { window.scrollTo(0, 0); }, [activeTab]);
   const [randomAiLevel, setRandomAiLevel] = useState<CefrLevel | null>(null);
   const [aiScenarioJump, setAiScenarioJump] = useState<string | null>(null);
 
@@ -112,6 +114,7 @@ export default function App() {
       return;
     }
     if (id === 'listening') return setPractice(lessonPractice(nextLesson(activeProfile, 'listening')));
+    if (id === 'grammar') return setPractice(grammarPractice(nextGrammar(activeProfile)));
     if (id === 'training') return setTraining({ id: trainingOfDay(), round: Date.now() });
     if (id === 'ranked' || id === 'cards') setStartNow(id);
     if (id === 'writing') setAiTab('coach');
@@ -168,6 +171,8 @@ export default function App() {
       {activeTab === 'training' && (
         <TrainingView me={activeProfile} room={room} pt={isPt} onOpen={(id) => setTraining({ id, round: Date.now() })} onOpenBoss={() => setActiveTab('boss')} />
       )}
+
+      {activeTab === 'grammar' && <GrammarView me={activeProfile} pt={isPt} onOpen={setPractice} />}
 
       {activeTab === 'listening' && <ListeningView me={activeProfile} pt={isPt} onOpen={setPractice} />}
 
@@ -272,7 +277,7 @@ export default function App() {
         />
       )}
 
-      {practice && <PracticeRun key={practice.title + (practice.lesson?.id || '')} me={activeProfile} practice={practice} pt={isPt} onAction={sendAction} onOpen={setPractice} onClose={() => setPractice(null)} />}
+      {practice && <PracticeRun key={practice.title + (practice.lesson?.id || '')} me={activeProfile} cards={room.cards[activePlayer] || []} practice={practice} pt={isPt} onAction={sendAction} onOpen={setPractice} onClose={() => setPractice(null)} />}
 
       {training && <TrainingRun key={training.round} me={activeProfile} room={room} training={TRAININGS.find((t) => t.id === training.id)!} pt={isPt} onAction={sendAction} onAgain={() => setTraining({ id: training.id, round: Date.now() })} onClose={() => setTraining(null)} />}
 
