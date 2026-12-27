@@ -1,10 +1,9 @@
 /* The boss paintings share one night blue, so the stage uses it too and the picture has no edges. */
 .bs { position: relative; overflow: hidden; height: clamp(300px, 46vw, 500px); border-radius: 24px; background: radial-gradient(ellipse at 66% 54%, color-mix(in srgb, var(--accent) 24%, #0d1424), #0d1424 62%); isolation: isolate; color: #fdf8ec; }
-.bs-boss { position: absolute; z-index: 1; right: 2%; top: 0; height: 100%; aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; } .bs-boss:disabled { cursor: default; }
-.bs-boss img { width: 100%; height: 100%; object-fit: cover; display: block; animation: bs-breathe 5s ease-in-out infinite; transform-origin: 50% 90%; mask-image: radial-gradient(closest-side, #000 82%, transparent); -webkit-mask-image: radial-gradient(closest-side, #000 82%, transparent); transition: filter .5s; }
-.bs.hurt .bs-boss img { filter: saturate(.85) contrast(1.1); } .bs.fury .bs-boss img { filter: saturate(1.35) contrast(1.15) drop-shadow(0 0 26px #ff3b3b88); animation-duration: 1.7s; } .bs.dead .bs-boss img { filter: grayscale(1) brightness(.45); animation: none; }
+.bs-boss { position: absolute; z-index: 1; right: 0; top: 0; height: 100%; width: 56%; }
+.bs-boss img { position: absolute; inset: 7% 0 5%; width: 100%; height: 88%; object-fit: contain; transition: opacity .35s; } .bs-boss.solid img { opacity: 0; } .bs.dead .bs-boss:not(.solid) img { filter: grayscale(1) brightness(.45); }
+.bs-3d { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: grab; touch-action: pan-y; } .bs-3d.grab { cursor: grabbing; } .bs-3d canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .35s; } .bs-boss.solid canvas { opacity: 1; } .bs-3d:focus-visible { outline: 2px solid #ffcf4d; outline-offset: -4px; border-radius: 20px; }
 .bs.fury::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 90px #ff2f4a66; animation: bs-pulse 1.7s ease-in-out infinite; }
-.bs.hit .bs-boss { animation: bs-hit .46s; } .bs.hit .bs-boss img { filter: brightness(2) saturate(.4); transition: none; } .bs.lunge .bs-boss { animation: bs-lunge .6s cubic-bezier(.3, 0, .2, 1); z-index: 3; }
 .bs-embers i { position: absolute; bottom: -10px; border-radius: 1px; background: var(--accent); opacity: 0; animation: bs-rise 8s linear infinite; }
 .bs-phase { position: absolute; z-index: 3; right: 16px; top: 16px; padding: 6px 14px; border-radius: 12px; background: #0b1120cc; font: 600 15px var(--font-display); } .bs.fury .bs-phase { background: #b3202f; }
 .bs-slash { position: absolute; z-index: 4; right: 6%; top: 50%; width: min(420px, 80%); height: 7px; border-radius: 9px; background: linear-gradient(90deg, transparent, #fff, #ffe7a0, transparent); animation: bs-slash .4s ease-out forwards; }
@@ -12,7 +11,7 @@
 .bs-says { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; pointer-events: none; }
 .bs-says p { margin: 0; padding: 46px clamp(16px, 3vw, 30px) clamp(14px, 2vw, 22px); font-size: clamp(17px, 1.7vw, 20px); line-height: 1.4; text-wrap: balance; background: linear-gradient(0deg, #0b1120f5 25%, #0b1120b8 65%, transparent); animation: bs-in .3s ease-out; }
 .bs-says b { display: block; margin-bottom: 2px; color: color-mix(in srgb, var(--accent) 75%, #fff); font: 600 15px var(--font-display); }
-.bs-page { scroll-margin-top: 84px; } .bs-page .bs-small .bs { height: 240px; padding: 0; } .bs-small .bs-boss { right: 50%; transform: translateX(50%); }
+.bs-page { scroll-margin-top: 84px; } .bs-page .bs-small .bs { height: 240px; padding: 0; } .bs-small .bs-boss { right: 0; width: 100%; }
 
 .bs-info { position: absolute; z-index: 3; left: clamp(18px, 3.4vw, 40px); top: clamp(18px, 3vw, 36px); width: min(46%, 440px); display: grid; gap: 14px; justify-items: start; }
 .bs-info h1 { margin: 0; font: 700 clamp(30px, 3.9vw, 50px)/1.04 var(--font-display); text-wrap: balance; } .bs-info p { margin: 0; font-size: 16.5px; color: #cfd9ec; }
@@ -28,18 +27,15 @@
 
 @media (max-width: 1100px) { .bs-all { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
-  .bs-boss { right: 50%; transform: translateX(50%); }
+  .bs-boss { width: 100%; }
   .bs-page .bs { height: auto; padding-top: min(88vw, 400px); display: flow-root; }
-  .bs-page .bs-boss { height: min(92vw, 420px); top: -8px; } .bs-page .bs-says { position: static; } .bs-page .bs-says p { padding: 0 18px 18px; background: none; }
+  .bs-page .bs-boss { height: min(88vw, 400px); top: 0; } .bs-page .bs-says { position: static; } .bs-page .bs-says p { padding: 0 18px 18px; background: none; }
   .bs-info { position: relative; left: 0; top: 0; width: auto; padding: 0 18px 16px; gap: 11px; } .bs-info .th-row .th-go { display: none; } .bs-page .bs::before { content: ''; position: absolute; z-index: 2; left: 0; right: 0; top: calc(min(88vw, 400px) - 90px); bottom: 0; background: linear-gradient(0deg, #0d1424 78%, transparent); pointer-events: none; }
   .bs-page .bs-says { position: relative; z-index: 3; } .bs-all { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
   .bs-page { padding-bottom: 84px; } .bs-dock { display: block; position: fixed; left: 0; right: 0; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); z-index: 44; padding: 12px 14px; background: linear-gradient(0deg, var(--bg) 70%, transparent); } .bs-dock .th-go { width: 100%; justify-content: center; min-height: 54px; }
   .bs-page .bs-small .bs { height: 190px; } .bs-page .bs-small .bs::before { display: none; } .bs-page .bs-small .bs-boss { height: 100%; top: 0; } .bs-page .bs-small .bs-says { position: absolute; } .bs-page .bs-small .bs-says p { padding: 40px 14px 10px; font-size: 16px; background: linear-gradient(0deg, #0b1120f5 25%, #0b1120b8 65%, transparent); }
 }
-@keyframes bs-breathe { 50% { transform: scale(1.025) translateY(-5px); } }
 @keyframes bs-pulse { 50% { opacity: .35; } }
-@keyframes bs-hit { 20% { translate: 16px -4px; } 45% { translate: -11px 3px; } 70% { translate: 6px 0; } }
-@keyframes bs-lunge { 45% { scale: 1.28; translate: -2% 4%; } }
 @keyframes bs-rise { 12% { opacity: .85; } 100% { transform: translate(24px, -540px); opacity: 0; } }
 @keyframes bs-slash { 0% { transform: rotate(-28deg) scaleX(.1); opacity: 0; } 40% { transform: rotate(-28deg) scaleX(1); opacity: 1; } 100% { transform: rotate(-28deg) scaleX(1.05); opacity: 0; } }
 @keyframes bs-pop { 0% { transform: scale(.6); opacity: 0; } 20% { transform: scale(1.12); opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-44px); opacity: 0; } }

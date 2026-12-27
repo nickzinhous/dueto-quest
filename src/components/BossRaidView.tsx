@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -35,7 +35,6 @@ import { BossArtSvg } from './BossArtSvg';
 import { RankCrestSvg } from './RankCrestSvg';
 import { UiLang } from '../utils/i18n';
 
-const Boss3DCanvas = lazy(() => import('./Boss3DCanvas').then((m) => ({ default: m.Boss3DCanvas })));
 
 /** "🇧🇷 Folclore BR" without the flag, which some systems draw as two letters. */
 const originName = (badge: string) => badge.replace(/^\S+\s/, '');
@@ -69,8 +68,7 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
 
   const [showRules, setShowRules] = useState(false);
   const [bottomTab, setBottomTab] = useState<'squad' | 'log' | 'trophies'>('squad');
-  const [heroHitSeq, setHeroHitSeq] = useState(0);
-  const [show3d, setShow3d] = useState(false);
+  const [pokeSeq, setPokeSeq] = useState(0);
   /** What the boss is saying now, in the language this player studies. */
   const [line, setLine] = useState('');
   const missedIds = useRef<string[]>([]);
@@ -253,11 +251,10 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
   const stageNumber = (previewBossIdx ?? currentSlot) + 1;
 
   const speak = () => {
-    setHeroHitSeq((n) => n + 1);
+    setPokeSeq((n) => n + 1);
     setLine(bossSays(stageBossDef.key, me.targetLang, 'intro'));
   };
   const preview = (i: number) => {
-    setShow3d(false);
     setPreviewBossIdx(i === currentSlot ? null : i);
     setLine(bossSays(BOSS_ROSTER[i].key, me.targetLang, 'intro'));
     document.querySelector('.bs-page')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -315,44 +312,37 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
   return (
     <div className="bs-page">
       <section className="bs-page-top">
-        {show3d && stageBossDef.key === 'nessie' ? (
-          <Suspense fallback={<div className="bs" />}>
-            <Boss3DCanvas variant="nessie" accent={stageBossDef.accent} hpPct={hpPct} hitSeq={heroHitSeq} height={500} onPoke={speak} />
-          </Suspense>
-        ) : (
-          <BossStage boss={stageBossDef} hpPct={isPreview ? 100 : hpPct} pt={isPt} line={line} onPoke={speak}>
-            <div className="bs-info">
-              <p>{isPt ? `Boss ${stageNumber} de ${BOSS_ROSTER.length}, ${originName(stageBossDef.originBadge)}` : `Boss ${stageNumber} of ${BOSS_ROSTER.length}, ${originName(stageBossDef.originBadge)}`}</p>
-              <h1>{isPt ? stageBossDef.namePt : stageBossDef.nameEn}</h1>
-              {isPreview ? (
-                <>
-                  <p>{isPt ? stageBossDef.titlePt : stageBossDef.titleEn}. {(stageBossDef.baseHp / 1_000_000).toLocaleString(isPt ? 'pt-BR' : 'en-CA')} {isPt ? 'milhões de vida.' : 'million HP.'}</p>
-                  <div className="th-row">
-                    <button type="button" className="th-alt" onClick={() => { stopBossVoice(); setLine(''); setPreviewBossIdx(null); }}><ArrowLeft size={18} /> {isPt ? 'Boss atual' : 'Current boss'}</button>
-                    <button type="button" className="th-alt" onClick={speak}><Volume2 size={18} /> {isPt ? 'Ouvir' : 'Hear it'}</button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="bs-hp" role="img" aria-label={`${hpPct}% HP`}>
-                    <div><b>{raid.hp.toLocaleString(isPt ? 'pt-BR' : 'en-CA')} HP</b><span>{hpPct}%</span></div>
-                    <i><i style={{ width: `${hpPct}%` }} /></i>
-                  </div>
-                  <p>{tagTeamActive && lastAttacker
-                    ? isPt ? `${lastAttacker.name} atacou por último. Ataque agora e ganhe 35% de dano extra.` : `${lastAttacker.name} attacked last. Strike now for 35% extra damage.`
-                    : isPt ? 'São seis perguntas. Cada acerto tira vida, e acertos seguidos batem mais forte.' : 'Six questions. Every right answer deals damage, and streaks hit harder.'}</p>
-                  <div className="th-row">
-                    <button type="button" className="th-go" onClick={startBossAttack}><Swords size={20} /> {isPt ? 'Atacar' : 'Attack'}</button>
-                    <button type="button" className="th-alt" onClick={speak}><Volume2 size={18} /> {isPt ? 'Ouvir' : 'Hear it'}</button>
-                  </div>
-                </>
-              )}
-            </div>
-          </BossStage>
-        )}
+        <BossStage boss={stageBossDef} hpPct={isPreview ? 100 : hpPct} pt={isPt} line={line} onPoke={speak}>
+          <div className="bs-info">
+            <p>{isPt ? `Boss ${stageNumber} de ${BOSS_ROSTER.length}, ${originName(stageBossDef.originBadge)}` : `Boss ${stageNumber} of ${BOSS_ROSTER.length}, ${originName(stageBossDef.originBadge)}`}</p>
+            <h1>{isPt ? stageBossDef.namePt : stageBossDef.nameEn}</h1>
+            {isPreview ? (
+              <>
+                <p>{isPt ? stageBossDef.titlePt : stageBossDef.titleEn}. {(stageBossDef.baseHp / 1_000_000).toLocaleString(isPt ? 'pt-BR' : 'en-CA')} {isPt ? 'milhões de vida.' : 'million HP.'}</p>
+                <div className="th-row">
+                  <button type="button" className="th-alt" onClick={() => { stopBossVoice(); setLine(''); setPreviewBossIdx(null); }}><ArrowLeft size={18} /> {isPt ? 'Boss atual' : 'Current boss'}</button>
+                  <button type="button" className="th-alt" onClick={speak}><Volume2 size={18} /> {isPt ? 'Ouvir' : 'Hear it'}</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="bs-hp" role="img" aria-label={`${hpPct}% HP`}>
+                  <div><b>{raid.hp.toLocaleString(isPt ? 'pt-BR' : 'en-CA')} HP</b><span>{hpPct}%</span></div>
+                  <i><i style={{ width: `${hpPct}%` }} /></i>
+                </div>
+                <p>{tagTeamActive && lastAttacker
+                  ? isPt ? `${lastAttacker.name} atacou por último. Ataque agora e ganhe 35% de dano extra.` : `${lastAttacker.name} attacked last. Strike now for 35% extra damage.`
+                  : isPt ? 'São seis perguntas. Cada acerto tira vida, e acertos seguidos batem mais forte.' : 'Six questions. Every right answer deals damage, and streaks hit harder.'}</p>
+                <div className="th-row">
+                  <button type="button" className="th-go" onClick={startBossAttack}><Swords size={20} /> {isPt ? 'Atacar' : 'Attack'}</button>
+                  <button type="button" className="th-alt" onClick={speak}><Volume2 size={18} /> {isPt ? 'Ouvir' : 'Hear it'}</button>
+                </div>
+              </>
+            )}
+          </div>
+        </BossStage>
         <div className="bs-links">
           <button type="button" className="pr-link" aria-expanded={showRules} onClick={() => setShowRules((v) => !v)}>{isPt ? 'Como funciona o dano' : 'How damage works'}</button>
-          {stageBossDef.key === 'nessie' && <button type="button" className="pr-link" onClick={() => setShow3d((v) => !v)}>{show3d ? (isPt ? 'Ver a pintura' : 'See the painting') : isPt ? 'Ver em 3D' : 'See it in 3D'}</button>}
         </div>
         {showRules && (
           <div className="grid-4 boss-rules-panel" style={{ gap: 10 }}>
