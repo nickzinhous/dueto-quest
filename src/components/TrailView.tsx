@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
   BookOpen,
@@ -35,6 +35,9 @@ import { playSfx } from '../utils/gameFx';
 import { UiLang } from '../utils/i18n';
 
 interface TrailViewProps {
+  /** Opens a match straight away. */
+  startNow?: boolean;
+  onStarted?: () => void;
   room: RoomState;
   activePlayer: PlayerId;
   uiLang: UiLang;
@@ -78,6 +81,8 @@ export const TrailView: React.FC<TrailViewProps> = ({
   uiLang,
   onAction,
   onOpenLevelTest,
+  startNow,
+  onStarted,
 }) => {
   const isPt = uiLang === 'pt';
   const me = room.players[activePlayer];
@@ -135,6 +140,8 @@ export const TrailView: React.FC<TrailViewProps> = ({
       matchmaking: assignment,
     });
   };
+
+  useEffect(() => { if (startNow) { startAutoMatch(); onStarted?.(); } }, [startNow]);
 
   const startWeakestSkillMatch = () => {
     playSfx('click');

@@ -61,6 +61,7 @@ export function computeNextSrs(current: SrsState, rating: ReviewRating): SrsStat
     repetitions: reps,
     dueDate: rating === 'again' ? getTodayKey() : addDaysIso(interval),
     lastReviewed: new Date().toISOString(),
+    learnedOn: current.learnedOn || (current.lastReviewed ? undefined : getTodayKey()),
   };
 }
 

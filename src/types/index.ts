@@ -54,7 +54,7 @@ export interface RatingHistoryEntry {
   skillDeltas?: Partial<Record<keyof SkillRatings, number>>;
 }
 
-export type StudyKind = 'ranked' | 'rankedWin' | 'listening' | 'cards' | 'reading' | 'speaking' | 'writing' | 'review' | 'boss';
+export type StudyKind = 'ranked' | 'rankedWin' | 'listening' | 'cards' | 'reading' | 'speaking' | 'writing' | 'review' | 'boss' | 'training';
 export type StudyDay = Partial<Record<StudyKind, number>>;
 export interface MistakeEntry { id: string; step: number; due: string }
 
@@ -142,6 +142,8 @@ export interface BossRaidState {
 }
 
 export interface SrsState {
+  /** The day this word was first studied. */
+  learnedOn?: string;
   easeFactor: number;
   interval: number; // days
   repetitions: number;
@@ -365,4 +367,4 @@ export interface ListeningEpisode {
   }[];
 }
 
-export type NavTab = 'today' | 'missions' | 'listening' | 'trail' | 'boss' | 'flashcards' | 'stories' | 'voice' | 'coop' | 'calendar' | 'ai';
+export type NavTab = 'today' | 'training' | 'listening' | 'trail' | 'boss' | 'flashcards' | 'stories' | 'voice' | 'coop' | 'calendar' | 'ai';

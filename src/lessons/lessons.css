@@ -63,9 +63,13 @@
 .ms-you { position: absolute; top: -34px; transform: translateX(-50%); padding: 1px 9px; border-radius: 9px; background: var(--ink); color: var(--bg); font: 600 13.5px/1.6 var(--font-sans); font-variant-numeric: tabular-nums; }
 .ms-day { display: grid; gap: 8px; font-size: 14px; color: var(--ink-muted); } .ms-day b { color: var(--ink); font-size: 15.5px; }
 .ms-months { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; } .ms-months li { padding: 10px 2px; display: grid; justify-items: center; gap: 2px; border-radius: 12px; background: var(--surface-subtle); } .ms-months span, .ms-months small { font-size: 13.5px; color: var(--ink-muted); } .ms-months b { font: 600 15px var(--font-display); font-variant-numeric: tabular-nums; } .ms-months .done { background: var(--success-soft); } .ms-path .ms-note { font-size: 13.5px; max-width: 70ch; }
+.ms-strip { position: fixed; z-index: 60; left: 50%; bottom: 24px; width: min(620px, calc(100vw - 28px)); transform: translateX(-50%); padding: 12px 10px 12px 20px; display: flex; align-items: center; gap: 12px; border-radius: 15px; background: var(--surface-elevated); box-shadow: 0 14px 40px #0006; animation: pr-up .3s cubic-bezier(.22, 1, .36, 1); } .ms-strip > div { flex: 1; min-width: 0; } .ms-strip b { display: block; font-weight: 600; } .ms-strip span { font-size: 14px; color: var(--ink-muted); }
+@keyframes ms-up { from { transform: translate(-50%, 30px); opacity: 0; } } .ms-strip { animation-name: ms-up; }
 @media (max-width: 900px) {
-  .ls { gap: 24px; } .ms-week { grid-template-columns: 1fr 1fr; } .ms-months { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ls-levels { gap: 6px; } .ls-levels button { padding: 10px; grid-template-columns: 1fr; gap: 4px; } .ls-levels em { right: 4px; }
+  .ms-strip { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); padding-left: 16px; gap: 6px; } .ls { gap: 24px; } .ms-week { grid-template-columns: 1fr 1fr; } .ms-months { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ls-levels { gap: 6px; } .ls-levels button { padding: 10px; grid-template-columns: 1fr; gap: 4px; } .ls-levels em { right: 4px; }
   .ls-next { min-height: 360px; background: linear-gradient(0deg, #0b1120f7 38%, #0b1120b0 62%, #0b112010), var(--pic, url('/scenes/cozy.webp')) 72% 30% / cover; } .ls-next .btn { width: 100%; }
   .ls-row, .ms-list button { padding: 12px 14px; gap: 12px; } .ls-meta { font-size: 13.5px; } .ms-path { padding: 20px 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .pr *, .pr > footer { animation: none !important; transition: none !important; } }
+
+.ms-plan { margin-bottom: 40px; }

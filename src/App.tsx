@@ -15,6 +15,10 @@ import { SettingsModal } from './components/SettingsModal';
 import { LevelTestModal } from './components/LevelTestModal';
 import { ListeningView } from './lessons/ListeningView';
 import { MissionsView } from './lessons/MissionsView';
+import { MissionStrip } from './lessons/MissionStrip';
+import { TrainingRun } from './lessons/TrainingRun';
+import { trainingOfDay, TrainingView } from './lessons/TrainingView';
+import { TrainingId, TRAININGS } from './data/trainings';
 import { PracticeRun } from './lessons/PracticeRun';
 import { LESSONS, lessonPractice, nextLesson, Practice, reviewPractice } from './lessons/lessons';
 import { MISSION_TAB, MissionId } from './lessons/missions';
@@ -45,6 +49,9 @@ export default function App() {
   const [aiScenarioJump, setAiScenarioJump] = useState<string | null>(null);
 
   const [practice, setPractice] = useState<Practice | null>(null);
+  const [training, setTraining] = useState<{ id: TrainingId; round: number } | null>(null);
+  /** The page should open straight in its activity. */
+  const [startNow, setStartNow] = useState<MissionId | null>(null);
   const [aiTab, setAiTab] = useState<'chat' | 'coach'>('chat');
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -105,6 +112,8 @@ export default function App() {
       return;
     }
     if (id === 'listening') return setPractice(lessonPractice(nextLesson(activeProfile, 'listening')));
+    if (id === 'training') return setTraining({ id: trainingOfDay(), round: Date.now() });
+    if (id === 'ranked' || id === 'cards') setStartNow(id);
     if (id === 'writing') setAiTab('coach');
     if (id === 'speaking') setVoiceJump({ subTab: 'fluency' });
     setActiveTab(MISSION_TAB[id]);
@@ -156,14 +165,16 @@ export default function App() {
         />
       )}
 
-      {activeTab === 'missions' && (
-        <MissionsView me={activeProfile} cards={room.cards[activePlayer] || []} pt={isPt} onStart={startMission} onOpenLevelTest={() => setLevelTestOpen(true)} />
+      {activeTab === 'training' && (
+        <TrainingView me={activeProfile} room={room} pt={isPt} onOpen={(id) => setTraining({ id, round: Date.now() })} onOpenBoss={() => setActiveTab('boss')} />
       )}
 
       {activeTab === 'listening' && <ListeningView me={activeProfile} pt={isPt} onOpen={setPractice} />}
 
       {activeTab === 'trail' && (
         <TrailView
+          startNow={startNow === 'ranked'}
+          onStarted={() => setStartNow(null)}
           room={room}
           activePlayer={activePlayer}
           uiLang={uiLang}
@@ -202,7 +213,8 @@ export default function App() {
           activePlayer={activePlayer}
           uiLang={uiLang}
           initialDeck={selectedDeckJump}
-          onClearInitialDeck={() => setSelectedDeckJump(null)}
+          startNow={startNow === 'cards'}
+          onClearInitialDeck={() => { setSelectedDeckJump(null); setStartNow(null); }}
           onAction={sendAction}
         />
       )}
@@ -230,6 +242,7 @@ export default function App() {
         />
       )}
 
+      {activeTab === 'calendar' && <MissionsView me={activeProfile} pt={isPt} onOpenLevelTest={() => setLevelTestOpen(true)} />}
       {activeTab === 'calendar' && (
         <CalendarView
           room={room}
@@ -260,6 +273,10 @@ export default function App() {
       )}
 
       {practice && <PracticeRun key={practice.title + (practice.lesson?.id || '')} me={activeProfile} practice={practice} pt={isPt} onAction={sendAction} onOpen={setPractice} onClose={() => setPractice(null)} />}
+
+      {training && <TrainingRun key={training.round} me={activeProfile} room={room} training={TRAININGS.find((t) => t.id === training.id)!} pt={isPt} onAction={sendAction} onAgain={() => setTraining({ id: training.id, round: Date.now() })} onClose={() => setTraining(null)} />}
+
+      <MissionStrip key={`${activePlayer}${syncStatus === 'live'}`} me={activeProfile} cards={room.cards[activePlayer] || []} pt={isPt} onStart={startMission} />
 
       {settingsOpen && (
         <SettingsModal

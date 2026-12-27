@@ -3,7 +3,7 @@ export type UiLang = 'pt' | 'en';
 export const UI_TEXT = {
   pt: {
     navToday: 'Hoje',
-    navMissions: 'Missões',
+    navMissions: 'Treinos',
     navListening: 'Listening',
     navTrail: 'Ranqueada',
     navBoss: 'Boss Raid',
@@ -11,7 +11,7 @@ export const UI_TEXT = {
     navStories: 'Histórias',
     navVoice: 'Fala',
     navCoop: 'Juntos',
-    navCalendar: 'Calendário',
+    navCalendar: 'Plano',
     navAi: 'IA Tutor',
     studyingAs: 'Estudando como',
     goal2027: 'Meta: os dois B2 fluente → C1 até Dez 2027',
@@ -41,7 +41,7 @@ export const UI_TEXT = {
   },
   en: {
     navToday: 'Today',
-    navMissions: 'Missions',
+    navMissions: 'Training',
     navListening: 'Listening',
     navTrail: 'Ranked',
     navBoss: 'Boss Raid',
@@ -49,7 +49,7 @@ export const UI_TEXT = {
     navStories: 'Stories',
     navVoice: 'Speaking',
     navCoop: 'Together',
-    navCalendar: 'Calendar',
+    navCalendar: 'Plan',
     navAi: 'AI Tutor',
     studyingAs: 'Studying as',
     goal2027: 'Goal: Both B2 fluent → C1 by Dec 2027',

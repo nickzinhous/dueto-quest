@@ -1,4 +1,5 @@
 import { LangCode } from '../types';
+import clips from '../data/clips.json';
 
 const LS_VOICE_PREFIX = 'dueto_preferred_voice_';
 
@@ -91,7 +92,9 @@ const MALE_VOICE = /\b(david|mark|guy|liam|ryan|christopher|eric|roger|steffan|a
 const sexOf = (v: SpeechSynthesisVoice): 'f' | 'm' => (MALE_VOICE.test(v.name) && !/female/i.test(v.name) ? 'm' : 'f');
 
 /** People in the listening conversations whose voice should be a woman's. Everyone else gets a man's. */
-const WOMEN = new Set('Mia,Ana,Zoe,Kim,Nora,Eve,Ivy,Lin,Jade,Bea,Lara,Pia,Rita,Vera,Fay,Joy,Ada,Iris,Marta,Nell,Clinic,Moça,Bia,Dona Lúcia,Nara,Teca,Dora,Lia,Escritora,Repórter,Dr. Okoro,Claire,Elena,Hannah,Nadia,Sofia,Apresentadora,Prof. Beatriz'.split(','));
+const WOMEN = new Set('Mia,Ana,Zoe,Kim,Nora,Eve,Ivy,Lin,Jade,Bea,Lara,Pia,Rita,Vera,Fay,Joy,Ada,Iris,Marta,Nell,Clinic,Moça,Bia,Dona Lúcia,Nara,Teca,Dora,Lia,Escritora,Repórter,Dr. Okoro,Claire,Elena,Hannah,Nadia,Sofia,Apresentadora,Prof. Beatriz,Priya,Dana,Lena,Ruth,Client,Caller,Curator,Cliente,Bela,Clara,Mãe,Isla,Doctor'.split(','));
+
+export const soundsFemale = (who: string) => WOMEN.has(who);
 
 /** The site's best voice for this kind of character, or another natural one, so that two people never share a voice when the device has more than one. */
 function voiceFor(lang: LangCode, sex: 'f' | 'm', taken: SpeechSynthesisVoice[] = []): SpeechSynthesisVoice | null {
@@ -120,6 +123,40 @@ const sentences = (text: string) => text.match(/[^.!?…]+[.!?…]+["”’)]*\s
 /** Every sentence of a text in the order it is spoken, with its speaker. */
 export const speechParts = (text: string): Line[] => dialogLines(text).flatMap((l) => sentences(l.text).map((t) => ({ who: l.who, text: t })));
 
+/** The name of a recorded clip: a short hash of the language and the text (FNV-1a). */
+export function clipKey(text: string, lang: LangCode): string {
+  let h = 0x811c9dc5;
+  for (const c of new TextEncoder().encode(`${lang}|${text}`)) h = Math.imul(h ^ c, 0x01000193);
+  return (h >>> 0).toString(36);
+}
+
+/** Recorded clips: the second in which each sentence starts, by clip name. See tools/lesson-voices.py. */
+const CLIPS = clips as Record<string, number[]>;
+export const hasClip = (text: string, lang: LangCode) => Boolean(CLIPS[clipKey(text, lang)]);
+let clip: HTMLAudioElement | null = null;
+
+function playClip(key: string, turn: number, o: { rate?: number; from?: number; onStart?: () => void; onSentence?: (n: number) => void; onEnd?: () => void } | undefined, fallback: () => void) {
+  const starts = CLIPS[key];
+  const audio = new Audio(`/audio/${key}.mp3`);
+  clip = audio;
+  audio.playbackRate = Math.min(1, o?.rate ?? 1) < 0.9 ? 0.78 : 1;
+  const from = Math.min(o?.from ?? 0, starts.length - 1);
+  if (from > 0) audio.currentTime = starts[from];
+  let at = -1;
+  const tick = () => {
+    if (turn !== speechTurn) return;
+    const n = Math.max(from, starts.filter((s) => s <= audio.currentTime + 0.05).length - 1);
+    if (n !== at) { at = n; o?.onSentence?.(n); }
+  };
+  audio.onplaying = () => { if (turn === speechTurn && at < 0) { o?.onStart?.(); tick(); } };
+  audio.ontimeupdate = tick;
+  audio.onended = () => { if (turn === speechTurn) o?.onEnd?.(); };
+  let failed = false;
+  const fail = () => { if (!failed && turn === speechTurn) { failed = true; fallback(); } };
+  audio.onerror = fail;
+  audio.play().catch(fail);
+}
+
 let speechTurn = 0;
 
 export function speakText(
@@ -127,7 +164,23 @@ export function speakText(
   lang: LangCode,
   options?: { rate?: number; pitch?: number; cast?: Cast; onEnd?: () => void; onStart?: () => void; /** Start at this sentence. */ from?: number; onSentence?: (n: number) => void }
 ): boolean {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
+  if (typeof window === 'undefined') return false;
+  const turn = ++speechTurn;
+  clip?.pause();
+  clip = null;
+  const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
+  synth?.cancel();
+  const key = options?.cast || options?.pitch ? '' : clipKey(text, lang);
+  if (CLIPS[key]) {
+    playClip(key, turn, options, () => { if (!speakByBrowser(text, lang, options)) options?.onEnd?.(); });
+    return true;
+  }
+  return speakByBrowser(text, lang, options);
+}
+
+/** The voices of the device, for text that has no recording. */
+function speakByBrowser(text: string, lang: LangCode, options?: Parameters<typeof speakText>[2]): boolean {
+  if (!('speechSynthesis' in window)) return false;
   const synth = window.speechSynthesis;
   const turn = ++speechTurn;
   synth.cancel();
@@ -176,6 +229,8 @@ export function speakText(
 
 export function stopSpeaking(): void {
   speechTurn++;
+  clip?.pause();
+  clip = null;
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
   }

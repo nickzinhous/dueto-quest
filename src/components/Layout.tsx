@@ -6,7 +6,6 @@ import {
   ChevronRight,
   CloudRain,
   Compass,
-  Target,
   Flame,
   Headphones,
   Globe,
@@ -26,7 +25,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { NavTab, PlayerId, RoomState } from '../types';
-import { isCardDue } from '../utils/srs';
+import { planToday } from '../utils/cardPlan';
 import { computeSharedStreak } from '../utils/progress';
 import { getDefaultRating, getRankInfo } from '../utils/rating';
 import { createInitialBossRaidState } from '../data/bosses';
@@ -50,7 +49,7 @@ interface LayoutProps {
   children: React.ReactNode;
 }
 
-const MORE_TABS: NavTab[] = ['missions', 'flashcards', 'stories', 'voice', 'calendar', 'ai'];
+const MORE_TABS: NavTab[] = ['training', 'flashcards', 'stories', 'voice', 'calendar', 'ai'];
 
 export const Layout: React.FC<LayoutProps> = ({
   room,
@@ -77,7 +76,7 @@ export const Layout: React.FC<LayoutProps> = ({
   const myRating = getDefaultRating(me);
   const myRank = getRankInfo(myRating);
   const playerLevel = Math.max(1, Math.floor((me.xp || 0) / 100) + 1);
-  const dueCount = (room.cards[activePlayer] || []).filter((c) => isCardDue(c.srs)).length;
+  const dueCount = ((p) => p.due.length + p.fresh.length)(planToday(room.cards[activePlayer] || [], me));
   const missionsLeft = todaysMissions(me, room.cards[activePlayer] || [], isPt).filter((m) => !m.done).length;
   const sharedStreak = computeSharedStreak(room);
   const friendCount = Math.max(0, Object.keys(room.players).length - 1);
@@ -97,12 +96,12 @@ export const Layout: React.FC<LayoutProps> = ({
   }, [moreOpen]);
 
   const navItems: { id: NavTab; label: string; icon: React.ReactNode; badge?: string | number }[] = [
-    { id: 'today', label: t.navToday, icon: <Home size={17} /> },
-    { id: 'missions', label: t.navMissions, icon: <Target size={17} />, badge: missionsLeft || undefined },
+    { id: 'today', label: t.navToday, icon: <Home size={17} />, badge: missionsLeft || undefined },
+    { id: 'training', label: t.navMissions, icon: <Zap size={17} /> },
     { id: 'trail', label: t.navTrail, icon: <Compass size={17} /> },
     { id: 'boss', label: t.navBoss, icon: <Skull size={17} /> },
     { id: 'listening', label: t.navListening, icon: <Headphones size={17} /> },
-    { id: 'flashcards', label: t.navCards, icon: <Layers size={17} />, badge: dueCount ? Math.min(12, dueCount) : undefined },
+    { id: 'flashcards', label: t.navCards, icon: <Layers size={17} />, badge: dueCount || undefined },
     { id: 'stories', label: t.navStories, icon: <BookOpen size={17} /> },
     { id: 'voice', label: t.navVoice, icon: <Mic size={17} />, badge: partnerNotesCount || undefined },
     { id: 'calendar', label: t.navCalendar, icon: <Calendar size={17} /> },
@@ -159,12 +158,11 @@ export const Layout: React.FC<LayoutProps> = ({
     badge?: number;
   }[] = [
     {
-      id: 'missions',
+      id: 'training',
       label: t.navMissions,
-      desc: isPt ? 'As de hoje, as da semana e o plano até dezembro de 2027' : 'Today, this week, and the plan to December 2027',
-      icon: <Target size={20} />,
+      desc: isPt ? 'Rodadas curtas contra o boss: frases, sons e textos' : 'Short rounds against the boss: sentences, sounds and texts',
+      icon: <Zap size={20} />,
       accent: 'var(--coop)',
-      badge: missionsLeft || undefined,
     },
     {
       id: 'flashcards',

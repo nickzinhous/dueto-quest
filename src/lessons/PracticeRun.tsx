@@ -4,7 +4,7 @@ import { LangCode, PlayerProfile } from '../types';
 import { LevelTestQuestion } from '../data/levelTest';
 import { playSfx } from '../utils/gameFx';
 import { getTodayKey } from '../utils/srs';
-import { dialogLines, getSpeechRecognitionCtor, LiveSpeechController, scorePronunciation, scorePronunciationBest, speakText, speechParts, startLiveSpeechSession, stopSpeaking, WordMatch } from '../utils/speech';
+import { dialogLines, hasClip, getSpeechRecognitionCtor, LiveSpeechController, scorePronunciation, scorePronunciationBest, speakText, speechParts, startLiveSpeechSession, stopSpeaking, WordMatch } from '../utils/speech';
 import { lessonPractice, nextLesson, Practice } from './lessons';
 import './lessons.css';
 
@@ -27,7 +27,7 @@ export const AudioPlayer: React.FC<{ text: string; lang: LangCode; pt: boolean; 
   }, [text, auto, play]);
   useEffect(() => () => stopSpeaking(), []);
   const on = at >= 0;
-  const noVoice = !('speechSynthesis' in window);
+  const noVoice = !('speechSynthesis' in window) && !hasClip(text, lang);
   return (
     <div className={`ap ${compact ? 'compact' : ''}`}>
       <button type="button" className="ap-play" onClick={() => { if (on) { stopSpeaking(); setAt(-1); } else play(0, slow); }} aria-label={on ? T(pt, 'Parar', 'Stop') : T(pt, 'Ouvir', 'Play')}>

@@ -1,12 +1,12 @@
 import React from 'react';
-import { BookOpen, Check, Compass, Headphones, Layers, Mic, PenLine, RotateCcw } from 'lucide-react';
-import { Flashcard, PlayerProfile } from '../types';
+import { BookOpen, Check, Compass, Headphones, Layers, Mic, PenLine, RotateCcw, Zap } from 'lucide-react';
+import { PlayerProfile } from '../types';
 import { RANK_TIERS } from '../utils/rating';
-import { Mission, MissionId, pathToGoal, todaysMissions, weekGoals } from './missions';
+import { Mission, MissionId, pathToGoal, weekGoals } from './missions';
 import './lessons.css';
 
 const ICON: Record<MissionId, React.ReactNode> = {
-  review: <RotateCcw size={21} />, ranked: <Compass size={21} />, listening: <Headphones size={21} />, cards: <Layers size={21} />, reading: <BookOpen size={21} />, speaking: <Mic size={21} />, writing: <PenLine size={21} />,
+  training: <Zap size={21} />, review: <RotateCcw size={21} />, ranked: <Compass size={21} />, listening: <Headphones size={21} />, cards: <Layers size={21} />, reading: <BookOpen size={21} />, speaking: <Mic size={21} />, writing: <PenLine size={21} />,
 };
 
 export const MissionList: React.FC<{ missions: Mission[]; pt: boolean; onStart: (id: MissionId) => void }> = ({ missions, pt, onStart }) => {
@@ -52,21 +52,12 @@ export const PathCard: React.FC<{ me: PlayerProfile; pt: boolean; children?: Rea
 
 const MONTHS = { pt: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
 
-export const MissionsView: React.FC<{ me: PlayerProfile; cards: Flashcard[]; pt: boolean; onStart: (id: MissionId) => void; onOpenLevelTest: () => void }> = ({ me, cards, pt, onStart, onOpenLevelTest }) => {
-  const missions = todaysMissions(me, cards, pt);
-  const left = missions.filter((m) => !m.done);
+/** This week and the way to December 2027, at the top of the Plan page. */
+export const MissionsView: React.FC<{ me: PlayerProfile; pt: boolean; onOpenLevelTest: () => void }> = ({ me, pt, onOpenLevelTest }) => {
   const { months, goal } = pathToGoal(me);
   return (
-    <div className="ls">
-      <header className="page-header">
-        <div>
-        <h1 className="page-title">{pt ? 'Missões' : 'Missions'}</h1>
-        <p className="page-subtitle">{left.length
-          ? pt ? `${missions.length - left.length} de ${missions.length} feitas hoje. Faltam uns ${left.reduce((n, m) => n + m.minutes, 0)} minutos.` : `${missions.length - left.length} of ${missions.length} done today. About ${left.reduce((n, m) => n + m.minutes, 0)} minutes left.`
-          : pt ? 'Tudo feito hoje. O resto é bônus.' : 'All done for today. The rest is a bonus.'}</p>
-        </div>
-      </header>
-      <MissionList missions={missions} pt={pt} onStart={onStart} />
+    <div className="ls ms-plan">
+      <header className="page-header"><div><h1 className="page-title">{pt ? 'Plano' : 'Plan'}</h1><p className="page-subtitle">{pt ? 'Sua semana, o caminho até dezembro de 2027 e os dias de estudo.' : 'Your week, the way to December 2027, and your study days.'}</p></div></header>
       <section>
         <h2>{pt ? 'Esta semana' : 'This week'}</h2>
         <ul className="ms-week">

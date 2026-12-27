@@ -1,553 +1,208 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Check,
-  Gift,
-  Layers,
-  Plus,
-  RotateCcw,
-  Trash2,
-  Volume2,
-} from 'lucide-react';
-import { CefrLevel, Flashcard, PlayerId, RoomState } from '../types';
-import {
-  computeNextSrs,
-  getTodayKey,
-  isCardDue,
-  ReviewRating,
-} from '../utils/srs';
-import { speakText } from '../utils/speech';
-import { isCore, isLocal } from '../data/flashcardsCore';
-import { shuffle } from '../data/rankedEngine';
-import { CardReview } from './CardReview';
+import { ArrowLeft, ArrowRight, Check, Plus, Search, Trash2, Volume2 } from 'lucide-react';
+import { Flashcard, PlayerId, RoomState, SrsState } from '../types';
+import { cardState, CardPlan, CardState, deckName, planDeck, planToday } from '../utils/cardPlan';
+import { getTodayKey } from '../utils/srs';
 import { byLevel, levelOf } from '../utils/nextUp';
+import { speakText } from '../utils/speech';
 import { UiLang } from '../utils/i18n';
-
-const SESSION = 12;
+import { CardReview } from './CardReview';
+import './cards.css';
+import './tutor.css';
 
 interface FlashcardsViewProps {
   room: RoomState;
   activePlayer: PlayerId;
   uiLang?: UiLang;
   initialDeck?: string | null;
+  /** Opens today's round straight away. */
+  startNow?: boolean;
   onClearInitialDeck?: () => void;
   onAction: (type: string, payload: Record<string, unknown>) => Promise<unknown>;
 }
 
-export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
-  room,
-  activePlayer,
-  uiLang = 'pt',
-  initialDeck,
-  onClearInitialDeck,
-  onAction,
-}) => {
-  const isPt = uiLang === 'pt';
+const LS_TYPED = 'dueto_cards_typed';
+const NEW_SRS = (): SrsState => ({ easeFactor: 2.5, interval: 0, repetitions: 0, dueDate: getTodayKey() });
+type Page = { name: 'home' } | { name: 'deck'; deck: string } | { name: 'state'; state: CardState } | { name: 'create' };
+
+export const FlashcardsView: React.FC<FlashcardsViewProps> = ({ room, activePlayer, uiLang = 'pt', initialDeck, startNow, onClearInitialDeck, onAction }) => {
+  const pt = uiLang === 'pt';
+  const T = (a: string, b: string) => (pt ? a : b);
   const me = room.players[activePlayer];
-  const friends = useMemo(
-    () => Object.values(room.players).filter((p) => p.id !== activePlayer),
-    [room.players, activePlayer]
-  );
-  const [selectedFriendId, setSelectedFriendId] = useState<string>(() => friends[0]?.id || activePlayer);
-  const partner = friends.find((f) => f.id === selectedFriendId) || friends[0] || me;
-  const partnerId: PlayerId = partner.id;
-  const myCards = room.cards[activePlayer] || [];
+  const cards = room.cards[activePlayer] || [];
+  const [page, setPage] = useState<Page>({ name: 'home' });
+  const [round, setRound] = useState<{ title: string; plan: CardPlan } | null>(null);
+  const [typed, setTyped] = useState(() => localStorage.getItem(LS_TYPED) !== 'no');
+  const [search, setSearch] = useState('');
 
-  const [mode, setMode] = useState<'review' | 'browse' | 'create'>('review');
-  const [selectedDeck, setSelectedDeck] = useState<string>(initialDeck || 'ALL');
-  const [levelFilter, setLevelFilter] = useState<'ALL' | CefrLevel>('ALL');
-
-  // Bulk paste import
-  const [bulkText, setBulkText] = useState('');
+  const today = useMemo(() => planToday(cards, me), [cards, me]);
+  const count = today.due.length + today.fresh.length;
+  const startToday = () => setRound({ title: T('Cards de hoje', 'Today’s cards'), plan: planToday(cards, me) });
 
   useEffect(() => {
-    if (initialDeck) {
-      setSelectedDeck(initialDeck);
-      setLevelFilter('ALL');
-      setMode('review');
-      onClearInitialDeck?.();
-    }
-  }, [initialDeck, onClearInitialDeck]);
+    if (initialDeck) setPage({ name: 'deck', deck: initialDeck });
+    if (startNow && count) startToday();
+    if (initialDeck || startNow) onClearInitialDeck?.();
+  }, [initialDeck, startNow]);
+  useEffect(() => { window.scrollTo(0, 0); }, [page]);
 
-
-  // Create / Gift card form
-  const [giftToPartner, setGiftToPartner] = useState(false);
-  const [newFront, setNewFront] = useState('');
-  const [newBack, setNewBack] = useState('');
-  const [newExample, setNewExample] = useState('');
-  const [newExampleTrans, setNewExampleTrans] = useState('');
-  const [newNote, setNewNote] = useState('');
-  const [newLevel, setNewLevel] = useState<CefrLevel>(me.targetLang === 'en-CA' ? 'B2' : 'A1');
-  const [createdBanner, setCreatedBanner] = useState<string | null>(null);
-
+  const by = useMemo(() => {
+    const n: Record<CardState, number> = { new: 0, learning: 0, known: 0 };
+    for (const c of cards) n[cardState(c)] += 1;
+    return n;
+  }, [cards]);
   const decks = useMemo(() => {
-    const map = new Map<string, { total: number; due: number }>();
-    for (const c of myCards) {
-      const entry = map.get(c.deck) || { total: 0, due: 0 };
-      entry.total += 1;
-      if (isCardDue(c.srs)) entry.due += 1;
-      map.set(c.deck, entry);
+    const map = new Map<string, { deck: string; level: Flashcard['level']; own: boolean; total: number; known: number; seen: number }>();
+    for (const c of cards) {
+      const d = map.get(c.deck) || { deck: c.deck, level: c.level, own: c.createdBy !== 'system', total: 0, known: 0, seen: 0 };
+      d.total += 1;
+      if (cardState(c) === 'known') d.known += 1;
+      if (cardState(c) !== 'new') d.seen += 1;
+      map.set(c.deck, d);
     }
-    return Array.from(map.entries());
-  }, [myCards]);
+    const all = byLevel([...map.values()], levelOf(me, 'vocab'));
+    return [...all.filter((d) => d.own), ...all.filter((d) => !d.own)];
+  }, [cards, me]);
 
-  const filteredCards = useMemo(() => {
-    return myCards.filter((c) => {
-      const deckOk =
-        selectedDeck === 'ALL'
-          ? true
-          : selectedDeck === 'GIFTED'
-            ? Boolean(c.giftedBy)
-            : c.deck === selectedDeck;
-      const levelOk = levelFilter === 'ALL' ? true : c.level === levelFilter;
-      return deckOk && levelOk;
-    });
-  }, [myCards, selectedDeck, levelFilter]);
+  const chooseTyped = (v: boolean) => { setTyped(v); localStorage.setItem(LS_TYPED, v ? 'yes' : 'no'); };
+  const rate = (card: Flashcard, srs: SrsState, xp: number) => onAction('REVIEW_CARD', { playerId: activePlayer, cardId: card.id, srs, xp });
 
-  const dueQueue = useMemo(() => {
-    // What is already being learned comes back first. New words follow at the player's level: everyday ones,
-    // then the rest of the units. Local slang stays in the full list until the player opens that deck.
-    const due = byLevel(filteredCards.filter((c) => isCardDue(c.srs)), levelOf(me, 'vocab'));
-    const fresh = due.filter((c) => !c.srs.lastReviewed);
-    const own = (c: Flashcard) => c.createdBy !== 'system';
-    return [
-      ...due.filter((c) => c.srs.lastReviewed),
-      ...fresh.filter(own),
-      ...fresh.filter((c) => !own(c) && isCore(c.id)),
-      ...fresh.filter((c) => !own(c) && !isCore(c.id) && (selectedDeck !== 'ALL' || !isLocal(c))),
-    ];
-  }, [filteredCards, me, selectedDeck]);
-
-  // A round is picked once and stays put while the room syncs in the background.
-  const [cramMode, setCramMode] = useState(false);
-  const [round, setRound] = useState(0);
-  const pick = () => (cramMode ? shuffle(filteredCards) : dueQueue).slice(0, SESSION);
-  const [session, setSession] = useState<Flashcard[]>(pick);
-  const startRound = () => {
-    setSession(pick());
-    setRound((n) => n + 1);
+  const STATE: Record<CardState, [string, string]> = {
+    new: [T('Novas', 'New'), T('Você ainda não viu', 'Not seen yet')],
+    learning: [T('Aprendendo', 'Learning'), T('Voltam nos próximos dias', 'Coming back soon')],
+    known: [T('Já sei', 'Known'), T('Voltam depois de uma semana ou mais', 'Back in a week or more')],
   };
-  useEffect(startRound, [selectedDeck, levelFilter, cramMode, activePlayer, myCards.length === 0]);
+  const list = (rows: Flashcard[]) => (
+    <ul className="fc-words">
+      {rows.slice(0, 120).map((c) => (
+        <li key={c.id}>
+          <i className={cardState(c)} title={STATE[cardState(c)][0]} />
+          <div><b lang={c.lang}>{c.front}</b><span>{c.back}</span></div>
+          <button type="button" className="tu-ic" onClick={() => speakText(c.front, c.lang)} aria-label={T(`Ouvir ${c.front}`, `Hear ${c.front}`)}><Volume2 size={17} /></button>
+          {c.createdBy !== 'system' && <DeleteButton pt={pt} onDelete={() => onAction('DELETE_CARD', { playerId: activePlayer, cardId: c.id })} />}
+        </li>
+      ))}
+    </ul>
+  );
+  const deckRow = (d: (typeof decks)[number]) => (
+    <li key={d.deck}>
+      <button type="button" onClick={() => setPage({ name: 'deck', deck: d.deck })}>
+        <span><b>{deckName(d.deck)}</b><small>{d.level} · {d.seen ? T(`${d.seen} de ${d.total} vistas`, `${d.seen} of ${d.total} seen`) : T(`${d.total} palavras`, `${d.total} words`)}</small></span>
+        <i><u style={{ width: `${(d.seen / d.total) * 100}%` }} /></i>
+        <ArrowRight size={17} />
+      </button>
+    </li>
+  );
+  const run = round && (
+    <CardReview title={round.title} plan={round.plan} typed={typed} uiLang={uiLang} onRate={rate} onClose={() => setRound(null)} />
+  );
+  const backHome = <button type="button" className="tu-link" onClick={() => setPage({ name: 'home' })}><ArrowLeft size={16} /> Cards</button>;
 
-  const handleRate = (card: Flashcard, rating: ReviewRating) =>
-    onAction('REVIEW_CARD', {
-      playerId: activePlayer,
-      cardId: card.id,
-      srs: computeNextSrs(card.srs, rating),
-      xp: rating === 'again' ? 4 : rating === 'easy' ? 12 : 9,
-    });
-
-  const handleCreateCard = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newFront.trim() || !newBack.trim()) return;
-    const recipient: PlayerId = giftToPartner ? partnerId : activePlayer;
-    const recipientProfile = room.players[recipient];
-
-    const card: Flashcard = {
-      id: `custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      lang: recipientProfile.targetLang,
-      deck: giftToPartner ? `Gifted by ${me.name.split(' ')[0]}` : 'My Custom Cards',
-      level: newLevel,
-      front: newFront.trim(),
-      back: newBack.trim(),
-      example: newExample.trim() || newFront.trim(),
-      exampleTranslation: newExampleTrans.trim() || newBack.trim(),
-      note: newNote.trim() || undefined,
-      createdBy: activePlayer,
-      giftedBy: giftToPartner ? activePlayer : undefined,
-      srs: {
-        easeFactor: 2.5,
-        interval: 0,
-        repetitions: 0,
-        dueDate: getTodayKey(),
-      },
-    };
-
-    await onAction('ADD_CARD', {
-      targetPlayerId: recipient,
-      card,
-      authorId: activePlayer,
-    });
-
-    setCreatedBanner(
-      giftToPartner
-        ? `Sent "${card.front}" straight to ${partner.name}'s deck (+15 XP)!`
-        : `Added "${card.front}" to your study deck!`
-    );
-    setNewFront('');
-    setNewBack('');
-    setNewExample('');
-    setNewExampleTrans('');
-    setNewNote('');
-    setTimeout(() => setCreatedBanner(null), 4000);
-  };
-
-  const isCa = me.targetLang === 'en-CA';
-
-  return (
-    <div className="stack-lg">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Flashcards</h1>
-          <p className="page-subtitle">{isPt ? 'Escreva o que você acha que significa. O site avalia e escolhe quando a palavra volta.' : 'Write what you think it means. We check it and pick when the word comes back.'}</p>
-        </div>
-
-        <div className="tabs fc-mode-tabs">
-          <button
-            className={`tab-btn ${mode === 'review' ? 'active' : ''}`}
-            onClick={() => setMode('review')}
-          >
-            {isPt ? 'Revisar' : 'Review'}
-          </button>
-          <button
-            className={`tab-btn ${mode === 'browse' ? 'active' : ''}`}
-            onClick={() => setMode('browse')}
-          >
-            {isPt ? 'Todos' : 'All'} ({myCards.length})
-          </button>
-          <button
-            className={`tab-btn ${mode === 'create' ? 'active' : ''}`}
-            onClick={() => setMode('create')}
-          >
-            <Plus size={14} style={{ verticalAlign: '-2px', marginRight: 3 }} />
-            {isPt ? 'Novo' : 'New / Gift'}
-          </button>
-        </div>
+  if (page.name === 'create') {
+    return <div className="fc"><div>{backHome}<h1 className="page-title">{T('Criar cards', 'Create cards')}</h1></div><CreateCards room={room} me={activePlayer} pt={pt} onAction={onAction} /></div>;
+  }
+  if (page.name !== 'home') {
+    const rows = page.name === 'deck' ? cards.filter((c) => c.deck === page.deck) : cards.filter((c) => cardState(c) === page.state);
+    const title = page.name === 'deck' ? deckName(page.deck) : STATE[page.state][0];
+    return (
+      <div className="fc">
+        <div>{backHome}<h1 className="page-title">{title}</h1><p className="page-subtitle">{T(`${rows.length} ${rows.length === 1 ? 'palavra' : 'palavras'}`, `${rows.length} ${rows.length === 1 ? 'word' : 'words'}`)}{page.name === 'state' && `. ${STATE[page.state][1]}.`}</p></div>
+        {rows.length > 0 && <button type="button" className="btn btn-gold fc-go" onClick={() => setRound({ title, plan: planDeck(rows, me) })}>{page.name === 'deck' ? T('Estudar este baralho', 'Study this deck') : T('Estudar estas palavras', 'Study these words')}</button>}
+        {rows.length ? list(rows) : <p className="muted">{T('Nada aqui por enquanto.', 'Nothing here yet.')}</p>}
+        {rows.length > 120 && <p className="muted small">{T('Mostrando as primeiras 120. Use a busca para achar outras.', 'Showing the first 120. Use search to find others.')}</p>}
+        {run}
       </div>
+    );
+  }
 
-      {/* Clean Deck Dropdown & Level Filter */}
-      {mode === 'browse' && (
-        <div className="row-between fc-filters-bar" style={{ flexWrap: 'wrap', gap: 10 }}>
-          <select
-            className="select fc-deck-select"
-            style={{ maxWidth: 320 }}
-            value={selectedDeck}
-            onChange={(e) => {
-              setSelectedDeck(e.target.value);
-            }}
-            aria-label="Select deck or unit"
-          >
-            <option value="ALL">
-              All Units &amp; Decks ({myCards.filter((c) => isCardDue(c.srs)).length} due / {myCards.length})
-            </option>
-            {decks.map(([deckName, info]) => (
-              <option key={deckName} value={deckName}>
-                {deckName} ({info.due}/{info.total})
-              </option>
-            ))}
-          </select>
+  const term = search.trim().toLowerCase();
+  const found = term.length > 1 ? cards.filter((c) => `${c.front} ${c.back}`.toLowerCase().includes(term)) : null;
+  const peek = [...today.due, ...today.fresh][0];
+  const near = decks.slice(0, Math.max(6, decks.filter((d) => d.own).length + 4));
+  return (
+    <div className="fc">
+      <header className="page-header"><h1 className="page-title">Cards</h1><button type="button" className="btn" onClick={() => setPage({ name: 'create' })}><Plus size={16} /> {T('Criar card', 'Create a card')}</button></header>
 
-          <div className="row-wrap" style={{ gap: 6 }}>
-            {(['ALL', 'A1', 'A2', 'B1', 'B2', 'C1'] as ('ALL' | CefrLevel)[]).map((lvl) => (
-              <button
-                key={lvl}
-                className={`btn btn-sm ${levelFilter === lvl ? 'btn-primary' : ''}`}
-                style={{ padding: '5px 11px', fontSize: 13 }}
-                onClick={() => {
-                  setLevelFilter(lvl);
-                }}
-              >
-                {lvl === 'ALL' ? 'All A1–C1' : lvl}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* MODE 1: REVIEW */}
-      {mode === 'review' && (
-        <div className="stack-md" style={{ maxWidth: 680, margin: '0 auto', width: '100%' }}>
-          {session.length ? (
-            <CardReview key={round} cards={session} uiLang={uiLang} onRate={cramMode ? async () => undefined : handleRate} onDone={startRound} />
+      <section className="fc-today">
+        <div>
+          {count ? (
+            <>
+              <h2>{T(`${count} ${count === 1 ? 'palavra' : 'palavras'} para hoje`, `${count} ${count === 1 ? 'word' : 'words'} for today`)}</h2>
+              <p>{[today.due.length && T(`${today.due.length} para rever`, `${today.due.length} to review`), today.fresh.length && T(`${today.fresh.length} ${today.fresh.length === 1 ? 'nova' : 'novas'}`, `${today.fresh.length} new`)].filter(Boolean).join(T(' e ', ' and '))}, {T('uns', 'about')} {Math.max(2, Math.round(today.due.length * 0.3 + today.fresh.length * 0.6))} min. {T('As que você errar voltam antes, as que souber demoram mais.', 'Miss one and it returns sooner. Know it and it waits longer.')}</p>
+              <button type="button" className="btn btn-gold fc-go" onClick={startToday}>{T('Começar', 'Start')}</button>
+            </>
           ) : (
-            <div className="card stack-md" style={{ textAlign: 'center', padding: '44px 28px' }}>
-              <div style={{ margin: '0 auto' }} className="pill pill-success">
-                <Check size={14} /> {isPt ? 'Tudo em dia' : 'All caught up'}
-              </div>
-              <h2 style={{ margin: 0, fontSize: 22 }}>{isPt ? 'Você revisou tudo por hoje' : 'You’re done for today'}</h2>
-              <p className="muted small" style={{ margin: 0, maxWidth: 420, marginInline: 'auto' }}>
-                {isPt ? 'As palavras voltam sozinhas no dia certo. Se quiser continuar, treine sem compromisso.' : 'Words come back on the right day. Keep going with free practice if you like.'}
-              </p>
-              <div className="row" style={{ justifyContent: 'center', marginTop: 8 }}>
-                <button
-                  className="btn"
-                  onClick={() => {
-                    setCramMode(true);
-                  }}
-                >
-                  <RotateCcw size={14} /> {isPt ? 'Treinar mesmo assim' : 'Free practice'}
-                </button>
-                <button className="btn btn-primary" onClick={() => setMode('create')}>
-                  <Gift size={14} /> {isPt ? 'Dar um card para' : 'Gift a card to'} {partner.name.split(' ')[0]}
-                </button>
-              </div>
-            </div>
+            <>
+              <h2>{T('Tudo em dia', 'All caught up')}</h2>
+              <p>{T('As palavras de hoje acabaram e voltam sozinhas no dia certo. Quer mais? Escolha um baralho.', 'Today’s words are done and return on the right day. Want more? Pick a deck.')}</p>
+              <Check size={26} />
+            </>
           )}
-        </div>
-      )}
-
-      {/* MODE 2: BROWSE */}
-      {mode === 'browse' && (
-        <div className="stack-sm">
-          {filteredCards.map((card) => {
-            const due = isCardDue(card.srs);
-            return (
-              <div key={card.id} className="card row-between fc-browse-card" style={{ padding: 16 }}>
-                <div className="stack-sm" style={{ gap: 4, minWidth: 0 }}>
-                  <div className="row-wrap">
-                    <span style={{ fontWeight: 700, fontSize: 15 }}>{card.front}</span>
-                    <span className={`pill ${card.lang === 'en-CA' ? 'pill-ca' : 'pill-br'}`}>
-                      {card.level}
-                    </span>
-                    <span className="xs muted">{card.deck}</span>
-                    {card.giftedBy && (
-                      <span className="pill pill-coop">
-                        <Gift size={11} /> Gift
-                      </span>
-                    )}
-                  </div>
-                  <div className="small">{card.back}</div>
-                  <div className="xs muted">{card.example}</div>
-                </div>
-
-                <div className="row" style={{ flexShrink: 0 }}>
-                  <span className={`pill ${due ? 'pill-coop' : 'pill-success'}`}>
-                    {due ? 'Due' : `In ${card.srs.interval}d`}
-                  </span>
-                  <button
-                    className="btn btn-icon"
-                    onClick={() => speakText(card.front, card.lang)}
-                    title="Listen"
-                  >
-                    <Volume2 size={14} />
-                  </button>
-                  {card.createdBy !== 'system' && (
-                    <button
-                      className="btn btn-icon btn-ghost"
-                      onClick={() =>
-                        onAction('DELETE_CARD', { playerId: activePlayer, cardId: card.id })
-                      }
-                      title="Delete custom card"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* MODE 3: CREATE OR GIFT */}
-      {mode === 'create' && (
-        <div className="card stack-md" style={{ maxWidth: 640 }}>
-          <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
-            <div>
-              <h2 style={{ margin: 0, fontSize: 18 }}>
-                {giftToPartner
-                  ? `Gift a flashcard to ${partner.name}`
-                  : 'Add a flashcard to your deck'}
-              </h2>
-              <p className="xs muted" style={{ margin: '3px 0 0' }}>
-                {giftToPartner
-                  ? `You're creating a ${
-                      partner.targetLang === 'pt-BR' ? 'Brazilian Portuguese' : 'Canadian English'
-                    } card straight into their live deck (+15 XP).`
-                  : `Add new vocabulary or phrases you want to master in ${
-                      isCa ? 'Canadian English' : 'Brazilian Portuguese'
-                    }.`}
-              </p>
-            </div>
-            <div className="row-wrap" style={{ gap: 8 }}>
-              <div className="tabs">
-                <button
-                  type="button"
-                  className={`tab-btn ${!giftToPartner ? 'active' : ''}`}
-                  onClick={() => setGiftToPartner(false)}
-                >
-                  <Layers size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-                  For Me
-                </button>
-                {friends.length > 0 && (
-                  <button
-                    type="button"
-                    className={`tab-btn ${giftToPartner ? 'active' : ''}`}
-                    onClick={() => setGiftToPartner(true)}
-                  >
-                    <Gift size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-                    Gift to {partner.name.split(' ')[0]}
-                  </button>
-                )}
-              </div>
-              {giftToPartner && friends.length > 1 && (
-                <select
-                  className="select"
-                  style={{ width: 'auto', padding: '5px 10px', fontSize: 13 }}
-                  value={partner.id}
-                  onChange={(e) => setSelectedFriendId(e.target.value)}
-                >
-                  {friends.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name} ({f.targetLang})
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-          </div>
-
-          {createdBanner && <div className="pill pill-success">{createdBanner}</div>}
-
-          <form className="stack-md" onSubmit={handleCreateCard}>
-            <div className="grid-2">
-              <div>
-                <label className="label">
-                  Word or Phrase (
-                  {(giftToPartner ? partner.targetLang : me.targetLang) === 'en-CA'
-                    ? 'Canadian English'
-                    : 'Brazilian Portuguese'}
-                  )
-                </label>
-                <input
-                  className="input"
-                  required
-                  value={newFront}
-                  onChange={(e) => setNewFront(e.target.value)}
-                  placeholder={
-                    (giftToPartner ? partner.targetLang : me.targetLang) === 'en-CA'
-                      ? 'e.g. hang a left / keep your stick on the ice'
-                      : 'e.g. cafuné / quebrar o galho'
-                  }
-                />
-              </div>
-              <div>
-                <label className="label">CEFR Level</label>
-                <select
-                  className="select"
-                  value={newLevel}
-                  onChange={(e) => setNewLevel(e.target.value as CefrLevel)}
-                >
-                  <option value="A1">A1</option>
-                  <option value="A2">A2</option>
-                  <option value="B1">B1</option>
-                  <option value="B2">B2</option>
-                  <option value="C1">C1 (Stretch)</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="label">Meaning / Translation</label>
-              <input
-                className="input"
-                required
-                value={newBack}
-                onChange={(e) => setNewBack(e.target.value)}
-                placeholder="Clear translation or explanation"
-              />
-            </div>
-
-            <div className="grid-2">
-              <div>
-                <label className="label">Example Sentence</label>
-                <input
-                  className="input"
-                  value={newExample}
-                  onChange={(e) => setNewExample(e.target.value)}
-                  placeholder="Natural sentence using the phrase"
-                />
-              </div>
-              <div>
-                <label className="label">Example Translation</label>
-                <input
-                  className="input"
-                  value={newExampleTrans}
-                  onChange={(e) => setNewExampleTrans(e.target.value)}
-                  placeholder="Translation of the example"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="label">Cultural or Pronunciation Note (optional)</label>
-              <input
-                className="input"
-                value={newNote}
-                onChange={(e) => setNewNote(e.target.value)}
-                placeholder="e.g. Super common in Toronto / Casual way friends talk in Brazil"
-              />
-            </div>
-
-            <div>
-              <button type="submit" className="btn btn-primary">
-                {giftToPartner ? `Send Gift Card to ${partner.name.split(' ')[0]}` : 'Save Flashcard'}
-              </button>
-            </div>
-          </form>
-
-          {/* Bulk Paste Importer for rapid content expansion */}
-          <div style={{ borderTop: '1px solid var(--border)', paddingTop: 18 }} className="stack-sm">
-            <strong style={{ fontSize: 15 }}>Quick Bulk Import (paste multiple words at once)</strong>
-            <p className="xs muted" style={{ margin: 0 }}>
-              One card per line using <span className="mono">word | translation | optional example</span>
-            </p>
-            <textarea
-              className="textarea mono"
-              style={{ fontSize: 13 }}
-              rows={4}
-              value={bulkText}
-              onChange={(e) => setBulkText(e.target.value)}
-              placeholder={'give it a shot | tentar / dar uma chance | Let’s give it a shot!\nwrap up | concluir / encerrar | Let’s wrap up for today.'}
-            />
-            <div>
-              <button
-                type="button"
-                className="btn btn-sm"
-                disabled={!bulkText.trim()}
-                onClick={async () => {
-                  const recipient: PlayerId = giftToPartner ? partnerId : activePlayer;
-                  const recipientLang = room.players[recipient].targetLang;
-                  const lines = bulkText
-                    .split('\n')
-                    .map((l) => l.trim())
-                    .filter(Boolean);
-                  const cards: Flashcard[] = lines
-                    .map((line, i) => {
-                      const [front, back, example] = line.split('|').map((s) => (s || '').trim());
-                      if (!front || !back) return null;
-                      return {
-                        id: `bulk_${Date.now()}_${i}`,
-                        lang: recipientLang,
-                        deck: giftToPartner ? `Gifted by ${me.name.split(' ')[0]}` : 'Imported Cards',
-                        level: newLevel,
-                        front,
-                        back,
-                        example: example || front,
-                        exampleTranslation: back,
-                        createdBy: activePlayer,
-                        giftedBy: giftToPartner ? activePlayer : undefined,
-                        srs: { easeFactor: 2.5, interval: 0, repetitions: 0, dueDate: getTodayKey() },
-                      } as Flashcard;
-                    })
-                    .filter((c): c is Flashcard => Boolean(c));
-                  if (cards.length > 0) {
-                    await onAction('ADD_CARDS_BULK', {
-                      targetPlayerId: recipient,
-                      cards,
-                      authorId: activePlayer,
-                    });
-                    setBulkText('');
-                    setCreatedBanner(`Imported ${cards.length} flashcards!`);
-                    setTimeout(() => setCreatedBanner(null), 3500);
-                  }
-                }}
-              >
-                Import Lines to {giftToPartner ? partner.name : 'My Deck'}
-              </button>
-            </div>
+          <div className="fc-how" role="group" aria-label={T('Como responder', 'How to answer')}>
+            <button type="button" aria-pressed={typed} onClick={() => chooseTyped(true)}>{T('Escrever a resposta', 'Type the answer')}</button>
+            <button type="button" aria-pressed={!typed} onClick={() => chooseTyped(false)}>{T('Só virar o card', 'Just turn the card')}</button>
           </div>
         </div>
-      )}
+        {peek && <div className="fc-stack" aria-hidden="true"><i /><i /><div>{peek.front}</div></div>}
+      </section>
+
+      <section>
+        <h2 className="dash-h2">{T('Suas palavras', 'Your words')}</h2>
+        <div className="fc-bar" aria-hidden="true">{(['known', 'learning', 'new'] as const).map((s) => by[s] > 0 && <i key={s} className={s} style={{ flexGrow: by[s] }} />)}</div>
+        <div className="fc-states">{(['known', 'learning', 'new'] as const).map((s) => <button key={s} type="button" onClick={() => setPage({ name: 'state', state: s })}><i className={s} /><b>{by[s]}</b><span>{STATE[s][0]}</span></button>)}</div>
+      </section>
+
+      <section>
+        <div className="dash-head"><h2 className="dash-h2">{T('Baralhos', 'Decks')}</h2><label className="fc-search"><Search size={16} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={T('Buscar palavra', 'Find a word')} aria-label={T('Buscar palavra', 'Find a word')} /></label></div>
+        {found ? (found.length ? list(found) : <p className="muted">{T('Nenhuma palavra com esse texto.', 'No word matches.')}</p>) : (
+          <>
+            <ul className="fc-decks">{near.map(deckRow)}</ul>
+            <details className="library"><summary>{T(`Ver os ${decks.length} baralhos`, `See all ${decks.length} decks`)}</summary><ul className="fc-decks">{decks.slice(near.length).map(deckRow)}</ul></details>
+          </>
+        )}
+      </section>
+      {run}
     </div>
+  );
+};
+
+const DeleteButton: React.FC<{ pt: boolean; onDelete: () => void }> = ({ pt, onDelete }) => {
+  const [sure, setSure] = useState(false);
+  return sure
+    ? <button type="button" className="btn btn-sm" onClick={onDelete} onBlur={() => setSure(false)} autoFocus>{pt ? 'Apagar?' : 'Delete?'}</button>
+    : <button type="button" className="tu-ic" onClick={() => setSure(true)} aria-label={pt ? 'Apagar este card' : 'Delete this card'}><Trash2 size={16} /></button>;
+};
+
+const CreateCards: React.FC<{ room: RoomState; me: PlayerId; pt: boolean; onAction: FlashcardsViewProps['onAction'] }> = ({ room, me, pt, onAction }) => {
+  const T = (a: string, b: string) => (pt ? a : b);
+  const people = [room.players[me], ...Object.values(room.players).filter((p) => p.id !== me)];
+  const [to, setTo] = useState<PlayerId>(me);
+  const [front, setFront] = useState('');
+  const [back, setBack] = useState('');
+  const [example, setExample] = useState('');
+  const [bulk, setBulk] = useState('');
+  const [done, setDone] = useState('');
+  const who = room.players[to];
+  const lang = who.targetLang === 'en-CA' ? T('inglês', 'English') : T('português', 'Portuguese');
+  const make = (f: string, b: string, ex: string, i: number): Flashcard => ({
+    id: `custom_${Date.now()}_${i}`, lang: who.targetLang, deck: to === me ? T('Meus cards', 'My cards') : T(`De ${room.players[me].name}`, `From ${room.players[me].name}`), level: levelOf(who, 'vocab'),
+    front: f, back: b, example: ex || f, exampleTranslation: ex ? '' : b, createdBy: me, giftedBy: to === me ? undefined : me, srs: NEW_SRS(),
+  });
+  const rows = bulk.split('\n').map((l) => l.split(/[|\t;]/).map((x) => x.trim())).filter(([f, b]) => f && b);
+  const said = (n: number) => setDone(to === me ? T(`${n === 1 ? 'Card criado' : `${n} cards criados`}. Aparece entre as próximas palavras novas.`, `${n === 1 ? 'Card created' : `${n} cards created`}. It comes up with your next new words.`) : T(`Enviado para ${who.name}.`, `Sent to ${who.name}.`));
+  return (
+    <form className="fc-make" onSubmit={async (e) => { e.preventDefault(); if (!front.trim() || !back.trim()) return; if (await onAction('ADD_CARD', { targetPlayerId: to, authorId: me, card: make(front.trim(), back.trim(), example.trim(), 0) })) { said(1); setFront(''); setBack(''); setExample(''); } }}>
+      {people.length > 1 && <div className="tu-tabs" role="group" aria-label={T('Para quem', 'For whom')}>{people.map((p) => <button key={p.id} type="button" aria-pressed={to === p.id} onClick={() => { setTo(p.id); setDone(''); }}>{p.id === me ? T('Para mim', 'For me') : T(`Para ${p.name}`, `For ${p.name}`)}</button>)}</div>}
+      <label><span>{T(`Palavra ou frase em ${lang}`, `Word or phrase in ${lang}`)}</span><input className="input" value={front} onChange={(e) => setFront(e.target.value)} required /></label>
+      <label><span>{T('O que significa', 'What it means')}</span><input className="input" value={back} onChange={(e) => setBack(e.target.value)} required /></label>
+      <label><span>{T('Frase de exemplo, se quiser', 'Example sentence, optional')}</span><input className="input" value={example} onChange={(e) => setExample(e.target.value)} /></label>
+      <button type="submit" className="btn btn-gold" disabled={!front.trim() || !back.trim()}>{to === me ? T('Criar card', 'Create card') : T(`Enviar para ${who.name}`, `Send to ${who.name}`)}</button>
+      {done && <p role="status">{done}</p>}
+      <details className="library"><summary>{T('Colar uma lista', 'Paste a list')}</summary>
+        <p className="muted small">{T('Um card por linha: palavra | significado | exemplo', 'One card per line: word | meaning | example')}</p>
+        <textarea className="textarea" rows={5} value={bulk} onChange={(e) => setBulk(e.target.value)} placeholder={'wrap up | concluir | Let’s wrap up for today.'} aria-label={T('Lista de cards', 'List of cards')} />
+        <button type="button" className="btn" disabled={!rows.length} onClick={async () => { if (await onAction('ADD_CARDS_BULK', { targetPlayerId: to, authorId: me, cards: rows.map(([f, b, ex], i) => make(f, b, ex || '', i)) })) { said(rows.length); setBulk(''); } }}>{rows.length ? T(`Criar ${rows.length} cards`, `Create ${rows.length} cards`) : T('Criar cards', 'Create cards')}</button>
+      </details>
+    </form>
   );
 };

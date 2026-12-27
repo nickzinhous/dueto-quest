@@ -153,7 +153,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       </div>
 
       <section>
-        <div className="dash-head"><h2 className="dash-h2">{isPt ? 'Missões de hoje' : 'Today’s missions'}</h2><button type="button" className="pr-link" onClick={() => onNavigate('missions')}>{isPt ? 'Semana e plano até 2027' : 'This week and the 2027 plan'}</button></div>
+        <div className="dash-head"><h2 className="dash-h2">{isPt ? 'Missões de hoje' : 'Today’s missions'}</h2><button type="button" className="pr-link" onClick={() => onNavigate('calendar')}>{isPt ? 'Semana e plano até 2027' : 'This week and the 2027 plan'}</button></div>
         <MissionList missions={missions} pt={isPt} onStart={onStartMission} />
       </section>
 

@@ -274,7 +274,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     <div className="stack-lg">
       <div className="page-header">
         <div>
-          <h1 className="page-title">{isPt ? 'Calendário 2027' : '2027 Study Calendar'}</h1>
+          <h2 className="dash-h2" style={{ marginBottom: 4 }}>{isPt ? 'Dias de estudo' : 'Study days'}</h2>
           <p className="page-subtitle">
             {isPt
               ? `De 30 a 60 minutos por dia, até o C1 em dezembro de 2027. Faltam ${daysLeft} dias.`
