@@ -35,6 +35,7 @@ import {
   LiveSpeechController,
   scorePronunciation,
   scorePronunciationBest,
+  readableDialog,
   speakText,
   startLiveSpeechSession,
   stopSpeaking,
@@ -453,6 +454,8 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
       const delta = typeof latestEntry?.delta === 'number' ? latestEntry.delta : newRating - ratingBefore;
       const skillDeltas = (latestEntry?.skillDeltas || {}) as Partial<Record<SkillKey, number>>;
 
+      const missed = questions.filter((q) => !isQuestionCorrect(q)).map((q) => q.id);
+      if (missed.length) await onAction('UPDATE_MISTAKES', { playerId: activePlayer, missed });
       setResult({ correct, total, pct, passed, delta, newRating, skillDeltas });
 
       if (passed) {
@@ -1170,7 +1173,7 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
                         {ok ? '✓' : '✕'}
                       </span>
                     </div>
-                    {q.audioText && <div className="xs muted" style={{ fontStyle: 'italic' }}>“{q.audioText}”</div>}
+                    {q.audioText && <div className="xs muted" style={{ fontStyle: 'italic', whiteSpace: 'pre-line' }}>{readableDialog(q.audioText)}</div>}
                     {q.speakingTarget ? (
                       <>
                         <div className="xs">“{q.speakingTarget}”</div>

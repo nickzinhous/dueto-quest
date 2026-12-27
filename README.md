@@ -5,7 +5,7 @@
 ## Principais Recursos
 
 - **Perfis Separados & Amigos Automáticos**: Tela de entrada para escolher ou criar novos perfis (com PIN opcional de 4 dígitos). Todos os perfis criados na mesma sala já viram amigos automaticamente para comparar gráficos, trocar dicas, enviar áudios e presentear flashcards.
-- **Arena Ranqueada (84.000+ desafios inéditos)**:
+- **Arena Ranqueada (1.791 desafios escritos à mão, sem repetição por troca de nomes)**:
   - Sistema de **Rating adaptativo (400–2400)** com 5 Patentes (**Bronze A1 → Prata A2 → Ouro B1 → Platina B2 → Diamante C1**) e 15 divisões (`III / II / I`).
   - **Matchmaking automático** (o jogo define a dificuldade), teto anti-inflação por nível, **Prova de Promoção MD10 (`>= 80%`)**, escudo pós-promoção e **Exame Completo A1–C1 (20 questões)**.
   - **5 Habilidades independentes** (`Listening`, `Speaking`, `Leitura`, `Vocabulário`, `Gramática`) com **Ditado Real (Ouça e Digite)** e **Avaliação de Fala cega em 2 etapas com Gemini**.

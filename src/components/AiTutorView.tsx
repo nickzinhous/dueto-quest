@@ -35,6 +35,7 @@ interface AiTutorViewProps {
   onClearRandomTrigger?: () => void;
   onAction: (type: string, payload: Record<string, unknown>) => Promise<unknown>;
   onOpenStory: (storyId: string) => void;
+  initialTab?: 'chat' | 'coach';
 }
 
 interface ChatMessage {
@@ -54,6 +55,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
   onClearRandomTrigger,
   onAction,
   onOpenStory,
+  initialTab = 'chat',
 }) => {
   const me = room.players[activePlayer];
   const isPtUi = uiLang === 'pt';
@@ -64,7 +66,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
     [lang]
   );
 
-  const [tab, setTab] = useState<'chat' | 'coach' | 'story'>('chat');
+  const [tab, setTab] = useState<'chat' | 'coach' | 'story'>(initialTab);
   const [apiKey, setApiKey] = useState(() => localStorage.getItem(LS_GEMINI_KEY) || '');
   const [serverHasAi, setServerHasAi] = useState(false);
   const [showKeyBox, setShowKeyBox] = useState(false);
@@ -245,6 +247,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
         text: userText,
         history: nextHistory.slice(-6),
       });
+      if (nextHistory.filter((m) => m.role === 'user').length === 5) await onAction('COMPLETE_PRACTICE', { playerId: activePlayer, kind: 'speaking', xp: 20, minutes: 6 });
       setMessages((prev) => [
         ...prev,
         { role: 'assistant', content: data.reply, tip: data.tip },
@@ -266,6 +269,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
     try {
       const data = await callAi({ task: 'coach', lang, text: coachText.trim() });
       setCoachResult(data);
+      if (coachText.trim().split(/\s+/).length >= 30) await onAction('COMPLETE_PRACTICE', { playerId: activePlayer, kind: 'writing', xp: 25, minutes: 10 });
     } catch (err: any) {
       setErrorMsg(err?.message || 'Error running coach');
     } finally {

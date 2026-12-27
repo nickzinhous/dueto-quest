@@ -54,6 +54,10 @@ export interface RatingHistoryEntry {
   skillDeltas?: Partial<Record<keyof SkillRatings, number>>;
 }
 
+export type StudyKind = 'ranked' | 'rankedWin' | 'listening' | 'cards' | 'reading' | 'speaking' | 'writing' | 'review' | 'boss';
+export type StudyDay = Partial<Record<StudyKind, number>>;
+export interface MistakeEntry { id: string; step: number; due: string }
+
 export interface PlayerProfile {
   id: PlayerId;
   name: string;
@@ -84,8 +88,10 @@ export interface PlayerProfile {
   completedStoryIds: string[];
   completedListeningIds?: string[];
   completedTrailNodeIds?: string[];
-  runsDone?: number; // training runs finished
-  secrets?: string[]; // creature secrets revealed in training, e.g. "nessie:0"
+  lessonsDone?: string[]; // short readings and other practice finished
+  studyLog?: Record<string, StudyDay>; // by date, for the missions
+  mistakes?: MistakeEntry[]; // missed ranked questions waiting for review
+  mistakesFixed?: number;
 }
 
 export interface FriendTip {
@@ -357,4 +363,4 @@ export interface ListeningEpisode {
   }[];
 }
 
-export type NavTab = 'today' | 'train' | 'trail' | 'boss' | 'flashcards' | 'stories' | 'voice' | 'coop' | 'calendar' | 'ai';
+export type NavTab = 'today' | 'missions' | 'listening' | 'trail' | 'boss' | 'flashcards' | 'stories' | 'voice' | 'coop' | 'calendar' | 'ai';

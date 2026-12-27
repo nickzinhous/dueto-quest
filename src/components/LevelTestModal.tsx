@@ -28,7 +28,7 @@ import {
   getWeakestSkill,
   SkillKey,
 } from '../utils/rating';
-import { speakText, stopSpeaking } from '../utils/speech';
+import { readableDialog, speakText, stopSpeaking } from '../utils/speech';
 import { getTodayKey } from '../utils/srs';
 import { playSfx, triggerRewardFx } from '../utils/gameFx';
 import { UiLang } from '../utils/i18n';
@@ -489,7 +489,7 @@ export const LevelTestModal: React.FC<LevelTestModalProps> = ({
                             {ok ? '✓' : '✕'}
                           </span>
                         </div>
-                        {q.audioText && <div className="xs muted" style={{ fontStyle: 'italic' }}>“{q.audioText}”</div>}
+                        {q.audioText && <div className="xs muted" style={{ fontStyle: 'italic', whiteSpace: 'pre-line' }}>{readableDialog(q.audioText)}</div>}
                         <div className="xs">{q.prompt}</div>
                         <div className="xs" style={{ color: 'var(--success)' }}>
                           ✓ {q.options[q.answerIndex]}

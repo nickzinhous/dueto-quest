@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
+import { todaysMissions } from '../lessons/missions';
 import {
   BookOpen,
   Calendar,
   ChevronRight,
   CloudRain,
   Compass,
+  Target,
   Flame,
-  Gamepad2,
+  Headphones,
   Globe,
   Home,
   Layers,
@@ -48,7 +50,7 @@ interface LayoutProps {
   children: React.ReactNode;
 }
 
-const MORE_TABS: NavTab[] = ['flashcards', 'stories', 'voice', 'calendar', 'ai'];
+const MORE_TABS: NavTab[] = ['missions', 'flashcards', 'stories', 'voice', 'calendar', 'ai'];
 
 export const Layout: React.FC<LayoutProps> = ({
   room,
@@ -76,6 +78,7 @@ export const Layout: React.FC<LayoutProps> = ({
   const myRank = getRankInfo(myRating);
   const playerLevel = Math.max(1, Math.floor((me.xp || 0) / 100) + 1);
   const dueCount = (room.cards[activePlayer] || []).filter((c) => isCardDue(c.srs)).length;
+  const missionsLeft = todaysMissions(me, room.cards[activePlayer] || [], isPt).filter((m) => !m.done).length;
   const sharedStreak = computeSharedStreak(room);
   const friendCount = Math.max(0, Object.keys(room.players).length - 1);
   const raid = room.bossRaid || createInitialBossRaidState();
@@ -95,9 +98,10 @@ export const Layout: React.FC<LayoutProps> = ({
 
   const navItems: { id: NavTab; label: string; icon: React.ReactNode; badge?: string | number }[] = [
     { id: 'today', label: t.navToday, icon: <Home size={17} /> },
-    { id: 'train', label: t.navTrain, icon: <Gamepad2 size={17} /> },
+    { id: 'missions', label: t.navMissions, icon: <Target size={17} />, badge: missionsLeft || undefined },
     { id: 'trail', label: t.navTrail, icon: <Compass size={17} /> },
     { id: 'boss', label: t.navBoss, icon: <Skull size={17} />, badge: `${bossHpPct}%` },
+    { id: 'listening', label: t.navListening, icon: <Headphones size={17} /> },
     { id: 'flashcards', label: t.navCards, icon: <Layers size={17} />, badge: dueCount ? Math.min(12, dueCount) : undefined },
     { id: 'stories', label: t.navStories, icon: <BookOpen size={17} /> },
     { id: 'voice', label: t.navVoice, icon: <Mic size={17} />, badge: partnerNotesCount || undefined },
@@ -120,16 +124,16 @@ export const Layout: React.FC<LayoutProps> = ({
       active: activeTab === 'today' && !moreOpen,
     },
     {
-      id: 'train',
-      label: t.navTrain,
-      icon: <Gamepad2 size={20} />,
-      active: activeTab === 'train' && !moreOpen,
-    },
-    {
       id: 'trail',
       label: isPt ? 'Ranqueada' : 'Ranked',
       icon: <Compass size={20} />,
       active: activeTab === 'trail' && !moreOpen,
+    },
+    {
+      id: 'listening',
+      label: t.navListening,
+      icon: <Headphones size={20} />,
+      active: activeTab === 'listening' && !moreOpen,
     },
     {
       id: 'boss',
@@ -156,6 +160,14 @@ export const Layout: React.FC<LayoutProps> = ({
     badge?: number;
   }[] = [
     {
+      id: 'missions',
+      label: t.navMissions,
+      desc: isPt ? 'As de hoje, as da semana e o plano até dezembro de 2027' : 'Today, this week, and the plan to December 2027',
+      icon: <Target size={20} />,
+      accent: 'var(--coop)',
+      badge: missionsLeft || undefined,
+    },
+    {
       id: 'flashcards',
       label: t.navCards,
       desc: isPt ? 'Revisão das expressões que você está aprendendo' : 'Review the expressions you are learning',
@@ -165,14 +177,14 @@ export const Layout: React.FC<LayoutProps> = ({
     {
       id: 'stories',
       label: t.navStories,
-      desc: isPt ? 'Leitura imersiva, bilíngue e áudio' : 'Immersion, bilingual & audio stories',
+      desc: isPt ? 'Leituras curtas e histórias com áudio' : 'Short reads and stories with audio',
       icon: <BookOpen size={20} />,
       accent: 'var(--sky)',
     },
     {
       id: 'voice',
       label: t.navVoice,
-      desc: isPt ? 'Podcasts, ditado, fala 4/3/2 e áudios' : 'Podcasts, dictation, speaking & voice notes',
+      desc: isPt ? 'Fala em três rodadas, pronúncia, ditado e áudios' : 'Timed speaking, pronunciation, dictation & voice notes',
       icon: <Mic size={20} />,
       accent: 'var(--voice)',
       badge: partnerNotesCount || undefined,
@@ -180,14 +192,14 @@ export const Layout: React.FC<LayoutProps> = ({
     {
       id: 'calendar',
       label: t.navCalendar,
-      desc: isPt ? 'Mapa 2027, ritmo semanal e cronômetro' : '2027 heatmap, weekly rhythm & timer',
+      desc: isPt ? 'Dias estudados, ritmo da semana e cronômetro' : 'Study days, weekly rhythm & timer',
       icon: <Calendar size={20} />,
       accent: 'var(--br)',
     },
     {
       id: 'ai',
       label: t.navAi,
-      desc: isPt ? 'Chat por voz, correção e gerador' : 'Voice roleplay, writing coach & generator',
+      desc: isPt ? 'Conversa, correção de texto e histórias sob medida' : 'Conversation, writing coach & custom stories',
       icon: <Sparkles size={20} />,
       accent: 'var(--coop)',
     },
@@ -259,7 +271,7 @@ export const Layout: React.FC<LayoutProps> = ({
         <nav className="nav-list" aria-label="Main navigation">
           {navItems.map((item) => (
             <React.Fragment key={item.id}>
-            {item.id === 'flashcards' && <div className="nav-split" aria-hidden="true" />}
+            {item.id === 'listening' && <div className="nav-split" aria-hidden="true" />}
             <button
               className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
               onClick={() => onSelectTab(item.id)}

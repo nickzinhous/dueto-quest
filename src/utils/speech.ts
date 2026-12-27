@@ -84,32 +84,98 @@ export function pickVoice(lang: LangCode): SpeechSynthesisVoice | null {
   return candidates[0] || null;
 }
 
+/** How a character sounds: which kind of voice, how deep and how fast. */
+export interface Cast { sex: 'f' | 'm'; pitch: number; rate: number }
+
+const MALE_VOICE = /\b(david|mark|guy|liam|ryan|christopher|eric|roger|steffan|andrew|brian|daniel|alex|fred|tom|aaron|arthur|gordon|rishi|male|antonio|antônio|felipe|donato|fabio|fábio|humberto|julio|júlio|nicolau|valerio|valério|duarte|reed|rocko|eddy|grandpa)\b/i;
+const sexOf = (v: SpeechSynthesisVoice): 'f' | 'm' => (MALE_VOICE.test(v.name) && !/female/i.test(v.name) ? 'm' : 'f');
+
+/** People in the listening conversations whose voice should be a woman's. Everyone else gets a man's. */
+const WOMEN = new Set('Mia,Ana,Zoe,Kim,Nora,Eve,Ivy,Lin,Jade,Bea,Lara,Pia,Rita,Vera,Fay,Joy,Ada,Iris,Marta,Nell,Clinic,Moça,Bia,Dona Lúcia,Nara,Teca,Dora,Lia,Escritora,Repórter,Dr. Okoro,Claire,Elena,Hannah,Nadia,Sofia,Apresentadora,Prof. Beatriz'.split(','));
+
+/** The site's best voice for this kind of character, or another natural one, so that two people never share a voice when the device has more than one. */
+function voiceFor(lang: LangCode, sex: 'f' | 'm', taken: SpeechSynthesisVoice[] = []): SpeechSynthesisVoice | null {
+  const all = listVoicesForLang(lang);
+  if (!all.length) return null;
+  const good = all.filter((v) => voiceQualityRank(v, lang) >= voiceQualityRank(all[0], lang) - 100);
+  return good.find((v) => sexOf(v) === sex && !taken.includes(v)) || good.find((v) => !taken.includes(v)) || pickVoice(lang);
+}
+
+interface Line { who: string; text: string }
+
+/** "[Ana] Hi! [Ben] Hello." becomes one line for each speaker. Plain text is a single line. */
+export function dialogLines(text: string): Line[] {
+  const parts = text.split(/\[([^\]]+)\]\s*/);
+  const lines: Line[] = parts[0].trim() ? [{ who: '', text: parts[0].trim() }] : [];
+  for (let i = 1; i < parts.length; i += 2) lines.push({ who: parts[i], text: parts[i + 1].trim() });
+  return lines;
+}
+
+/** The same text for reading, with "Ana:" in place of the tags. */
+export const readableDialog = (text: string) => dialogLines(text).map((l) => (l.who ? `${l.who}: ${l.text}` : l.text)).join('\n');
+
+/** Browsers cut long speech off after about 15 seconds, so a text is spoken in sentences. */
+const sentences = (text: string) => text.match(/[^.!?…]+[.!?…]+["”’)]*\s*|[^.!?…]+$/g)?.map((x) => x.trim()).filter(Boolean) || [text];
+
+/** Every sentence of a text in the order it is spoken, with its speaker. */
+export const speechParts = (text: string): Line[] => dialogLines(text).flatMap((l) => sentences(l.text).map((t) => ({ who: l.who, text: t })));
+
+let speechTurn = 0;
+
 export function speakText(
   text: string,
   lang: LangCode,
-  options?: { rate?: number; pitch?: number; onEnd?: () => void; onStart?: () => void }
+  options?: { rate?: number; pitch?: number; cast?: Cast; onEnd?: () => void; onStart?: () => void; /** Start at this sentence. */ from?: number; onSentence?: (n: number) => void }
 ): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
-  window.speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = lang;
-  // Slightly warmer natural default cadence for PT-BR so legacy voices sound smoother too
-  const defaultRate = lang === 'pt-BR' ? 0.96 : 1;
-  utter.rate = options?.rate ?? defaultRate;
-  if (typeof options?.pitch === 'number') utter.pitch = options.pitch;
-  const voice = pickVoice(lang);
-  if (voice) {
-    utter.voice = voice;
-    utter.lang = voice.lang || lang;
-  }
-  if (options?.onStart) utter.onstart = options.onStart;
-  if (options?.onEnd) utter.onend = options.onEnd;
-  utter.onerror = () => options?.onEnd?.();
-  window.speechSynthesis.speak(utter);
+  const synth = window.speechSynthesis;
+  const turn = ++speechTurn;
+  synth.cancel();
+
+  const lines = dialogLines(text);
+  const people = [...new Set(lines.map((l) => l.who).filter(Boolean))];
+  const taken: SpeechSynthesisVoice[] = [];
+  const parts = new Map(people.map((who, i) => {
+    const sex = WOMEN.has(who) ? 'f' as const : 'm' as const;
+    const voice = voiceFor(lang, sex, taken);
+    const shared = Boolean(voice && taken.includes(voice));
+    if (voice) taken.push(voice);
+    // with a voice of the right kind nothing changes; otherwise pitch tells the two apart
+    const pitch = voice && sexOf(voice) === sex && !shared ? 1 : sex === 'm' ? 0.82 : 1.12 + i * 0.03;
+    return [who, { voice, pitch }];
+  }));
+
+  // Slightly slower natural cadence for PT-BR so legacy voices sound smoother too
+  const baseRate = (options?.rate ?? (lang === 'pt-BR' ? 0.96 : 1)) * (options?.cast?.rate ?? 1);
+  const castVoice = options?.cast ? voiceFor(lang, options.cast.sex) : null;
+  const queue = speechParts(text);
+  const from = Math.min(options?.from ?? 0, queue.length - 1);
+  if (!queue.length) return false;
+
+  queue.forEach((q, n) => {
+    if (n < from) return;
+    const utter = new SpeechSynthesisUtterance(q.text);
+    const part = parts.get(q.who);
+    const voice = part?.voice || castVoice || pickVoice(lang);
+    utter.lang = voice?.lang || lang;
+    if (voice) utter.voice = voice;
+    utter.rate = baseRate;
+    utter.pitch = part?.pitch ?? options?.cast?.pitch ?? options?.pitch ?? 1;
+    utter.onstart = () => {
+      if (turn !== speechTurn) return;
+      if (n === from) options?.onStart?.();
+      options?.onSentence?.(n);
+    };
+    const last = n === queue.length - 1;
+    utter.onend = () => { if (last && turn === speechTurn) options?.onEnd?.(); };
+    utter.onerror = () => { if (turn === speechTurn) { speechTurn++; synth.cancel(); options?.onEnd?.(); } };
+    synth.speak(utter);
+  });
   return true;
 }
 
 export function stopSpeaking(): void {
+  speechTurn++;
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
   }

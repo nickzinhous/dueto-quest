@@ -4,7 +4,7 @@
   --border: rgba(160, 186, 232, .13); --border-strong: rgba(170, 196, 240, .28); --border-subtle: transparent; --inner-glow: 0 0 transparent;
   --ink: #f7f4ec; --ink-muted: #b9c6df; --ink-soft: #93a3c3;
   --voice: #7db4ff; --voice-dark: #3f7bd0; --voice-soft: rgba(125, 180, 255, .15); --shadow-sm: none; --shadow-md: 0 18px 44px rgba(3, 6, 16, .5);
-  --text-xs: 14px; --card-pad: 22px;
+  --text-xs: 14px; --card-pad: 22px; --gold: #ffcf4d; --on-gold: #221800;
 }
 [data-theme='light'] {
   --bg: #eef3f4; --bg-glow: none; --surface: #ffffff; --surface-elevated: #ffffff; --surface-subtle: #e3ebee; --surface-hover: #d7e3e7;
@@ -45,6 +45,14 @@ body { background-image: none; font-size: 15.5px; }
 .dash-more button { min-height: 72px; padding: 13px 18px; display: flex; align-items: center; gap: 13px; border: 0; border-radius: 20px; background: var(--surface); color: var(--ink); text-align: left; }
 .dash-more button:hover { background: var(--surface-hover); } .dash-more svg { flex: none; color: var(--coop); }
 .dash-more b { display: block; font: 600 17px/1.2 var(--font-display); } .dash-more small { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; color: var(--ink-muted); }
+
+.th-hero { position: relative; overflow: hidden; min-height: 330px; padding: clamp(22px, 4vw, 42px); display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 13px; border-radius: 28px; color: #fdf8ec; background: linear-gradient(90deg, #0b1120f2 0%, #0b1120b8 46%, #0b112000 82%), url('/arena-banner.jpg') 60% 40% / cover; }
+.th-hero h1 { margin: 0; font: 700 clamp(34px, 5.4vw, 56px)/1.02 var(--font-display); max-width: 13ch; text-wrap: balance; }
+.th-hero p { margin: 0; max-width: 42ch; font-size: 17.5px; line-height: 1.45; }
+.th-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.th-go { min-height: 58px; padding: 10px 32px; border: 0; border-radius: 18px; background: #ffcf4d; color: #221800; font: 600 21px var(--font-display); box-shadow: 0 5px 0 #b98508; display: inline-flex; align-items: center; gap: 10px; }
+.th-go:active { transform: translateY(4px); box-shadow: 0 1px 0 #b98508; }
+.th-alt { min-height: 50px; padding: 8px 20px; border: 2px solid #fdf8ec59; border-radius: 16px; background: #0b112099; color: #fdf8ec; font: 600 17px var(--font-display); display: inline-flex; align-items: center; gap: 9px; }
 
 /* The site picks; the full list waits behind one click */
 .next-up { position: relative; overflow: hidden; min-height: 270px; padding: clamp(22px, 4vw, 38px); display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 11px; border-radius: 28px; color: #fdf8ec; background: linear-gradient(90deg, #0b1120f2, #0b1120b5 52%, #0b112026), var(--pic, url('/cozy-hero.jpg')) 80% 40% / cover; }

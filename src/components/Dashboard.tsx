@@ -1,44 +1,35 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
-  Award,
-  BookOpen,
   CheckCircle2,
-  Compass,
   GraduationCap,
   Headphones,
-  Layers,
   MessageSquareHeart,
-  Mic,
   Play,
   Send,
-  Skull,
   Sparkles,
   Users,
   Volume2,
   X,
 } from 'lucide-react';
 import { CefrLevel, NavTab, PlayerId, RoomState } from '../types';
-import { getTodayKey, isCardDue } from '../utils/srs';
+import { getTodayKey } from '../utils/srs';
 import {
   computeCefrProgress,
   computeStreak,
   didPracticeToday,
   timeAgo,
 } from '../utils/progress';
-import { BUILTIN_STORIES } from '../data/stories';
 import { createInitialBossRaidState, getBossMeta } from '../data/bosses';
 import { getDailyBundle, getTimeGreeting } from '../utils/dailyRotation';
 import {
-  assignRankedMatchmaking,
   getDefaultRating,
   getRankInfo,
-  getSkillLabel,
-  getSkillRatings,
-  getWeakestSkill,
 } from '../utils/rating';
 import { RANDOM_AI_SCENARIOS } from '../data/randomTopics';
-import { byLevel, levelOf, pickNextStory } from '../utils/nextUp';
+import { byLevel, levelOf } from '../utils/nextUp';
+import { MissionList } from '../lessons/MissionsView';
+import { MissionId, todaysMissions } from '../lessons/missions';
 import { RankCrestSvg } from './RankCrestSvg';
 import { TodayVisualWidget } from './TodayVisualWidget';
 import { speakText } from '../utils/speech';
@@ -51,7 +42,7 @@ interface DashboardProps {
   uiLang: UiLang;
   onAction: (type: string, payload: Record<string, unknown>) => Promise<unknown>;
   onNavigate: (tab: NavTab) => void;
-  onTrain: (mode: 'mix' | 'listening') => void;
+  onStartMission: (id: MissionId) => void;
   onJumpToDeck: (deckName: string) => void;
   onJumpToStory: (storyId: string) => void;
   onJumpToVoice: (episodeId?: string, subTab?: 'listening' | 'fluency') => void;
@@ -72,7 +63,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   uiLang,
   onAction,
   onNavigate,
-  onTrain,
+  onStartMission,
   onJumpToStory,
   onJumpToVoice,
   onJumpToAiScenario,
@@ -98,23 +89,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const greeting = getTimeGreeting(uiLang);
 
   const myCards = room.cards[activePlayer] || [];
-  const dueCount = myCards.filter((c) => isCardDue(c.srs)).length;
 
   const myRating = getDefaultRating(me);
   const myRank = getRankInfo(myRating);
-  const weakestSkill = getWeakestSkill(getSkillRatings(me));
 
   const raid = room.bossRaid || createInitialBossRaidState();
   const bossMeta = getBossMeta(raid.bossIndex);
   const bossHpPct = Math.max(0, Math.min(100, Math.round((raid.hp / Math.max(1, raid.maxHp)) * 100)));
 
-  const myTrackStories = [...room.customStories, ...BUILTIN_STORIES].filter(
-    (s) => s.lang === me.targetLang
-  );
-  const nextStory = pickNextStory(myTrackStories, me);
   const chat = byLevel(RANDOM_AI_SCENARIOS.filter((x) => x.lang === me.targetLang), levelOf(me, 'speaking'))[0];
-  const match = assignRankedMatchmaking(me, 'overall');
-  const levels = match.stretchRatio && match.stretchLevel !== match.primaryLevel ? `${match.primaryLevel}/${match.stretchLevel}` : match.primaryLevel;
+
+  const missions = todaysMissions(me, myCards, isPt);
+  const left = missions.filter((m) => !m.done);
+  const next = left[0];
+  const minutesLeft = left.reduce((n, m) => n + m.minutes, 0);
 
   const [bottomTab, setBottomTab] = useState<'duo' | 'picks' | 'tips' | 'activity'>('duo');
   const [openGrammarTip, setOpenGrammarTip] = useState(false);
@@ -146,13 +134,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <section className="th-hero">
           <h1>{greeting}, {me.name}</h1>
           <p>
-            {isPt
-              ? `Os monstros do Boss estão de folga e falando demais. Rodadas curtas em ${levels}, com reforço em ${getSkillLabel(weakestSkill, true).toLowerCase()}.`
-              : `The raid bosses are off duty and talking too much. Short rounds at ${levels}, with extra ${getSkillLabel(weakestSkill, false).toLowerCase()}.`}
+            {next
+              ? isPt ? `${missions.length - left.length} de ${missions.length} missões feitas. Faltam uns ${minutesLeft} minutos.` : `${missions.length - left.length} of ${missions.length} missions done. About ${minutesLeft} minutes left.`
+              : isPt ? 'Missões de hoje concluídas. Volte amanhã, ou jogue mais uma.' : 'Today’s missions are done. Come back tomorrow, or play one more.'}
           </p>
           <div className="th-row">
-            <button type="button" className="th-go" onClick={() => onTrain('mix')}><Play size={21} fill="currentColor" /> {isPt ? 'Treinar agora' : 'Train now'}</button>
-            <button type="button" className="th-alt" onClick={() => onTrain('listening')}><Headphones size={20} /> {isPt ? 'Só listening' : 'Listening only'}</button>
+            <button type="button" className="th-go" onClick={() => onStartMission(next?.id || 'ranked')}><Play size={20} fill="currentColor" /> {next?.title || (isPt ? 'Jogar ranqueada' : 'Play ranked')}</button>
           </div>
         </section>
         <div className="dash-side">
@@ -171,12 +158,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
       </div>
 
-      <div className="dash-more">
-        <button type="button" onClick={() => onNavigate('flashcards')}><Layers size={24} /><span><b>{isPt ? 'Revisar cards' : 'Review cards'}</b><small>{dueCount ? (isPt ? `${Math.min(12, dueCount)} separados para hoje` : `${Math.min(12, dueCount)} picked for today`) : isPt ? 'Tudo em dia' : 'All caught up'}</small></span></button>
-        <button type="button" onClick={() => (nextStory ? onJumpToStory(nextStory.id) : onNavigate('stories'))}><BookOpen size={24} /><span><b>{isPt ? 'Ler uma história' : 'Read a story'}</b><small>{nextStory?.title}</small></span></button>
-        <button type="button" onClick={() => onJumpToVoice(undefined, 'fluency')}><Mic size={24} /><span><b>{isPt ? 'Soltar a língua' : 'Loosen up'}</b><small>{isPt ? 'Fale por 90 segundos' : 'Talk for 90 seconds'}</small></span></button>
-        <button type="button" onClick={() => onJumpToAiScenario(chat.id, chat.level)}><Sparkles size={24} /><span><b>{isPt ? 'Conversar com a IA' : 'Chat with the AI'}</b><small>{chat.title}</small></span></button>
-      </div>
+      <section>
+        <div className="dash-head"><h2 className="dash-h2">{isPt ? 'Missões de hoje' : 'Today’s missions'}</h2><button type="button" className="pr-link" onClick={() => onNavigate('missions')}>{isPt ? 'Semana e plano até 2027' : 'This week and the 2027 plan'}</button></div>
+        <MissionList missions={missions} pt={isPt} onStart={onStartMission} />
+      </section>
 
       <TodayVisualWidget
         room={room}

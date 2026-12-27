@@ -4,8 +4,6 @@ import {
   CheckCircle2,
   Dices,
   ExternalLink,
-  Eye,
-  EyeOff,
   Headphones,
   MessageSquarePlus,
   Mic,
@@ -22,7 +20,6 @@ import {
   CefrLevel,
   Flashcard,
   LangCode,
-  ListeningEpisode,
   PlayerId,
   RoomState,
   VoiceFeedback,
@@ -31,7 +28,7 @@ import {
 import { SHADOWING_PROMPTS, VOICE_NOTE_PROMPTS } from '../data/challenges';
 import { byLevel, levelOf } from '../utils/nextUp';
 import { UiLang } from '../utils/i18n';
-import { CURATED_VIDEO_RESOURCES, LISTENING_EPISODES } from '../data/listening';
+import { CURATED_VIDEO_RESOURCES } from '../data/listening';
 import {
   evaluateSpeakingAudioWithGemini,
   getPreferredVoiceName,
@@ -53,12 +50,10 @@ import { FLUENCY_432_PROMPTS, getDailyBundle } from '../utils/dailyRotation';
 import { playSfx, triggerRewardFx } from '../utils/gameFx';
 
 interface VoiceStudioViewProps {
-  onTrain: () => void;
   uiLang?: UiLang;
   room: RoomState;
   activePlayer: PlayerId;
-  initialEpisodeId?: string | null;
-  initialSubTab?: 'listening' | 'fluency' | 'shadowing' | 'notes' | null;
+  initialSubTab?: 'fluency' | 'shadowing' | 'notes' | null;
   onClearInitialVoice?: () => void;
   onAction: (type: string, payload: Record<string, unknown>) => Promise<unknown>;
 }
@@ -80,10 +75,8 @@ function extractYoutubeId(url: string): string | null {
 export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
   room,
   activePlayer,
-  initialEpisodeId,
   initialSubTab,
   onClearInitialVoice,
-  onTrain,
   uiLang = 'pt',
   onAction,
 }) => {
@@ -99,9 +92,8 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
       : friends.length === 1
         ? friends[0].name
         : friends.map((f) => f.name).join(', ');
-  const completedListening = me.completedListeningIds || [];
 
-  const [tab, setTab] = useState<'listening' | 'dictation' | 'fluency' | 'shadowing' | 'notes'>('listening');
+  const [tab, setTab] = useState<'dictation' | 'fluency' | 'shadowing' | 'notes' | 'videos'>('fluency');
 
   // Neural Voice Selector (fixes robotic PT-BR voices by letting you preview & pick Natural/Google voices!)
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>(() =>
@@ -196,6 +188,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
               playerId: activePlayer,
               minutes: fluencyPreset === 'express' ? 10 : 15,
               note: `4/3/2 Fluency: ${fluencyPrompt.title}`,
+              kind: 'speaking',
             });
             triggerRewardFx('+45 XP · Fluência 4/3/2 Completa! 🔥', true, 'victory');
             return 0;
@@ -209,36 +202,10 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
 
   // --- TAB 1: LISTENING & VIDEOS ---
   const [listenLang, setListenLang] = useState<LangCode>(me.targetLang);
-  const episodesForLang = useMemo(
-    () => {
-      const mine = LISTENING_EPISODES.filter((e) => e.lang === listenLang);
-      const done = new Set(me.completedListeningIds || []);
-      return byLevel(mine, levelOf(me, 'listening')).sort((a, b) => Number(done.has(a.id)) - Number(done.has(b.id)));
-    },
-    [listenLang] // the order is fixed while the screen is open
-  );
   const videosForLang = useMemo(
     () => CURATED_VIDEO_RESOURCES.filter((v) => v.lang === listenLang),
     [listenLang]
   );
-  const [activeEpId, setActiveEpId] = useState<string>(episodesForLang[0]?.id || '');
-  const activeEpisode: ListeningEpisode | undefined =
-    episodesForLang.find((e) => e.id === activeEpId) || episodesForLang[0];
-
-  const [openLibrary, setOpenLibrary] = useState(Boolean(initialEpisodeId));
-  const [blindMode, setBlindMode] = useState(true);
-  const [showListenTrans, setShowListenTrans] = useState(false);
-  const [listenRate, setListenRate] = useState(1);
-  const [playingLineIdx, setPlayingLineIdx] = useState<number | null>(null);
-  const listenCancelRef = useRef(false);
-  const [listenAnswers, setListenAnswers] = useState<Record<number, number>>({});
-  const [listenQuizDone, setListenQuizDone] = useState(false);
-  const [listenQuizResult, setListenQuizResult] = useState<{
-    correct: number;
-    total: number;
-    passed: boolean;
-  } | null>(null);
-
   // YouTube embed + vocab scratchpad
   const [ytInput, setYtInput] = useState('');
   const [ytId, setYtId] = useState<string | null>(null);
@@ -254,87 +221,17 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
     if (initialSubTab) {
       setTab(initialSubTab);
     }
-    if (initialEpisodeId) {
-      const target = LISTENING_EPISODES.find((e) => e.id === initialEpisodeId);
-      if (target) {
-        setTab('listening');
-        setOpenLibrary(true);
-        setListenLang(target.lang);
-        setActiveEpId(target.id);
-        setListenAnswers({});
-        setListenQuizDone(false);
-      }
-    }
-    if (initialSubTab || initialEpisodeId) {
+    if (initialSubTab) {
       onClearInitialVoice?.();
     }
-  }, [initialEpisodeId, initialSubTab, onClearInitialVoice]);
-
-  useEffect(() => {
-    setActiveEpId(episodesForLang[0]?.id || '');
-    setListenAnswers({});
-    setListenQuizDone(false);
-    listenCancelRef.current = true;
-    stopSpeaking();
-    setPlayingLineIdx(null);
-  }, [listenLang]);
+  }, [initialSubTab, onClearInitialVoice]);
 
   useEffect(() => {
     return () => {
-      listenCancelRef.current = true;
       stopSpeaking();
     };
   }, []);
 
-  const playEpisodeFrom = (ep: ListeningEpisode, startIdx: number) => {
-    listenCancelRef.current = false;
-    const step = (idx: number) => {
-      if (listenCancelRef.current || idx >= ep.lines.length) {
-        setPlayingLineIdx(null);
-        return;
-      }
-      setPlayingLineIdx(idx);
-      const line = ep.lines[idx];
-      speakText(line.text, ep.lang, {
-        rate: listenRate,
-        pitch: line.speaker === 'A' ? 0.96 : 1.12,
-        onEnd: () => {
-          if (!listenCancelRef.current) {
-            window.setTimeout(() => step(idx + 1), 260);
-          }
-        },
-      });
-    };
-    step(startIdx);
-  };
-
-  const stopEpisodeAudio = () => {
-    listenCancelRef.current = true;
-    stopSpeaking();
-    setPlayingLineIdx(null);
-  };
-
-  const handleCompleteListening = async (ep: ListeningEpisode) => {
-    setListenQuizDone(true);
-    const total = ep.quiz.length;
-    const correct = ep.quiz.filter((q, i) => listenAnswers[i] === q.answerIndex).length;
-    const passed = total === 0 || correct / total >= 0.75;
-    setListenQuizResult({ correct, total, passed });
-    await onAction('COMPLETE_LISTENING', {
-      playerId: activePlayer,
-      episodeId: ep.id,
-      episodeTitle: ep.title,
-      episodeLevel: ep.level,
-      xp: 30,
-      correct,
-      total: Math.max(1, total),
-    });
-    if (passed) {
-      triggerRewardFx(`+30 XP · Listening (${correct}/${total})! 🎧`, true, 'victory');
-    } else {
-      triggerRewardFx(`+30 XP · Listening (${correct}/${total}) — Modo Livre`, false, 'correct');
-    }
-  };
 
   const handleSaveVideoVocab = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -616,18 +513,11 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
     <div className="stack-lg">
       <div className="page-header">
         <div>
-          <h1 className="page-title">{pt ? 'Voz & áudios' : 'Voice & audio'}</h1>
-          <p className="page-subtitle">{pt ? 'Escute, fale e troque áudios com os amigos.' : 'Listen, speak, and swap voice notes with friends.'}</p>
+          <h1 className="page-title">{pt ? 'Fala' : 'Speaking'}</h1>
+          <p className="page-subtitle">{pt ? 'Solte a fala, treine a pronúncia e troque áudios com os amigos.' : 'Loosen up, work on pronunciation, and swap voice notes with friends.'}</p>
         </div>
 
         <div className="tabs voice-sub-tabs">
-          <button
-            className={`tab-btn ${tab === 'listening' ? 'active' : ''}`}
-            onClick={() => setTab('listening')}
-          >
-            <Headphones size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-            Listening
-          </button>
           <button
             className={`tab-btn ${tab === 'dictation' ? 'active' : ''}`}
             onClick={() => setTab('dictation')}
@@ -651,52 +541,16 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
             className={`tab-btn ${tab === 'notes' ? 'active' : ''}`}
             onClick={() => setTab('notes')}
           >
-            Áudios ({room.voiceNotes.length})
+            {pt ? 'Áudios' : 'Voice notes'} ({room.voiceNotes.length})
+          </button>
+          <button
+            className={`tab-btn ${tab === 'videos' ? 'active' : ''}`}
+            onClick={() => setTab('videos')}
+          >
+            {pt ? 'Vídeos' : 'Videos'}
           </button>
         </div>
       </div>
-
-      {/* NEURAL VOICE SELECTOR BAR (PT-BR & EN-CA) */}
-      {availableVoices.length > 0 && (
-        <div className="card-subtle row-between voice-picker-bar" style={{ padding: '10px 14px', flexWrap: 'wrap', gap: 10 }}>
-          <div className="row xs" style={{ gap: 8 }}>
-            <Volume2 size={15} color="var(--sky)" />
-            <strong>Voz ({me.targetLang}):</strong>
-          </div>
-          <div className="row voice-picker-row" style={{ gap: 8, flex: 1, maxWidth: 420 }}>
-            <select
-              className="select"
-              style={{ padding: '5px 10px', fontSize: 12.5 }}
-              value={selectedVoice}
-              onChange={(e) => {
-                setSelectedVoice(e.target.value);
-                setPreferredVoiceName(me.targetLang, e.target.value);
-              }}
-            >
-              <option value="">Automática (melhor voz neural disponível)</option>
-              {availableVoices.map((v) => (
-                <option key={v.name} value={v.name}>
-                  {v.name} ({v.lang})
-                </option>
-              ))}
-            </select>
-            <button
-              className="btn btn-sm"
-              style={{ whiteSpace: 'nowrap' }}
-              onClick={() =>
-                speakText(
-                  me.targetLang === 'pt-BR'
-                    ? 'Olá! Tudo bem? Essa é a nova voz em português do Brasil.'
-                    : 'Hey there! Ready for a fun Canadian English session today?',
-                  me.targetLang
-                )
-              }
-            >
-              Testar voz
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* TAB 1B: FREE MODE AUDIO DICTATION (HEAR & TYPE) */}
       {tab === 'dictation' && (
@@ -801,271 +655,17 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
         </div>
       )}
 
-      {/* TAB 1: LISTENING & VIDEOS STUDIO */}
-      {tab === 'listening' && (
-        <div className="stack-lg">
-          <section className="next-up listen">
-            <h2>{pt ? 'Aperte o play. O resto é com a gente.' : 'Press play. We’ll pick the rest.'}</h2>
-            <p>{pt ? `Seis áudios curtos no seu nível de listening, ${levelOf(me, 'listening')}. Fofoca, eco, palavra roubada e um mentiroso para pegar.` : `Six short clips at your listening level, ${levelOf(me, 'listening')}. Gossip, echoes, a stolen word, and a liar to catch.`}</p>
-            <button type="button" className="th-go" onClick={onTrain}><Play size={21} fill="currentColor" /> {pt ? 'Ouvir agora' : 'Listen now'}</button>
-          </section>
-          <details className="library" open={openLibrary} onToggle={(e) => setOpenLibrary(e.currentTarget.open)}>
-          <summary>{pt ? 'Diálogos longos e vídeos' : 'Longer dialogues and videos'}</summary>
-          <div className="stack-lg">
-          <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
-            <div className="tabs">
-              <button
-                className={`tab-btn ${listenLang === 'en-CA' ? 'active' : ''}`}
-                onClick={() => setListenLang('en-CA')}
-              >
-                Canadian English (A2→C1)
-              </button>
-              <button
-                className={`tab-btn ${listenLang === 'pt-BR' ? 'active' : ''}`}
-                onClick={() => setListenLang('pt-BR')}
-              >
-                Brazilian Portuguese (A1→C1)
-              </button>
-            </div>
-            <span className="xs muted">
-              {completedListening.length} episodes completed
-            </span>
-          </div>
-
-          {/* 2-Speaker Podcast Listening Player */}
-          {activeEpisode && (
-            <div className="voice-grid">
-              <div className="card stack-md">
-                <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
-                  <div className="row-wrap">
-                    <span className={`pill ${listenLang === 'en-CA' ? 'pill-ca' : 'pill-br'}`}>
-                      {activeEpisode.level} · {activeEpisode.unitTag}
-                    </span>
-                    <span className="xs muted">{activeEpisode.durationLabel}</span>
-                    {completedListening.includes(activeEpisode.id) && (
-                      <span className="pill pill-success">
-                        <CheckCircle2 size={12} /> Completed
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <h2 style={{ margin: 0, fontSize: 20, letterSpacing: '-0.02em' }}>
-                    {activeEpisode.title}
-                  </h2>
-                  <p className="small muted" style={{ margin: '4px 0 0' }}>
-                    {activeEpisode.subtitle}
-                  </p>
-                </div>
-
-                {/* Audio Controls */}
-                <div className="card-subtle row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
-                  <div className="row-wrap">
-                    <button
-                      className="btn btn-primary btn-sm"
-                      onClick={() =>
-                        playingLineIdx !== null
-                          ? stopEpisodeAudio()
-                          : playEpisodeFrom(activeEpisode, 0)
-                      }
-                    >
-                      {playingLineIdx !== null ? <Pause size={14} /> : <Play size={14} />}
-                      {playingLineIdx !== null ? 'Stop Audio' : 'Play Dialogue'}
-                    </button>
-
-                    <select
-                      className="select"
-                      style={{ width: 'auto', padding: '5px 10px', fontSize: 12.5 }}
-                      value={listenRate}
-                      onChange={(e) => setListenRate(Number(e.target.value))}
-                    >
-                      <option value={0.8}>0.8x Slow</option>
-                      <option value={1}>1.0x Natural</option>
-                      <option value={1.15}>1.15x Fast (B2/C1)</option>
-                    </select>
-                  </div>
-
-                  <div className="row-wrap">
-                    <button
-                      className={`btn btn-sm ${!blindMode ? 'btn-primary' : ''}`}
-                      onClick={() => setBlindMode((b) => !b)}
-                    >
-                      {blindMode ? <Eye size={13} /> : <EyeOff size={13} />}
-                      {blindMode ? 'Show Transcript' : 'Hide (Blind Listening)'}
-                    </button>
-                    {!blindMode && (
-                      <button
-                        className="btn btn-sm"
-                        onClick={() => setShowListenTrans((t) => !t)}
-                      >
-                        {showListenTrans ? 'Hide PT/EN' : 'Translations'}
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Blind Listening Prompt or Full Dialogue Transcript */}
-                {blindMode ? (
-                  <div className="card-subtle stack-sm" style={{ textAlign: 'center', padding: '26px 18px' }}>
-                    <Headphones size={26} style={{ margin: '0 auto', opacity: 0.6 }} />
-                    <strong style={{ fontSize: 15 }}>Blind Listening Mode</strong>
-                    <p className="xs muted" style={{ margin: 0, maxWidth: 420, marginInline: 'auto' }}>
-                      Listen once without reading to train your real ear! Then answer the quiz below or click <strong>Show Transcript</strong> to check every line.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="stack-sm">
-                    {activeEpisode.lines.map((line, idx) => (
-                      <div
-                        key={idx}
-                        className="card-subtle"
-                        style={{
-                          padding: '11px 13px',
-                          borderColor: playingLineIdx === idx ? 'var(--ink)' : undefined,
-                          background: playingLineIdx === idx ? 'var(--surface)' : undefined,
-                        }}
-                      >
-                        <div className="row-between">
-                          <span className="xs" style={{ fontWeight: 700 }}>
-                            {line.speakerName}
-                          </span>
-                          <button
-                            className="btn btn-icon btn-ghost"
-                            onClick={() => playEpisodeFrom(activeEpisode, idx)}
-                            title="Play from this line"
-                            aria-label="Play from this line"
-                          >
-                            <Volume2 size={15} />
-                          </button>
-                        </div>
-                        <div style={{ fontSize: 14.5, marginTop: 3 }}>{line.text}</div>
-                        {showListenTrans && (
-                          <div className="xs muted" style={{ marginTop: 4 }}>
-                            {line.translation}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Key Expressions */}
-                <div className="row-wrap">
-                  {activeEpisode.keyPhrases.map((kp) => (
-                    <button
-                      key={kp.phrase}
-                      className="btn btn-sm voice-phrase-btn"
-                      style={{ fontSize: 12 }}
-                      onClick={() => speakText(kp.phrase, activeEpisode.lang)}
-                      title={kp.meaning}
-                    >
-                      <Volume2 size={14} style={{ flexShrink: 0 }} /> <span><strong>{kp.phrase}</strong> · {kp.meaning}</span>
-                    </button>
-                  ))}
-                </div>
-
-                {/* Listening Quiz */}
-                <div style={{ borderTop: '1px solid var(--border)', paddingTop: 14 }} className="stack-sm">
-                  <strong style={{ fontSize: 14.5 }}>Listening Check (+30 XP · +10m Calendar)</strong>
-                  {activeEpisode.quiz.map((q, qIdx) => (
-                    <div key={qIdx} className="stack-sm">
-                      <div className="small" style={{ fontWeight: 600 }}>{q.question}</div>
-                      {q.options.map((opt, optIdx) => {
-                        const sel = listenAnswers[qIdx] === optIdx;
-                        const right = listenQuizDone && optIdx === q.answerIndex;
-                        const wrong = listenQuizDone && sel && !right;
-                        return (
-                          <button
-                            key={optIdx}
-                            className={`btn btn-sm ${sel && !listenQuizDone ? 'btn-primary' : ''}`}
-                            style={{
-                              justifyContent: 'flex-start',
-                              textAlign: 'left',
-                              borderColor: right ? 'var(--success)' : wrong ? 'var(--danger)' : undefined,
-                              background: right ? 'var(--success-soft)' : wrong ? 'var(--danger-soft)' : undefined,
-                            }}
-                            onClick={() =>
-                              !listenQuizDone &&
-                              setListenAnswers((prev) => ({ ...prev, [qIdx]: optIdx }))
-                            }
-                          >
-                            {opt}
-                          </button>
-                        );
-                      })}
-                      {listenQuizDone && <div className="xs muted">{q.explanation}</div>}
-                    </div>
-                  ))}
-                  <div className="row-wrap" style={{ gap: 8 }}>
-                    <button
-                      className="btn btn-primary btn-sm"
-                      disabled={
-                        listenQuizDone ||
-                        Object.keys(listenAnswers).length < activeEpisode.quiz.length
-                      }
-                      onClick={() => handleCompleteListening(activeEpisode)}
-                    >
-                      {listenQuizDone
-                        ? `Concluído (${listenQuizResult?.correct}/${listenQuizResult?.total}) · +30 XP`
-                        : 'Conferir & Concluir (+30 XP)'}
-                    </button>
-                    {listenQuizDone && listenQuizResult && !listenQuizResult.passed && (
-                      <button
-                        className="btn btn-gold btn-sm"
-                        onClick={() => {
-                          setListenAnswers({});
-                          setListenQuizDone(false);
-                          setListenQuizResult(null);
-                        }}
-                      >
-                        Refazer Quiz
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Episode selector */}
-              <div className="card stack-sm">
-                <strong style={{ fontSize: 14, marginBottom: 4 }}>
-                  Audio Episodes ({episodesForLang.length})
-                </strong>
-                {episodesForLang.map((ep) => {
-                  const done = completedListening.includes(ep.id);
-                  return (
-                    <button
-                      key={ep.id}
-                      className={`profile-btn ${ep.id === activeEpisode.id ? 'active' : ''}`}
-                      onClick={() => {
-                        stopEpisodeAudio();
-                        setActiveEpId(ep.id);
-                        setListenAnswers({});
-                        setListenQuizDone(false);
-                      }}
-                    >
-                      <div style={{ minWidth: 0 }}>
-                        <div className="profile-btn-name">{ep.title}</div>
-                        <div className="profile-btn-meta">
-                          {ep.level} · {ep.durationLabel} {done ? '· ✓' : ''}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* YouTube Video Immersion Lab */}
+      {/* VIDEOS */}
+      {tab === 'videos' && (
+          
           <section className="card stack-md">
             <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
               <div className="row" style={{ gap: 8 }}>
                 <Video size={18} style={{ flexShrink: 0 }} />
                 <div>
-                  <strong style={{ fontSize: 16 }}>YouTube Video Immersion Lab</strong>
+                  <strong style={{ fontSize: 16 }}>{pt ? 'Estudar com vídeos' : 'Study with videos'}</strong>
                   <div className="xs muted">
-                    Watch curated Canadian/Brazilian channels or paste any YouTube link below to study right inside Dueto!
+                    {pt ? 'Cole um link do YouTube ou escolha um canal. Guarde nos cards o que ouvir de novo.' : 'Paste a YouTube link or pick a channel. Save what you hear to your cards.'}
                   </div>
                 </div>
               </div>
@@ -1076,12 +676,13 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
                     playerId: activePlayer,
                     minutes: 20,
                     note: 'Video listening immersion',
+                    kind: 'listening',
                   });
-                  setVidBanner('+20 min logged on your GitHub Calendar!');
+                  setVidBanner(pt ? '20 minutos somados ao seu dia.' : '20 minutes added to your day.');
                   setTimeout(() => setVidBanner(null), 3000);
                 }}
               >
-                <Plus size={13} /> Log +20m Video Study
+                <Plus size={15} /> {pt ? 'Vi 20 minutos' : 'I watched 20 minutes'}
               </button>
             </div>
 
@@ -1093,7 +694,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
                 className="input"
                 value={ytInput}
                 onChange={(e) => setYtInput(e.target.value)}
-                placeholder="Paste any YouTube video URL here to watch with the Vocab Catcher..."
+                placeholder={pt ? 'Link do vídeo no YouTube' : 'YouTube video link'}
               />
               <button
                 className="btn btn-primary btn-sm voice-yt-btn"
@@ -1101,7 +702,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
                 onClick={() => setYtId(extractYoutubeId(ytInput))}
                 disabled={!extractYoutubeId(ytInput)}
               >
-                Load Video
+                {pt ? 'Abrir' : 'Open'}
               </button>
             </div>
 
@@ -1118,26 +719,26 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
                 </div>
 
                 <form className="card-subtle stack-sm" onSubmit={handleSaveVideoVocab}>
-                  <strong style={{ fontSize: 14 }}>Quick Vocab Catcher</strong>
+                  <strong style={{ fontSize: 14 }}>{pt ? 'Guardar nos cards' : 'Save to cards'}</strong>
                   <p className="xs muted" style={{ margin: 0 }}>
-                    Heard a cool phrase in the video? Save it straight into your flashcards!
+                    {pt ? 'Ouviu uma frase útil? Guarde aqui.' : 'Heard something useful? Save it here.'}
                   </p>
                   <input
                     className="input"
                     required
                     value={vidWord}
                     onChange={(e) => setVidWord(e.target.value)}
-                    placeholder="Word or phrase heard"
+                    placeholder={pt ? 'Palavra ou frase' : 'Word or phrase'}
                   />
                   <input
                     className="input"
                     required
                     value={vidMeaning}
                     onChange={(e) => setVidMeaning(e.target.value)}
-                    placeholder="Meaning / translation"
+                    placeholder={pt ? 'Significado' : 'Meaning'}
                   />
                   <button type="submit" className="btn btn-primary btn-sm">
-                    <Check size={13} /> Save to Flashcards
+                    <Check size={15} /> {pt ? 'Guardar' : 'Save'}
                   </button>
                 </form>
               </div>
@@ -1166,9 +767,6 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
               ))}
             </div>
           </section>
-          </div>
-          </details>
-        </div>
       )}
 
       {/* TAB 1B: PAUL NATION'S 4/3/2 SPEAKING FLUENCY STUDIO (B2 → C1 ACCELERATOR) */}
@@ -1307,6 +905,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
                         playerId: activePlayer,
                         minutes: 10,
                         note: `4/3/2 Fluency: ${fluencyPrompt.title}`,
+                        kind: 'speaking',
                       });
                       triggerRewardFx('+45 XP · Fluência 4/3/2 Completa! 🔥', true, 'victory');
                     }
@@ -1781,6 +1380,49 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* NEURAL VOICE SELECTOR BAR (PT-BR & EN-CA) */}
+      {availableVoices.length > 0 && (
+        <div className="card-subtle row-between voice-picker-bar" style={{ padding: '10px 14px', flexWrap: 'wrap', gap: 10 }}>
+          <div className="row xs" style={{ gap: 8 }}>
+            <Volume2 size={15} color="var(--sky)" />
+            <strong>{pt ? 'Voz dos áudios' : 'Audio voice'}</strong>
+          </div>
+          <div className="row voice-picker-row" style={{ gap: 8, flex: 1, maxWidth: 420 }}>
+            <select
+              className="select"
+              style={{ padding: '5px 10px', fontSize: 12.5 }}
+              value={selectedVoice}
+              onChange={(e) => {
+                setSelectedVoice(e.target.value);
+                setPreferredVoiceName(me.targetLang, e.target.value);
+              }}
+            >
+              <option value="">{pt ? 'Automática' : 'Automatic'}</option>
+              {availableVoices.map((v) => (
+                <option key={v.name} value={v.name}>
+                  {v.name} ({v.lang})
+                </option>
+              ))}
+            </select>
+            <button
+              className="btn btn-sm"
+              style={{ whiteSpace: 'nowrap' }}
+              onClick={() =>
+                speakText(
+                  me.targetLang === 'pt-BR'
+                    ? 'Olá! Tudo bem? Essa é a nova voz em português do Brasil.'
+                    : 'Hey there! Ready for a fun Canadian English session today?',
+                  me.targetLang
+                )
+              }
+            >
+              {pt ? 'Testar' : 'Test'}
+            </button>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 };

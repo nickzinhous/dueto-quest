@@ -24,6 +24,8 @@ import { speakText, stopSpeaking } from '../utils/speech';
 import { getTodayKey } from '../utils/srs';
 import { playSfx, triggerRewardFx } from '../utils/gameFx';
 import { byLevel, levelOf, pickNextStory } from '../utils/nextUp';
+import { isDone, lessonPractice, lessonsFor, Practice } from '../lessons/lessons';
+import { LessonRow } from '../lessons/ListeningView';
 import { UiLang } from '../utils/i18n';
 
 interface StoriesViewProps {
@@ -32,6 +34,7 @@ interface StoriesViewProps {
   uiLang?: UiLang;
   initialStoryId?: string | null;
   onClearInitialStory?: () => void;
+  onOpenPractice: (p: Practice) => void;
   onAction: (type: string, payload: Record<string, unknown>) => Promise<unknown>;
 }
 
@@ -58,10 +61,13 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
   uiLang = 'pt',
   initialStoryId,
   onClearInitialStory,
+  onOpenPractice,
   onAction,
 }) => {
   const isPt = uiLang === 'pt';
   const me = room.players[activePlayer];
+  // short texts close to the player's reading level, unread first
+  const shortReads = byLevel(lessonsFor(me, 'reading'), levelOf(me, 'reading')).sort((a, b) => Number(isDone(me, a)) - Number(isDone(me, b))).slice(0, 5);
   const allStories = useMemo(
     () => [...(room.customStories || []), ...BUILTIN_STORIES],
     [room.customStories]
@@ -960,6 +966,14 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
         </section>
       )}
 
+      <section>
+        <h2 className="dash-h2">{isPt ? 'Leituras de três minutos' : 'Three-minute reads'}</h2>
+        <ul className="ls-list">
+          {shortReads.map((l) => <LessonRow key={l.id} lesson={l} done={isDone(me, l)} pt={isPt} onOpen={() => onOpenPractice(lessonPractice(l))} />)}
+        </ul>
+      </section>
+
+      <h2 className="dash-h2">{isPt ? 'Mais histórias para você' : 'More stories for you'}</h2>
       <div className="dash-more">
         {moreStories.map((s) => (
           <button key={s.id} type="button" onClick={() => setSelectedStoryId(s.id)}><BookOpen size={24} /><span><b>{s.title}</b><small>{s.level}, {s.readMinutes} min</small></span></button>

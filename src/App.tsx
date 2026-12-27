@@ -13,9 +13,11 @@ import { CalendarView } from './components/CalendarView';
 import { AiTutorView } from './components/AiTutorView';
 import { SettingsModal } from './components/SettingsModal';
 import { LevelTestModal } from './components/LevelTestModal';
-import { TrainingHome } from './training/TrainingHome';
-import { TrainingRun } from './training/TrainingRun';
-import { RunMode } from './training/engine';
+import { ListeningView } from './lessons/ListeningView';
+import { MissionsView } from './lessons/MissionsView';
+import { PracticeRun } from './lessons/PracticeRun';
+import { LESSONS, lessonPractice, nextLesson, Practice, reviewPractice } from './lessons/lessons';
+import { MISSION_TAB, MissionId } from './lessons/missions';
 import { GameFxOverlay } from './components/GameFxOverlay';
 import { UiLang } from './utils/i18n';
 
@@ -37,13 +39,13 @@ export default function App() {
   const [selectedDeckJump, setSelectedDeckJump] = useState<string | null>(null);
   const [selectedStoryJump, setSelectedStoryJump] = useState<string | null>(null);
   const [voiceJump, setVoiceJump] = useState<{
-    episodeId?: string | null;
-    subTab?: 'listening' | 'fluency' | 'shadowing' | 'notes' | null;
+    subTab?: 'fluency' | 'shadowing' | 'notes' | null;
   } | null>(null);
   const [randomAiLevel, setRandomAiLevel] = useState<CefrLevel | null>(null);
   const [aiScenarioJump, setAiScenarioJump] = useState<string | null>(null);
 
-  const [run, setRun] = useState<RunMode | null>(null);
+  const [practice, setPractice] = useState<Practice | null>(null);
+  const [aiTab, setAiTab] = useState<'chat' | 'coach'>('chat');
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     return localStorage.getItem('dueto_game_theme') === 'light' ? 'light' : 'dark';
@@ -72,6 +74,15 @@ export default function App() {
     setAiScenarioJump(null);
   };
 
+  /** An old link to an audio now opens that lesson; anything else goes to the speaking page. */
+  const openVoice = (episodeId?: string, subTab?: 'listening' | 'fluency') => {
+    const lesson = LESSONS.find((l) => l.id === episodeId);
+    if (lesson) return setPractice(lessonPractice(lesson));
+    if (subTab === 'listening') return setActiveTab('listening');
+    setVoiceJump({ subTab });
+    setActiveTab('voice');
+  };
+
   if (!activePlayer || !activeProfile) {
     return (
       <>
@@ -84,6 +95,20 @@ export default function App() {
       </>
     );
   }
+
+  const isPt = uiLang === 'pt';
+  /** Each mission opens the exact thing to do, not just the page it lives on. */
+  const startMission = (id: MissionId) => {
+    if (id === 'review') {
+      const review = reviewPractice(activeProfile, isPt);
+      if (review.questions.length) setPractice(review);
+      return;
+    }
+    if (id === 'listening') return setPractice(lessonPractice(nextLesson(activeProfile, 'listening')));
+    if (id === 'writing') setAiTab('coach');
+    if (id === 'speaking') setVoiceJump({ subTab: 'fluency' });
+    setActiveTab(MISSION_TAB[id]);
+  };
 
   return (
     <Layout
@@ -98,6 +123,7 @@ export default function App() {
       onSelectTab={(tab) => {
         setActiveTab(tab);
         if (tab !== 'stories') setSelectedStoryJump(null);
+        setAiTab('chat');
       }}
       onLogoutProfile={logoutProfile}
       onOpenSettings={() => setSettingsOpen(true)}
@@ -110,7 +136,7 @@ export default function App() {
           uiLang={uiLang}
           onAction={sendAction}
           onNavigate={setActiveTab}
-          onTrain={setRun}
+          onStartMission={startMission}
           onJumpToDeck={(deckName) => {
             setSelectedDeckJump(deckName);
             setActiveTab('flashcards');
@@ -119,10 +145,7 @@ export default function App() {
             setSelectedStoryJump(storyId);
             setActiveTab('stories');
           }}
-          onJumpToVoice={(episodeId, subTab) => {
-            setVoiceJump({ episodeId: episodeId || null, subTab: subTab || 'listening' });
-            setActiveTab('voice');
-          }}
+          onJumpToVoice={openVoice}
           onJumpToAiScenario={(scenarioId, lvl) => {
             setAiScenarioJump(scenarioId || null);
             setRandomAiLevel(lvl || null);
@@ -133,9 +156,11 @@ export default function App() {
         />
       )}
 
-      {activeTab === 'train' && (
-        <TrainingHome room={room} activePlayer={activePlayer} uiLang={uiLang} onStart={setRun} />
+      {activeTab === 'missions' && (
+        <MissionsView me={activeProfile} cards={room.cards[activePlayer] || []} pt={isPt} onStart={startMission} onOpenLevelTest={() => setLevelTestOpen(true)} />
       )}
+
+      {activeTab === 'listening' && <ListeningView me={activeProfile} pt={isPt} onOpen={setPractice} />}
 
       {activeTab === 'trail' && (
         <TrailView
@@ -151,10 +176,7 @@ export default function App() {
             setSelectedStoryJump(storyId);
             setActiveTab('stories');
           }}
-          onJumpToListening={(episodeId, subTab) => {
-            setVoiceJump({ episodeId: episodeId || null, subTab: subTab || 'listening' });
-            setActiveTab('voice');
-          }}
+          onJumpToListening={openVoice}
           onJumpToRandomAi={(lvl, scenarioId) => {
             setAiScenarioJump(scenarioId || null);
             setRandomAiLevel(lvl || 'B1');
@@ -192,6 +214,7 @@ export default function App() {
           uiLang={uiLang}
           initialStoryId={selectedStoryJump}
           onClearInitialStory={() => setSelectedStoryJump(null)}
+          onOpenPractice={setPractice}
           onAction={sendAction}
         />
       )}
@@ -200,10 +223,8 @@ export default function App() {
         <VoiceStudioView
           room={room}
           activePlayer={activePlayer}
-          initialEpisodeId={voiceJump?.episodeId}
           initialSubTab={voiceJump?.subTab}
           onClearInitialVoice={() => setVoiceJump(null)}
-          onTrain={() => setRun('listening')}
           uiLang={uiLang}
           onAction={sendAction}
         />
@@ -225,6 +246,7 @@ export default function App() {
           uiLang={uiLang}
           randomTriggerLevel={randomAiLevel}
           initialScenarioId={aiScenarioJump}
+          initialTab={aiTab}
           onClearRandomTrigger={() => {
             setRandomAiLevel(null);
             setAiScenarioJump(null);
@@ -237,7 +259,7 @@ export default function App() {
         />
       )}
 
-      {run && <TrainingRun me={activeProfile} mode={run} pt={uiLang === 'pt'} onAction={sendAction} onClose={() => setRun(null)} />}
+      {practice && <PracticeRun key={practice.title + (practice.lesson?.id || '')} me={activeProfile} practice={practice} pt={isPt} onAction={sendAction} onOpen={setPractice} onClose={() => setPractice(null)} />}
 
       {settingsOpen && (
         <SettingsModal

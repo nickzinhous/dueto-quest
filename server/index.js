@@ -14,6 +14,18 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, '..', 'dist');
+// Same order as src/data/bosses.ts. New bosses go at the end, because a room stores the position in this list.
+const BOSS_LIST = [
+  { namePt: 'Monstro do Lago Ness (Nessie)', nameEn: 'Loch Ness Monster (Nessie)', baseHp: 1000000 },
+  { namePt: 'Boitatá, a Cobra de Fogo', nameEn: 'Boitatá, the Fire Serpent', baseHp: 1250000 },
+  { namePt: 'Curupira, Guardião da Amazônia', nameEn: 'Curupira, Forest Trickster', baseHp: 1500000 },
+  { namePt: 'Kelpie das Terras Altas', nameEn: 'Highland Water Kelpie', baseHp: 1800000 },
+  { namePt: 'Cuca da Caverna Esmeralda', nameEn: 'Cuca, the Alligator Witch', baseHp: 2200000 },
+  { namePt: 'Wendigo das Nevascas', nameEn: 'Canadian Blizzard Wendigo', baseHp: 2600000 },
+  { namePt: 'Saci-Pererê do Redemoinho', nameEn: 'Saci-Pererê of the Whirlwind', baseHp: 3200000 },
+  { namePt: 'Mula Sem Cabeça Flamejante', nameEn: 'Headless Flame Mule', baseHp: 4000000 },
+];
+
 const PORT = Number(process.env.PORT || 3001);
 
 const app = express();
@@ -195,6 +207,23 @@ app.post('/api/rooms/:code/action', (req, res) => {
     player.dailyMinutes[todayKey] = (player.dailyMinutes[todayKey] || 0) + minutesGain;
   };
 
+  // What the player did today, by kind of study. The missions read it. Never touches Rating.
+  const countDone = (playerId, kind, n = 1) => {
+    const player = room.players[playerId];
+    if (!player) return;
+    player.studyLog ??= {};
+    const day = (player.studyLog[todayKey] ??= {});
+    day[kind] = (day[kind] || 0) + n;
+    const days = Object.keys(player.studyLog).sort();
+    for (const old of days.slice(0, -120)) delete player.studyLog[old];
+  };
+
+  const addDays = (dateKey, n) => {
+    const d = new Date(`${dateKey}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  };
+
   const pushActivity = (playerId, actType, summary) => {
     room.activity = [
       {
@@ -363,16 +392,7 @@ app.post('/api/rooms/:code/action', (req, res) => {
         maxCombo = 0,
         langMode = 'bilingual',
       } = payload || {};
-      const BOSS_DEFS = [
-        { namePt: 'Monstro do Lago Ness (Nessie)', nameEn: 'Loch Ness Monster (Nessie)', baseHp: 1000000 },
-        { namePt: 'Boitatá, a Cobra de Fogo', nameEn: 'Boitatá, the Fire Serpent', baseHp: 1250000 },
-        { namePt: 'Curupira, Guardião da Amazônia', nameEn: 'Curupira, Forest Trickster', baseHp: 1500000 },
-        { namePt: 'Kelpie das Terras Altas', nameEn: 'Highland Water Kelpie', baseHp: 1800000 },
-        { namePt: 'Cuca da Caverna Esmeralda', nameEn: 'Cuca, the Alligator Witch', baseHp: 2200000 },
-        { namePt: 'Wendigo das Nevascas', nameEn: 'Canadian Blizzard Wendigo', baseHp: 2600000 },
-        { namePt: 'Saci-Pererê do Redemoinho', nameEn: 'Saci-Pererê of the Whirlwind', baseHp: 3200000 },
-        { namePt: 'Mula Sem Cabeça Flamejante', nameEn: 'Headless Flame Mule', baseHp: 4000000 },
-      ];
+      const BOSS_DEFS = BOSS_LIST;
       const getBossSpec = (idx) => {
         const safe = Math.max(0, Math.floor(idx || 0));
         const d = BOSS_DEFS[safe % BOSS_DEFS.length];
@@ -429,6 +449,7 @@ app.post('/api/rooms/:code/action', (req, res) => {
         raid.battleLog = [logEntry, ...(raid.battleLog || [])].slice(0, 35);
 
         touchPlayerDay(playerId, killedBoss ? 90 : Math.max(15, Math.round(hits * 8)), 8);
+        countDone(playerId, 'boss');
 
         if (killedBoss) {
           player.bossesSlain = (player.bossesSlain || 0) + 1;
@@ -488,6 +509,7 @@ app.post('/api/rooms/:code/action', (req, res) => {
         const prevCount = room.players[playerId].stats.cardsReviewed || 0;
         room.players[playerId].stats.cardsReviewed = prevCount + 1;
         touchPlayerDay(playerId, xp);
+        countDone(playerId, 'cards');
         if (prevCount === 0 || (prevCount + 1) % 5 === 0) {
           pushActivity(
             playerId,
@@ -534,6 +556,7 @@ app.post('/api/rooms/:code/action', (req, res) => {
           player.stats.storiesCompleted = player.completedStoryIds.length;
         }
         touchPlayerDay(playerId, xp, 10);
+        countDone(playerId, 'reading');
         pushActivity(
           playerId,
           'story_done',
@@ -578,7 +601,7 @@ app.post('/api/rooms/:code/action', (req, res) => {
     }
 
     case 'COMPLETE_LISTENING': {
-      const { playerId, episodeId, episodeTitle, xp = 30 } = payload || {};
+      const { playerId, episodeId, episodeTitle, xp = 30, minutes = 10 } = payload || {};
       if (playerId && episodeId && room.players[playerId]) {
         const player = room.players[playerId];
         if (!player.completedListeningIds) player.completedListeningIds = [];
@@ -586,7 +609,8 @@ app.post('/api/rooms/:code/action', (req, res) => {
           player.completedListeningIds.push(episodeId);
         }
         player.stats.voiceExercises = (player.stats.voiceExercises || 0) + 1;
-        touchPlayerDay(playerId, xp, 10);
+        touchPlayerDay(playerId, Math.max(0, Math.min(60, Math.round(Number(xp) || 0))), Math.max(1, Math.min(20, Math.round(Number(minutes) || 1))));
+        countDone(playerId, 'listening');
         pushActivity(
           playerId,
           'voice_note',
@@ -596,19 +620,40 @@ app.post('/api/rooms/:code/action', (req, res) => {
       break;
     }
 
-    // Free training run. Gives XP and minutes, and can reveal a creature secret. Never touches Rating.
-    case 'COMPLETE_RUN': {
-      const { playerId, xp = 0, minutes = 4, secret, secretLabel } = payload || {};
+    // Practice without Rating: short readings, ear training and the review of past mistakes.
+    case 'COMPLETE_PRACTICE': {
+      const { playerId, kind, lessonId, xp = 0, minutes = 3 } = payload || {};
       const player = playerId && room.players[playerId];
-      if (player) {
-        const gain = Math.max(0, Math.min(120, Math.round(Number(xp) || 0)));
-        touchPlayerDay(playerId, gain, Math.max(1, Math.min(15, Math.round(Number(minutes) || 1))));
-        player.runsDone = (player.runsDone || 0) + 1;
-        if (!Array.isArray(player.secrets)) player.secrets = [];
-        if (typeof secret === 'string' && /^[a-z]{3,12}:[0-2]$/.test(secret) && !player.secrets.includes(secret)) {
-          player.secrets.push(secret);
-          pushActivity(playerId, 'sprint', `${player.name} descobriu um segredo: ${String(secretLabel || secret.split(':')[0]).slice(0, 24)}`);
+      if (player && ['reading', 'listening', 'review', 'speaking', 'writing'].includes(kind)) {
+        touchPlayerDay(playerId, Math.max(0, Math.min(60, Math.round(Number(xp) || 0))), Math.max(1, Math.min(20, Math.round(Number(minutes) || 1))));
+        countDone(playerId, kind);
+        if (typeof lessonId === 'string') {
+          player.lessonsDone ??= [];
+          if (!player.lessonsDone.includes(lessonId)) player.lessonsDone.push(lessonId.slice(0, 80));
         }
+      }
+      break;
+    }
+
+    // Missed questions come back after 1, 3 and 7 days. Three right answers in a row and they are gone.
+    case 'UPDATE_MISTAKES': {
+      const { playerId, missed = [], reviewed = [] } = payload || {};
+      const player = playerId && room.players[playerId];
+      if (player && Array.isArray(missed) && Array.isArray(reviewed)) {
+        const list = new Map((player.mistakes || []).map((m) => [m.id, m]));
+        for (const id of missed.slice(0, 20)) {
+          if (typeof id === 'string') list.set(id.slice(0, 80), { id: id.slice(0, 80), step: 0, due: addDays(todayKey, 1) });
+        }
+        for (const { id, ok } of reviewed.slice(0, 40)) {
+          const m = list.get(id);
+          if (!m) continue;
+          const step = ok ? m.step + 1 : 0;
+          if (step >= 3) {
+            list.delete(id);
+            player.mistakesFixed = (player.mistakesFixed || 0) + 1;
+          } else list.set(id, { id, step, due: addDays(todayKey, [1, 3, 7][step]) });
+        }
+        player.mistakes = [...list.values()].slice(-300);
       }
       break;
     }
@@ -618,6 +663,7 @@ app.post('/api/rooms/:code/action', (req, res) => {
       if (playerId && room.players[playerId]) {
         room.players[playerId].stats.voiceExercises += 1;
         touchPlayerDay(playerId, xp);
+        countDone(playerId, 'speaking');
       }
       break;
     }
@@ -628,6 +674,7 @@ app.post('/api/rooms/:code/action', (req, res) => {
         room.voiceNotes = [voiceNote, ...(room.voiceNotes || [])].slice(0, 60);
         room.players[voiceNote.authorId].stats.voiceNotesSent += 1;
         touchPlayerDay(voiceNote.authorId, 25);
+        countDone(voiceNote.authorId, 'speaking');
         pushActivity(
           voiceNote.authorId,
           'voice_note',
@@ -740,11 +787,12 @@ app.post('/api/rooms/:code/action', (req, res) => {
     }
 
     case 'LOG_STUDY_SESSION': {
-      const { playerId, minutes = 30, note = '' } = payload || {};
+      const { playerId, minutes = 30, note = '', kind } = payload || {};
       if (playerId && room.players[playerId]) {
         const mins = Math.max(5, Math.min(240, Number(minutes) || 30));
         const xpGain = Math.round(mins * 0.8);
         touchPlayerDay(playerId, xpGain, mins);
+        if (['speaking', 'listening'].includes(kind)) countDone(playerId, kind);
         pushActivity(
           playerId,
           'story_done',
@@ -941,6 +989,8 @@ app.post('/api/rooms/:code/action', (req, res) => {
           skillDeltas,
         });
         touchPlayerDay(playerId, passed ? (isPromotion ? 90 : 40) : 8, isPromotion ? 12 : 8);
+        countDone(playerId, 'ranked');
+        if (passed) countDone(playerId, 'rankedWin');
         pushActivity(
           playerId,
           'sprint',

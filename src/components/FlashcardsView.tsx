@@ -17,7 +17,7 @@ import {
 } from '../utils/srs';
 import { speakText } from '../utils/speech';
 import { isCore, isLocal } from '../data/flashcardsCore';
-import { shuffle } from '../training/engine';
+import { shuffle } from '../data/rankedEngine';
 import { CardReview } from './CardReview';
 import { byLevel, levelOf } from '../utils/nextUp';
 import { UiLang } from '../utils/i18n';
