@@ -1,0 +1,45 @@
+# Dueto Quest — EN-CA & PT-BR Co-op Language RPG
+
+**Dueto Quest** é um RPG cooperativo de idiomas feito em **React + TypeScript + Vite + Node.js/Express** (com sincronização ao vivo via Server-Sent Events) criado para amigos estudarem **Inglês Canadense (`en-CA`)** e **Português Brasileiro (`pt-BR`)** do **A1 ao C1** juntos!
+
+## Principais Recursos
+
+- **Perfis Separados & Amigos Automáticos**: Tela de entrada para escolher ou criar novos perfis (com PIN opcional de 4 dígitos). Todos os perfis criados na mesma sala já viram amigos automaticamente para comparar gráficos, trocar dicas, enviar áudios e presentear flashcards.
+- **Arena Ranqueada (84.000+ desafios inéditos)**:
+  - Sistema de **Rating adaptativo (400–2400)** com 5 Patentes (**Bronze A1 → Prata A2 → Ouro B1 → Platina B2 → Diamante C1**) e 15 divisões (`III / II / I`).
+  - **Matchmaking automático** (o jogo define a dificuldade), teto anti-inflação por nível, **Prova de Promoção MD10 (`>= 80%`)**, escudo pós-promoção e **Exame Completo A1–C1 (20 questões)**.
+  - **5 Habilidades independentes** (`Listening`, `Speaking`, `Leitura`, `Vocabulário`, `Gramática`) com **Ditado Real (Ouça e Digite)** e **Avaliação de Fala cega em 2 etapas com Gemini**.
+- **Boss Raid Cooperativo (1.000k+ HP · Engine 3D Voxel em Tempo Real)**:
+  - 8 Chefes do **Folclore Brasileiro, Escocês e Canadense** (**Monstro do Lago Ness, Boitatá, Curupira, Kelpie, Cuca, Wendigo, Saci-Pererê e Mula Sem Cabeça**) em **animação 3D Voxel 60fps** interativa (arraste em 3D, 4 fases progressivas de dano/sangramento/fúria, partículas 3D de sangue e explosão final!).
+  - Cada jogador ataca o chefe usando **exclusivamente o idioma que está aprendendo**, acumulando combos, **Bônus Tag-Team (+35% DMG)** ao revezar com amigos e **Boss Points (BP)**.
+- **Modo Livre Sem Pressão no Rating**:
+  - **Flashcards SRS (SM-2)** com pronúncia, completar frases e presente para amigos.
+  - **Histórias & Clássicos** (incluindo *O Pequeno Príncipe* adaptado por nível com glossário clicável e áudio).
+  - **Listening, Ditado, Fala Rápida (4/3/2), Pronúncia & Notas de Voz** com seletor de voz neural PT-BR / EN-CA.
+  - **Calendário 2027 estilo GitHub** + gráficos de ritmo (7d/14d), Radar das 5 Habilidades e Curva de Evolução.
+  - **IA Tutor** integrado com Gemini API.
+
+## Como Rodar Localmente
+
+```bash
+npm install
+npm run dev
+```
+
+- Frontend (Vite): `http://localhost:5173`
+- Backend Sync API (Express): `http://localhost:3001`
+
+### Variável Opcional para IA (Gemini)
+
+Crie um arquivo `.env` na raiz (não versionado no Git) se quiser habilitar o Tutor IA e a avaliação cega de pronúncia por áudio:
+
+```env
+GEMINI_API_KEY=sua_chave_aqui
+```
+
+## Build de Produção
+
+```bash
+npm run build
+npm start
+```

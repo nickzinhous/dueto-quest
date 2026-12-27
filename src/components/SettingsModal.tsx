@@ -1,0 +1,205 @@
+import React, { useEffect, useState } from 'react';
+import { Check, Copy, Link2, Lock, RefreshCw, RotateCcw, X } from 'lucide-react';
+import { PlayerId, RoomState } from '../types';
+
+interface SettingsModalProps {
+  room: RoomState;
+  roomCode: string;
+  activePlayer: PlayerId;
+  onClose: () => void;
+  onChangeRoom: (code: string) => void;
+  onUpdateMyProfile: (name: string, pin: string, badge: string) => Promise<void>;
+  onResetRankings: () => Promise<void>;
+}
+
+export const SettingsModal: React.FC<SettingsModalProps> = ({
+  room,
+  roomCode,
+  activePlayer,
+  onClose,
+  onChangeRoom,
+  onUpdateMyProfile,
+  onResetRankings,
+}) => {
+  const me = room.players[activePlayer];
+  const [myName, setMyName] = useState(me?.name || '');
+  const [myBadge, setMyBadge] = useState(me?.badge || 'BR');
+  const [myPin, setMyPin] = useState(me?.pin || '');
+  const [codeInput, setCodeInput] = useState(roomCode);
+  const [copied, setCopied] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const roomInviteUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(
+    roomCode
+  )}`;
+
+  const copyInvite = async () => {
+    try {
+      await navigator.clipboard.writeText(roomInviteUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  const generatePrivateRoom = () => {
+    const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+    setCodeInput(`DUETO-${rand}`);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    const cleaned = codeInput.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32);
+    if (cleaned && cleaned !== roomCode) {
+      onChangeRoom(cleaned);
+    }
+    await onUpdateMyProfile(myName, myPin, myBadge);
+    setSaving(false);
+    onClose();
+  };
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-card stack-md" onClick={(e) => e.stopPropagation()}>
+        <div className="row-between">
+          <div>
+            <h2 style={{ margin: 0, fontSize: 18 }}>Meu Perfil &amp; Sala de Amigos</h2>
+            <p className="xs muted" style={{ margin: '2px 0 0' }}>
+              Compartilhe o link da sala para qualquer amigo criar seu perfil e aparecer conectado aqui.
+            </p>
+          </div>
+          <button className="btn btn-icon btn-ghost" onClick={onClose} aria-label="Close">
+            <X size={16} />
+          </button>
+        </div>
+
+        <form className="stack-md" onSubmit={handleSave}>
+          <div className="grid-3">
+            <div>
+              <label className="label">Seu Nome ({me?.targetLang})</label>
+              <input
+                className="input"
+                value={myName}
+                onChange={(e) => setMyName(e.target.value)}
+                placeholder="Seu nome"
+              />
+            </div>
+            <div>
+              <label className="label">Badge / País</label>
+              <input
+                className="input mono"
+                maxLength={4}
+                value={myBadge}
+                onChange={(e) => setMyBadge(e.target.value.toUpperCase())}
+                placeholder="BR"
+              />
+            </div>
+            <div>
+              <label className="label">
+                <Lock size={11} style={{ verticalAlign: '-1px', marginRight: 3 }} />
+                PIN (4 dígitos)
+              </label>
+              <input
+                className="input mono"
+                type="password"
+                inputMode="numeric"
+                maxLength={4}
+                value={myPin}
+                onChange={(e) => setMyPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                placeholder="Sem PIN"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="label">Código da Sala Compartilhada</label>
+            <div className="row">
+              <input
+                className="input mono"
+                value={codeInput}
+                onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+                placeholder="DUETO-BR-SCO"
+              />
+              <button
+                type="button"
+                className="btn"
+                onClick={generatePrivateRoom}
+                title="Generate a fresh private room code"
+              >
+                <RefreshCw size={14} /> Nova
+              </button>
+            </div>
+          </div>
+
+          <div className="card-subtle stack-sm">
+            <div className="row-between">
+              <span className="xs" style={{ fontWeight: 600 }}>
+                <Link2 size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                Link de convite para amigos (entram ou criam perfil na mesma sala)
+              </span>
+              <button type="button" className="btn btn-sm" onClick={copyInvite}>
+                {copied ? (
+                  <>
+                    <Check size={13} /> Copiado
+                  </>
+                ) : (
+                  <>
+                    <Copy size={13} /> Copiar Link
+                  </>
+                )}
+              </button>
+            </div>
+            <div className="mono xs muted" style={{ wordBreak: 'break-all', userSelect: 'all' }}>
+              {roomInviteUrl}
+            </div>
+          </div>
+
+          <div className="card-subtle row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
+            <div>
+              <strong className="small">Resetar Temporada / Rankings</strong>
+              <div className="xs muted">
+                Zera histórico ranqueado de todos os perfis mantendo flashcards, calendário e Boss Raid.
+              </div>
+            </div>
+            {!confirmReset ? (
+              <button type="button" className="btn btn-sm" onClick={() => setConfirmReset(true)}>
+                <RotateCcw size={13} /> Resetar Rankings
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-sm"
+                style={{ background: 'var(--danger)', color: '#fff', borderColor: 'var(--danger)' }}
+                onClick={async () => {
+                  await onResetRankings();
+                  setConfirmReset(false);
+                  onClose();
+                }}
+              >
+                Confirmar Reset
+              </button>
+            )}
+          </div>
+
+          <div className="row-between" style={{ marginTop: 4 }}>
+            <span className="xs muted">Tudo sincroniza em tempo real com seus amigos.</span>
+            <button type="submit" className="btn btn-primary" disabled={saving}>
+              {saving ? 'Salvando...' : 'Salvar Alterações'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};

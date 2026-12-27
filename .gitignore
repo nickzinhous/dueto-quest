@@ -1,0 +1,18 @@
+# Dependencies & builds
+node_modules/
+dist/
+.vite/
+
+# Local environment secrets
+.env
+.env.local
+.env.*.local
+
+# Runtime local room data & uploaded voice recordings
+/data/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
