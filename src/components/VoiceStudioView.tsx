@@ -511,7 +511,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
 
   return (
     <div className="stack-lg">
-      <div className="page-header pa" style={{ '--pic': "url('/scenes/camp.webp')", '--pos': '78%' } as React.CSSProperties}>
+      <div className="page-header">
         <div>
           <h1 className="page-title">{pt ? 'Fala' : 'Speaking'}</h1>
           <p className="page-subtitle">{pt ? 'Solte a fala, treine a pronúncia e troque áudios com os amigos.' : 'Loosen up, work on pronunciation, and swap voice notes with friends.'}</p>

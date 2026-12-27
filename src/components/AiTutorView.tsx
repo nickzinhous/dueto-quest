@@ -1,30 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  BookPlus,
-  Bot,
-  Check,
-  Dices,
-  KeyRound,
-  MessageCircle,
-  Mic,
-  PenTool,
-  Send,
-  Sparkles,
-  Square,
-  Volume2,
-} from 'lucide-react';
+import { ArrowRight, ArrowUp, Check, Mic, RefreshCw, Square, Volume2, VolumeX } from 'lucide-react';
 import { CefrLevel, Flashcard, PlayerId, RoomState, Story } from '../types';
 import { LiveSpeechController, speakText, startLiveSpeechSession, stopSpeaking } from '../utils/speech';
 import { getTodayKey } from '../utils/srs';
 import { byLevel, levelOf } from '../utils/nextUp';
 import { UiLang } from '../utils/i18n';
-import {
-  pickRandom,
-  RANDOM_AI_SCENARIOS,
-  RANDOM_COACH_PROMPTS,
-  RANDOM_STORY_TOPICS,
-  RandomScenario,
-} from '../data/randomTopics';
+import { pickRandom, RANDOM_AI_SCENARIOS, RANDOM_COACH_PROMPTS, RANDOM_STORY_TOPICS } from '../data/randomTopics';
+import './tutor.css';
 
 interface AiTutorViewProps {
   room: RoomState;
@@ -38,730 +20,298 @@ interface AiTutorViewProps {
   initialTab?: 'chat' | 'coach';
 }
 
-interface ChatMessage {
-  role: 'user' | 'assistant';
-  content: string;
-  tip?: string;
-}
+/** A correction: what the learner wrote, how it should read, and why. */
+interface Fix { from: string; to: string; why: string }
+interface Message { role: 'user' | 'assistant'; content: string; fix?: Fix }
+interface Topic { title: string; level: CefrLevel; opener?: string }
+interface Review { estimatedLevel: string; polished: string; changes: Fix[]; praise: string }
 
 const LS_GEMINI_KEY = 'dueto_gemini_api_key';
+const LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
+/** Messages the learner sends before the conversation counts as speaking practice. */
+const FULL_CHAT = 5;
+/** The level already stands beside the title. */
+const plain = (title: string) => title.replace(/^(A1|A2|B1|B2|C1)\s+/, '');
 
-export const AiTutorView: React.FC<AiTutorViewProps> = ({
-  room,
-  activePlayer,
-  uiLang,
-  randomTriggerLevel,
-  initialScenarioId,
-  onClearRandomTrigger,
-  onAction,
-  onOpenStory,
-  initialTab = 'chat',
-}) => {
+const Fixes: React.FC<{ fixes: Fix[]; pt: boolean; onSave: () => Promise<unknown> }> = ({ fixes, pt, onSave }) => {
+  const [saved, setSaved] = useState(false);
+  return (
+    <>
+      <ul className="tu-fixes">
+        {fixes.map((f, i) => <li key={i}><s>{f.from}</s><b>{f.to}</b><span>{f.why}</span></li>)}
+      </ul>
+      <button type="button" className="btn" disabled={saved} onClick={async () => { await onSave(); setSaved(true); }}>
+        {saved ? <><Check size={16} /> {pt ? 'Salvas nos cards' : 'Saved to your cards'}</> : pt ? 'Salvar nos cards para revisar' : 'Save to cards for review'}
+      </button>
+    </>
+  );
+};
+
+export const AiTutorView: React.FC<AiTutorViewProps> = ({ room, activePlayer, uiLang, randomTriggerLevel, initialScenarioId, onClearRandomTrigger, onAction, onOpenStory, initialTab = 'chat' }) => {
   const me = room.players[activePlayer];
-  const isPtUi = uiLang === 'pt';
+  const pt = uiLang === 'pt';
   const lang = me.targetLang;
+  const say = (a: string, b: string) => (pt ? a : b);
+  const langName = lang === 'en-CA' ? say('inglês', 'English') : say('português', 'Portuguese');
 
-  const scenariosForLang = useMemo(
-    () => RANDOM_AI_SCENARIOS.filter((s) => s.lang === lang),
-    [lang]
-  );
+  const [tab, setTab] = useState<'chat' | 'coach' | 'make'>(initialTab);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const [tab, setTab] = useState<'chat' | 'coach' | 'story'>(initialTab);
+  // The key: one on the server serves the whole room, one here serves this browser.
   const [apiKey, setApiKey] = useState(() => localStorage.getItem(LS_GEMINI_KEY) || '');
-  const [serverHasAi, setServerHasAi] = useState(false);
-  const [showKeyBox, setShowKeyBox] = useState(false);
-  const [keySaved, setKeySaved] = useState(false);
-
+  const [draftKey, setDraftKey] = useState('');
+  const [server, setServer] = useState<'' | 'yes' | 'no'>('');
   useEffect(() => {
-    fetch('/api/health')
-      .then((r) => r.json())
-      .then((d) => {
-        if (d?.aiConfigured) setServerHasAi(true);
-      })
-      .catch(() => {});
+    fetch('/api/health').then((r) => r.json()).then((d) => setServer(d?.aiConfigured ? 'yes' : 'no')).catch(() => setServer('no'));
   }, []);
-
-  const hasGemini = Boolean(apiKey.trim() || serverHasAi);
-
-  const scenariosAtMyLevel = () => {
-    const near = byLevel(scenariosForLang, levelOf(me, 'speaking'));
-    return near.filter((s) => s.level === near[0].level);
-  };
-
-  // Chat state — starts with a fresh random scenario!
-  const [activeScenario, setActiveScenario] = useState<RandomScenario>(() =>
-    pickRandom(scenariosAtMyLevel())
-  );
-  const [chatLevel, setChatLevel] = useState<CefrLevel>(activeScenario.level);
-  const [chatInput, setChatInput] = useState('');
-  const [chatLoading, setChatLoading] = useState(false);
-  const [autoSpeakAi, setAutoSpeakAi] = useState(false);
-  const [chatMicOn, setChatMicOn] = useState(false);
-  const chatMicRef = useRef<LiveSpeechController | null>(null);
-  const chatScrollRef = useRef<HTMLDivElement | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    { role: 'assistant', content: activeScenario.opener },
-  ]);
-
-  useEffect(() => {
-    if (chatScrollRef.current) {
-      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
-    }
-  }, [messages, chatLoading]);
-
-  useEffect(() => {
-    return () => {
-      chatMicRef.current?.abort();
-      stopSpeaking();
-    };
-  }, []);
-
-  const toggleChatMic = () => {
-    if (chatMicOn) {
-      chatMicRef.current?.stopAndEvaluate();
-      return;
-    }
-    setErrorMsg(null);
-    stopSpeaking();
-    const ctrl = startLiveSpeechSession(lang, {
-      onInterim: (live) => setChatInput(live),
-      onComplete: (hyps) => {
-        chatMicRef.current = null;
-        setChatMicOn(false);
-        if (hyps[0]) setChatInput(hyps[0]);
-      },
-      onError: () => {
-        chatMicRef.current = null;
-        setChatMicOn(false);
-      },
-    });
-    if (!ctrl) {
-      setErrorMsg(isPtUi ? 'Fala ao vivo disponível no Chrome/Edge/Safari.' : 'Live speech requires Chrome/Edge/Safari.');
-      return;
-    }
-    chatMicRef.current = ctrl;
-    setChatMicOn(true);
-  };
-
-  const applyScenario = (sc: RandomScenario) => {
-    setActiveScenario(sc);
-    setChatLevel(sc.level);
-    setMessages([{ role: 'assistant', content: sc.opener }]);
-  };
-
-  const rollRandomScenario = (preferredLevel?: CefrLevel) => {
-    const levelPool = preferredLevel
-      ? scenariosForLang.filter((s) => s.level === preferredLevel)
-      : scenariosAtMyLevel();
-    const pool = levelPool.length ? levelPool : scenariosForLang;
-    const next = pickRandom(pool, activeScenario);
-    applyScenario(next);
-  };
-
-  useEffect(() => {
-    const picked = pickRandom(scenariosAtMyLevel());
-    applyScenario(picked);
-  }, [lang]);
-
-  useEffect(() => {
-    if (initialScenarioId) {
-      const exact = RANDOM_AI_SCENARIOS.find((s) => s.id === initialScenarioId);
-      if (exact) {
-        setTab('chat');
-        applyScenario(exact);
-      }
-      onClearRandomTrigger?.();
-      return;
-    }
-    if (randomTriggerLevel) {
-      setTab('chat');
-      rollRandomScenario(randomTriggerLevel);
-      onClearRandomTrigger?.();
-    }
-  }, [randomTriggerLevel, initialScenarioId]);
-
-  // Coach state
-  const [coachPromptIdea, setCoachPromptIdea] = useState<string>(() =>
-    pickRandom(RANDOM_COACH_PROMPTS[lang])
-  );
-  const [coachText, setCoachText] = useState('');
-  const [coachLoading, setCoachLoading] = useState(false);
-  const [coachResult, setCoachResult] = useState<{
-    mode: string;
-    estimatedLevel: string;
-    polished: string;
-    tips: string[];
-    praise: string;
-  } | null>(null);
-
-  // Story & Card Generator state
-  const [storyTopic, setStoryTopic] = useState('');
-  const [storyLevel, setStoryLevel] = useState<CefrLevel>(() => levelOf(me, 'reading'));
-  const [storyLoading, setStoryLoading] = useState(false);
-  const [cardsLoading, setCardsLoading] = useState(false);
-  const [generatedStory, setGeneratedStory] = useState<Story | null>(null);
-  const [generatedCardsCount, setGeneratedCardsCount] = useState<number>(0);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    setCoachPromptIdea(pickRandom(RANDOM_COACH_PROMPTS[lang]));
-  }, [lang]);
-
-  const saveApiKey = () => {
-    localStorage.setItem(LS_GEMINI_KEY, apiKey.trim());
-    setKeySaved(true);
-    setTimeout(() => {
-      setKeySaved(false);
-      setShowKeyBox(false);
-    }, 1000);
-  };
+  const ready = Boolean(apiKey) || server === 'yes';
 
   const callAi = async (body: Record<string, unknown>) => {
-    setErrorMsg(null);
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (apiKey.trim()) headers['x-gemini-key'] = apiKey.trim();
-    const res = await fetch('/api/ai', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(body),
-    });
+    if (apiKey) headers['x-gemini-key'] = apiKey;
+    const res = await fetch('/api/ai', { method: 'POST', headers, body: JSON.stringify({ lang, ...body }) });
     const data = await res.json();
     if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
     return data;
   };
-
-  const handleSendChat = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!chatInput.trim() || chatLoading) return;
-    const userText = chatInput.trim();
-    setChatInput('');
-    const nextHistory: ChatMessage[] = [...messages, { role: 'user', content: userText }];
-    setMessages(nextHistory);
-    setChatLoading(true);
+  const run = async (work: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
     try {
-      const data = await callAi({
-        task: 'chat',
-        lang,
-        level: chatLevel,
-        scenario: activeScenario.title,
-        text: userText,
-        history: nextHistory.slice(-6),
-      });
-      if (nextHistory.filter((m) => m.role === 'user').length === 5) await onAction('COMPLETE_PRACTICE', { playerId: activePlayer, kind: 'speaking', xp: 20, minutes: 6 });
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: data.reply, tip: data.tip },
-      ]);
-      if (autoSpeakAi && data.reply) {
-        speakText(data.reply, lang);
+      await work();
+    } catch (e) {
+      console.error('[tutor]', e);
+      setError(say('O tutor não respondeu. Espere um pouco e tente de novo. Se continuar, confira a chave do Gemini.', 'The tutor didn’t answer. Wait a moment and try again. If it keeps failing, check the Gemini key.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const newCard = (front: string, back: string, deck: string, level: CefrLevel, i: number, extra: Partial<Flashcard> = {}): Flashcard => ({
+    id: `ai_card_${Date.now()}_${i}`, lang, deck, level, front, back, example: back, exampleTranslation: '', createdBy: activePlayer,
+    srs: { easeFactor: 2.5, interval: 0, repetitions: 0, dueDate: getTodayKey() }, ...extra,
+  });
+  const saveFixes = (fixes: Fix[]) => onAction('ADD_CARDS_BULK', {
+    targetPlayerId: activePlayer, authorId: activePlayer,
+    cards: fixes.map((f, i) => newCard(`${say('Corrija', 'Correct this')}: ${f.from}`, f.to, 'Caderno de Erros', levelOf(me, 'speaking'), i, { note: f.why })),
+  });
+
+  // Conversation
+  const speakingLevel = levelOf(me, 'speaking');
+  const scenarios = useMemo(() => byLevel(RANDOM_AI_SCENARIOS.filter((s) => s.lang === lang), speakingLevel), [lang, speakingLevel]);
+  const [offset, setOffset] = useState(() => Math.floor(Math.random() * 2) * 3);
+  const near = scenarios.slice(0, 15);
+  const offered = near.length ? [0, 1, 2].map((i) => near[(offset + i) % near.length]) : [];
+  const [topic, setTopic] = useState<Topic | null>(null);
+  const [ownTopic, setOwnTopic] = useState('');
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [text, setText] = useState('');
+  const [aloud, setAloud] = useState(true);
+  const [ended, setEnded] = useState(false);
+  const [mic, setMic] = useState(false);
+  const micRef = useRef<LiveSpeechController | null>(null);
+  const endRef = useRef<HTMLDivElement | null>(null);
+  const mine = messages.filter((m) => m.role === 'user');
+  const fixes = mine.flatMap((m) => (m.fix ? [m.fix] : []));
+
+  useEffect(() => { if (messages.length > 1) endRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [messages, busy]);
+  useEffect(() => () => { micRef.current?.abort(); stopSpeaking(); }, []);
+
+  const begin = (t: Topic) => {
+    setTab('chat');
+    setEnded(false);
+    setError('');
+    setText('');
+    setTopic(t);
+    const opener = t.opener || (lang === 'en-CA' ? `So, ${t.title}. What’s the first thing that comes to mind?` : `Então, ${t.title}. Qual é a primeira coisa que vem à sua cabeça?`);
+    setMessages([{ role: 'assistant', content: opener }]);
+    if (aloud) speakText(opener, lang);
+  };
+  const leave = () => { micRef.current?.abort(); micRef.current = null; setMic(false); stopSpeaking(); setTopic(null); setMessages([]); setEnded(false); };
+
+  useEffect(() => {
+    if (!initialScenarioId && !randomTriggerLevel) return;
+    const found = RANDOM_AI_SCENARIOS.find((s) => s.id === initialScenarioId) || pickRandom(scenarios.filter((s) => s.level === randomTriggerLevel).concat(scenarios.slice(0, 1)));
+    if (found) begin(found);
+    onClearRandomTrigger?.();
+  }, [initialScenarioId, randomTriggerLevel]);
+
+  const send = (raw: string) => {
+    const content = raw.trim();
+    if (!content || !topic) return;
+    run(async () => {
+      const before = messages;
+      setText('');
+      setMessages([...before, { role: 'user', content }]);
+      try {
+        const data = await callAi({ task: 'chat', level: topic.level, scenario: topic.title, text: content, history: before.slice(-8).map(({ role, content: c }) => ({ role, content: c })) });
+        const fix = data.fix?.to && data.fix.to.trim() !== content ? { from: String(data.fix.from || content), to: String(data.fix.to), why: String(data.fix.why || '') } : undefined;
+        setMessages([...before, { role: 'user', content, fix }, { role: 'assistant', content: String(data.reply) }]);
+        if (aloud) speakText(String(data.reply), lang);
+      } catch (e) {
+        // Nothing is lost: the message goes back to the field.
+        setMessages(before);
+        setText(content);
+        throw e;
       }
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Error contacting AI');
-    } finally {
-      setChatLoading(false);
-    }
+      if (mine.length + 1 === FULL_CHAT) await onAction('COMPLETE_PRACTICE', { playerId: activePlayer, kind: 'speaking', xp: 20, minutes: 6 });
+    });
+  };
+  const toggleMic = () => {
+    if (mic) { micRef.current?.stopAndEvaluate(); return; }
+    stopSpeaking();
+    const stop = () => { micRef.current = null; setMic(false); };
+    const ctrl = startLiveSpeechSession(lang, { onInterim: setText, onComplete: (h) => { stop(); if (h[0]) setText(h[0]); }, onError: stop });
+    if (!ctrl) { setError(say('Este navegador não reconhece fala. Use o Chrome, o Edge ou o Safari.', 'This browser can’t recognise speech. Use Chrome, Edge or Safari.')); return; }
+    micRef.current = ctrl;
+    setMic(true);
   };
 
-  const handleRunCoach = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!coachText.trim() || coachLoading) return;
-    setCoachLoading(true);
-    try {
-      const data = await callAi({ task: 'coach', lang, text: coachText.trim() });
-      setCoachResult(data);
-      if (coachText.trim().split(/\s+/).length >= 30) await onAction('COMPLETE_PRACTICE', { playerId: activePlayer, kind: 'writing', xp: 25, minutes: 10 });
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Error running coach');
-    } finally {
-      setCoachLoading(false);
-    }
-  };
+  // Writing
+  const [idea, setIdea] = useState(() => pickRandom(RANDOM_COACH_PROMPTS[lang]));
+  const [draft, setDraft] = useState('');
+  const [review, setReview] = useState<Review | null>(null);
+  const words = draft.trim() ? draft.trim().split(/\s+/).length : 0;
+  const check = () => run(async () => {
+    const d = await callAi({ task: 'coach', level: levelOf(me, 'reading'), text: draft.trim(), prompt: idea });
+    setReview({ estimatedLevel: String(d.estimatedLevel || ''), polished: String(d.polished || ''), praise: String(d.praise || ''), changes: Array.isArray(d.changes) ? d.changes.filter((c: Fix) => c?.to) : [] });
+    if (words >= 30) await onAction('COMPLETE_PRACTICE', { playerId: activePlayer, kind: 'writing', xp: 25, minutes: 10 });
+  });
 
-  const handleGenerateStory = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!storyTopic.trim() || storyLoading) return;
-    setStoryLoading(true);
-    setGeneratedStory(null);
-    try {
-      const data = await callAi({
-        task: 'generate_story',
-        lang,
-        level: storyLevel,
-        topic: storyTopic.trim(),
-      });
-      if (data.story) {
-        const story: Story = { ...data.story, createdBy: activePlayer };
-        setGeneratedStory(story);
-        await onAction('ADD_CUSTOM_STORY', { story, authorId: activePlayer });
-      }
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Error generating story');
-    } finally {
-      setStoryLoading(false);
-    }
-  };
+  // Made to order
+  const [subject, setSubject] = useState('');
+  const [level, setLevel] = useState<CefrLevel>(() => levelOf(me, 'reading'));
+  const [story, setStory] = useState<Story | null>(null);
+  const [cardCount, setCardCount] = useState(0);
+  const makeStory = () => run(async () => {
+    setStory(null);
+    const d = await callAi({ task: 'generate_story', level, topic: subject.trim() });
+    const s: Story = { ...d.story, createdBy: activePlayer };
+    await onAction('ADD_CUSTOM_STORY', { story: s, authorId: activePlayer });
+    setStory(s);
+  });
+  const makeCards = () => run(async () => {
+    setCardCount(0);
+    const d = await callAi({ task: 'generate_cards', level, topic: subject.trim() });
+    const cards = (d.cards || []).map((c: Partial<Flashcard>, i: number) => newCard(String(c.front || ''), String(c.back || ''), subject.trim().slice(0, 28), level, i, { example: String(c.example || c.front || ''), exampleTranslation: String(c.exampleTranslation || c.back || ''), note: c.note }));
+    await onAction('ADD_CARDS_BULK', { targetPlayerId: activePlayer, cards, authorId: activePlayer });
+    setCardCount(cards.length);
+  });
 
-  const handleGenerateCards = async () => {
-    if (!storyTopic.trim() || cardsLoading) return;
-    setCardsLoading(true);
-    setGeneratedCardsCount(0);
-    try {
-      const data = await callAi({
-        task: 'generate_cards',
-        lang,
-        level: storyLevel,
-        topic: storyTopic.trim(),
-      });
-      if (Array.isArray(data.cards) && data.cards.length > 0) {
-        const cards: Flashcard[] = data.cards.map((c: any, idx: number) => ({
-          id: `ai_card_${Date.now()}_${idx}`,
-          lang,
-          deck: `AI · ${storyTopic.trim().slice(0, 24)}`,
-          level: storyLevel,
-          front: String(c.front || ''),
-          back: String(c.back || ''),
-          example: String(c.example || c.front || ''),
-          exampleTranslation: String(c.exampleTranslation || c.back || ''),
-          note: c.note ? String(c.note) : undefined,
-          createdBy: activePlayer,
-          srs: { easeFactor: 2.5, interval: 0, repetitions: 0, dueDate: getTodayKey() },
-        }));
-        await onAction('ADD_CARDS_BULK', {
-          targetPlayerId: activePlayer,
-          cards,
-          authorId: activePlayer,
-        });
-        setGeneratedCardsCount(cards.length);
-      }
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Error generating flashcards');
-    } finally {
-      setCardsLoading(false);
-    }
-  };
+  useEffect(() => { leave(); setIdea(pickRandom(RANDOM_COACH_PROMPTS[lang])); setReview(null); }, [lang]);
+
+  if (!ready) {
+    return (
+      <div className="tu">
+        <header><h1 className="page-title">{say('IA Tutor', 'AI Tutor')}</h1></header>
+        {server === 'no' && (
+          <form className="tu-key" onSubmit={(e) => { e.preventDefault(); const k = draftKey.trim(); if (!k) return; localStorage.setItem(LS_GEMINI_KEY, k); setApiKey(k); }}>
+            <h2>{say('Falta uma chave gratuita do Gemini', 'One free Gemini key is missing')}</h2>
+            <p>{say(`Com ela você conversa em ${langName} sobre qualquer assunto e recebe a correção de cada frase. Ela fica só neste navegador.`, `With it you can talk in ${langName} about anything and get every sentence corrected. It stays in this browser.`)}</p>
+            <p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">{say('Criar a chave no Google AI Studio', 'Create the key in Google AI Studio')}</a></p>
+            <div className="tu-line"><input className="input" type="password" autoComplete="off" value={draftKey} onChange={(e) => setDraftKey(e.target.value)} placeholder={say('Cole a chave aqui', 'Paste the key here')} aria-label={say('Chave do Gemini', 'Gemini key')} /><button type="submit" className="btn btn-gold" disabled={!draftKey.trim()}>{say('Usar', 'Use it')}</button></div>
+          </form>
+        )}
+      </div>
+    );
+  }
 
   return (
-    <div className="stack-lg">
-      <div className="page-header pa" style={{ '--pic': "url('/scenes/light.webp')" } as React.CSSProperties}>
-        <div>
-          <h1 className="page-title">{isPtUi ? 'IA Tutor' : 'AI Tutor'}</h1>
-          <p className="page-subtitle">
-            {isPtUi
-              ? 'Sorteie temas aleatórios para conversar de improviso, corrija textos ou gere histórias e flashcards.'
-              : 'Roll random conversation topics, polish your writing instantly, or generate custom stories & flashcards.'}
-          </p>
-        </div>
-
-        <button className="btn btn-sm ai-key-btn" onClick={() => setShowKeyBox((v) => !v)}>
-          <KeyRound size={15} />{' '}
-          {hasGemini
-            ? isPtUi
-              ? serverHasAi && !apiKey.trim()
-                ? 'Gemini da Sala Ativo ✓'
-                : 'Gemini Ativo ✓'
-              : 'Gemini Connected ✓'
-            : isPtUi
-              ? 'Conectar Gemini (Grátis)'
-              : 'Connect Gemini (Free)'}
-        </button>
-      </div>
-
-      {showKeyBox && (
-        <div className="card stack-sm">
-          <div style={{ fontWeight: 600, fontSize: 14 }}>
-            {isPtUi
-              ? 'Chave da API Google Gemini (opcional — já funciona offline sem chave!)'
-              : 'Google Gemini API Key (optional — built-in smart tutor already works without a key!)'}
-          </div>
-          <p className="xs muted" style={{ margin: 0 }}>
-            {isPtUi
-              ? 'Cole uma chave gratuita do Google AI Studio (aistudio.google.com/apikey) para usar o Gemini 3.5 Flash-Lite.'
-              : 'Paste a free key from Google AI Studio (aistudio.google.com/apikey) to unlock Gemini 3.5 Flash-Lite.'}
-          </p>
-          <div className="row ai-key-row">
-            <input
-              className="input mono"
-              type="password"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              placeholder="AIza..."
-            />
-            <button className="btn btn-primary btn-sm ai-key-save" onClick={saveApiKey}>
-              {keySaved ? <Check size={15} /> : isPtUi ? 'Salvar' : 'Save'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="tabs ai-mode-tabs">
-        <button className={`tab-btn ${tab === 'chat' ? 'active' : ''}`} onClick={() => setTab('chat')}>
-          <MessageCircle size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-          <span className="desktop-only">{isPtUi ? 'Conversar (Temas Aleatórios)' : 'Random Topic Chat'}</span>
-          <span className="mobile-only">{isPtUi ? 'Chat' : 'Chat'}</span>
-        </button>
-        <button className={`tab-btn ${tab === 'coach' ? 'active' : ''}`} onClick={() => setTab('coach')}>
-          <PenTool size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-          <span className="desktop-only">{isPtUi ? 'Corrigir Texto' : 'Writing Coach'}</span>
-          <span className="mobile-only">{isPtUi ? 'Corrigir' : 'Coach'}</span>
-        </button>
-        <button className={`tab-btn ${tab === 'story' ? 'active' : ''}`} onClick={() => setTab('story')}>
-          <BookPlus size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-          <span className="desktop-only">{isPtUi ? 'Gerar História & Cards' : 'Story & Card Generator'}</span>
-          <span className="mobile-only">{isPtUi ? 'Gerar' : 'Create'}</span>
-        </button>
-      </div>
-
-      {errorMsg && (
-        <div className="card-subtle small" style={{ color: 'var(--danger)' }}>
-          {errorMsg}
-        </div>
-      )}
-
-      {/* TAB 1: RANDOM ROLEPLAY CONVERSATION */}
-      {tab === 'chat' && (
-        <div className="card stack-md">
-          <div className="row-between ai-chat-toolbar" style={{ flexWrap: 'wrap', gap: 10 }}>
-            <div className="row-wrap ai-chat-controls" style={{ flex: 1, minWidth: 240 }}>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm ai-random-btn"
-                onClick={() => rollRandomScenario()}
-                title="Sortear um novo assunto surpresa!"
-              >
-                <Dices size={15} /> {isPtUi ? 'Sortear Tema' : 'Random Topic'}
-              </button>
-
-              <select
-                className="select ai-scenario-select"
-                style={{ maxWidth: 310, padding: '6px 10px', fontSize: 13 }}
-                value={activeScenario.id}
-                onChange={(e) => {
-                  const found = scenariosForLang.find((s) => s.id === e.target.value);
-                  if (found) applyScenario(found);
-                }}
-              >
-                {scenariosForLang.map((sc) => (
-                  <option key={sc.id} value={sc.id}>
-                    [{sc.level}] {sc.title}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                className="select ai-level-select"
-                style={{ width: 82, padding: '6px 8px', fontSize: 13 }}
-                value={chatLevel}
-                onChange={(e) => setChatLevel(e.target.value as CefrLevel)}
-              >
-                <option value="A1">A1</option>
-                <option value="A2">A2</option>
-                <option value="B1">B1</option>
-                <option value="B2">B2</option>
-                <option value="C1">C1</option>
-              </select>
-            </div>
-
-            <div className="row-wrap ai-chat-meta" style={{ gap: 6 }}>
-              <label className="row xs ai-autovoice-toggle" style={{ gap: 6, cursor: 'pointer', padding: '4px 10px', borderRadius: 999, background: 'var(--surface-subtle)', border: '1px solid var(--border)' }}>
-                <input
-                  type="checkbox"
-                  checked={autoSpeakAi}
-                  onChange={(e) => setAutoSpeakAi(e.target.checked)}
-                />
-                <Volume2 size={14} /> {isPtUi ? 'Auto-voz' : 'Auto-voice'}
-              </label>
-              <span className="pill pill-coop">{activeScenario.vibe}</span>
-              <span className={`pill ${lang === 'en-CA' ? 'pill-ca' : 'pill-br'}`}>
-                <Bot size={13} /> {hasGemini ? 'Gemini 3.5' : (isPtUi ? 'Modo simples' : 'Basic mode')}
-              </span>
-            </div>
-          </div>
-
-          <div
-            ref={chatScrollRef}
-            className="stack-sm ai-chat-feed"
-            style={{
-              maxHeight: 390,
-              overflowY: 'auto',
-              padding: '8px 2px',
-            }}
-          >
-            {messages.map((m, idx) => (
-              <div
-                key={idx}
-                className="ai-chat-bubble"
-                style={{
-                  alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
-                  maxWidth: '85%',
-                  padding: '12px 14px',
-                  borderRadius: 14,
-                  background: m.role === 'user' ? 'var(--ink)' : 'var(--surface-subtle)',
-                  color: m.role === 'user' ? 'var(--bg)' : 'var(--ink)',
-                  border: m.role === 'user' ? 'none' : '1px solid var(--border)',
-                }}
-              >
-                <div className="row-between" style={{ gap: 10, alignItems: 'flex-start' }}>
-                  <span style={{ fontSize: 14.5, lineHeight: 1.5 }}>{m.content}</span>
-                  {m.role === 'assistant' && (
-                    <button
-                      className="btn btn-icon btn-ghost"
-                      onClick={() => speakText(m.content, lang)}
-                      title="Listen"
-                      aria-label="Ouvir mensagem"
-                    >
-                      <Volume2 size={15} />
-                    </button>
-                  )}
-                </div>
-                {m.tip && (
-                  <div className="xs muted" style={{ marginTop: 6, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
-                    <Sparkles size={12} style={{ verticalAlign: '-1px', marginRight: 4 }} />
-                    {m.tip}
-                  </div>
-                )}
-              </div>
+    <div className="tu">
+      {!(tab === 'chat' && topic) && (
+        <header>
+          <h1 className="page-title">{say('IA Tutor', 'AI Tutor')}</h1>
+          <div className="tu-tabs" role="tablist">
+            {([['chat', say('Conversar', 'Talk')], ['coach', say('Escrever', 'Write')], ['make', say('Criar', 'Create')]] as const).map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => { setTab(id); setError(''); }}>{label}</button>
             ))}
           </div>
-
-          <form className="row ai-send-bar" style={{ gap: 8 }} onSubmit={handleSendChat}>
-            <button
-              type="button"
-              className={`btn btn-icon ${chatMicOn ? 'btn-ca' : ''}`}
-              onClick={toggleChatMic}
-              title={isPtUi ? 'Falar sua resposta no microfone' : 'Speak your reply with microphone'}
-              aria-label="Speak reply"
-            >
-              {chatMicOn ? <Square size={16} /> : <Mic size={18} />}
-            </button>
-            <input
-              className="input"
-              value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
-              placeholder={
-                chatMicOn
-                  ? isPtUi ? 'Ouvindo você falar... clique em Parar' : 'Listening... click Stop'
-                  : lang === 'en-CA'
-                    ? 'Write in English, or use the microphone'
-                    : 'Mensagem ou toque no mic...'
-              }
-            />
-            <button
-              type="submit"
-              className="btn btn-primary ai-send-btn"
-              disabled={chatLoading || !chatInput.trim()}
-              aria-label={isPtUi ? 'Enviar' : 'Send'}
-            >
-              <Send size={16} /> <span className="desktop-only">{chatLoading ? '...' : isPtUi ? 'Enviar' : 'Send'}</span>
-            </button>
-          </form>
-        </div>
+        </header>
       )}
 
-      {/* TAB 2: WRITING COACH WITH RANDOM PROMPT IDEAS */}
+      {tab === 'chat' && !topic && (
+        <section className="tu-pick">
+          <h2>{say('Sobre o que vamos falar?', 'What shall we talk about?')}</h2>
+          <ul>
+            {offered.map((s) => <li key={s.id}><button type="button" onClick={() => begin(s)}><span><b>{plain(s.title)}</b><small>{s.level}</small></span><ArrowRight size={18} /></button></li>)}
+          </ul>
+          <button type="button" className="tu-link" onClick={() => setOffset((n) => n + 3)}><RefreshCw size={14} /> {say('Outros temas', 'Other topics')}</button>
+          <form className="tu-line" onSubmit={(e) => { e.preventDefault(); if (ownTopic.trim()) begin({ title: ownTopic.trim(), level: speakingLevel }); }}>
+            <input className="input" value={ownTopic} onChange={(e) => setOwnTopic(e.target.value)} placeholder={say('Ou escreva o seu tema', 'Or type your own topic')} aria-label={say('Seu tema', 'Your topic')} />
+            <button type="submit" className="btn" disabled={!ownTopic.trim()}>{say('Começar', 'Start')}</button>
+          </form>
+        </section>
+      )}
+
+      {tab === 'chat' && topic && !ended && (
+        <section className="tu-chat">
+          <div className="tu-bar">
+            <div><b>{plain(topic.title)}</b><small>{topic.level}</small></div>
+            <button type="button" className="tu-ic" aria-pressed={aloud} onClick={() => { if (aloud) stopSpeaking(); setAloud(!aloud); }} aria-label={say('Ler as respostas em voz alta', 'Read replies aloud')}>{aloud ? <Volume2 size={18} /> : <VolumeX size={18} />}</button>
+            <button type="button" className="btn" onClick={() => { micRef.current?.abort(); setMic(false); stopSpeaking(); if (mine.length) setEnded(true); else leave(); }}>{say('Encerrar', 'Finish')}</button>
+          </div>
+          <div className="tu-feed" aria-live="polite">
+            {messages.map((m, i) => (
+              <div key={i} className={m.role === 'user' ? 'me' : 'ai'}>
+                <p>{m.content}</p>
+                {m.role === 'assistant' && <button type="button" className="tu-ic" onClick={() => speakText(m.content, lang)} aria-label={say('Ouvir', 'Listen')}><Volume2 size={16} /></button>}
+                {m.fix && <div className="tu-fix"><b>{m.fix.to}</b>{m.fix.why && <span>{m.fix.why}</span>}</div>}
+              </div>
+            ))}
+            {busy && <div className="ai tu-wait" role="status" aria-label={say('Escrevendo', 'Writing')}><i /><i /><i /></div>}
+            <div ref={endRef} />
+          </div>
+          {error && <p className="tu-err" role="alert">{error}</p>}
+          <form className="tu-send" onSubmit={(e) => { e.preventDefault(); send(text); }}>
+            <textarea rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(text); } }} placeholder={mic ? say('Ouvindo você', 'Listening') : say(`Responda em ${langName}`, `Answer in ${langName}`)} aria-label={say('Sua resposta', 'Your answer')} />
+            <button type="button" className={`tu-ic ${mic ? 'on' : ''}`} onClick={toggleMic} aria-label={mic ? say('Parar', 'Stop') : say('Falar', 'Speak')}>{mic ? <Square size={16} /> : <Mic size={19} />}</button>
+            <button type="submit" className="tu-ic go" disabled={busy || !text.trim()} aria-label={say('Enviar', 'Send')}><ArrowUp size={19} /></button>
+          </form>
+        </section>
+      )}
+
+      {tab === 'chat' && topic && ended && (
+        <section className="tu-end">
+          <h1 className="page-title">{say('Conversa encerrada', 'Conversation finished')}</h1>
+          <p>{fixes.length
+            ? say(`Você mandou ${mine.length} ${mine.length === 1 ? 'mensagem' : 'mensagens'}. Isto é o que vale rever:`, `You sent ${mine.length} ${mine.length === 1 ? 'message' : 'messages'}. Here is what to review:`)
+            : say(`Você mandou ${mine.length} ${mine.length === 1 ? 'mensagem' : 'mensagens'} e nenhuma precisou de correção.`, `You sent ${mine.length} ${mine.length === 1 ? 'message' : 'messages'} and none needed fixing.`)}</p>
+          {fixes.length > 0 && <Fixes fixes={fixes} pt={pt} onSave={() => saveFixes(fixes)} />}
+          <div className="tu-line"><button type="button" className="btn btn-gold" onClick={leave}>{say('Novo tema', 'New topic')}</button><button type="button" className="btn" onClick={() => setEnded(false)}>{say('Continuar esta conversa', 'Keep talking')}</button></div>
+        </section>
+      )}
+
       {tab === 'coach' && (
-        <div className="grid-2" style={{ alignItems: 'start' }}>
-          <form className="card stack-md" onSubmit={handleRunCoach}>
-            <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
-              <strong style={{ fontSize: 16 }}>
-                {isPtUi
-                  ? `Escreva em ${lang === 'en-CA' ? 'Inglês Canadense' : 'Português do Brasil'}`
-                  : `Write in ${lang === 'en-CA' ? 'Canadian English' : 'Brazilian Portuguese'}`}
-              </strong>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() =>
-                  setCoachPromptIdea(pickRandom(RANDOM_COACH_PROMPTS[lang], coachPromptIdea))
-                }
-              >
-                <Dices size={13} /> {isPtUi ? 'Sortear Ideia' : 'Random Idea'}
-              </button>
+        <section className="tu-write">
+          <h2>{idea}</h2>
+          <button type="button" className="tu-link" onClick={() => setIdea(pickRandom(RANDOM_COACH_PROMPTS[lang], idea))}><RefreshCw size={14} /> {say('Outra ideia', 'Another idea')}</button>
+          <textarea className="textarea" rows={8} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={say(`Escreva em ${langName}. Pode ser sobre isso ou outra coisa.`, `Write in ${langName}, about this or anything else.`)} aria-label={say('Seu texto', 'Your text')} />
+          <div className="tu-line"><button type="button" className="btn btn-gold" disabled={busy || !draft.trim()} onClick={check}>{busy ? say('Corrigindo', 'Checking') : say('Corrigir', 'Check it')}</button><small>{words} {say(words === 1 ? 'palavra' : 'palavras', words === 1 ? 'word' : 'words')}{words < 30 && say(', com 30 conta para a semana', ', 30 counts for your week')}</small></div>
+          {error && <p className="tu-err" role="alert">{error}</p>}
+          {review && (
+            <div className="tu-review">
+              <p>{review.praise} {review.estimatedLevel && say(`Este texto está em nível ${review.estimatedLevel}.`, `This text reads as ${review.estimatedLevel}.`)}</p>
+              {review.changes.length > 0 && <><h3>{say('O que mudar', 'What to change')}</h3><Fixes key={review.polished} fixes={review.changes} pt={pt} onSave={() => saveFixes(review.changes)} /></>}
+              <h3>{say('Como um nativo escreveria', 'How a native would write it')}</h3>
+              <p className="tu-text">{review.polished}</p>
+              <button type="button" className="tu-link" onClick={() => speakText(review.polished, lang)}><Volume2 size={15} /> {say('Ouvir', 'Listen')}</button>
             </div>
-
-            <div className="card-subtle xs muted">
-              <strong>{isPtUi ? 'Ideia surpresa:' : 'Prompt idea:'}</strong> {coachPromptIdea}
-            </div>
-
-            <textarea
-              className="textarea"
-              rows={6}
-              value={coachText}
-              onChange={(e) => setCoachText(e.target.value)}
-              placeholder={
-                lang === 'en-CA'
-                  ? 'Write 2–5 sentences in Canadian English...'
-                  : 'Escreva 2–5 frases em português do Brasil...'
-              }
-            />
-            <div>
-              <button type="submit" className="btn btn-primary ai-full-btn" disabled={coachLoading || !coachText.trim()}>
-                <Sparkles size={14} />{' '}
-                {coachLoading
-                  ? isPtUi
-                    ? 'Analisando...'
-                    : 'Reviewing...'
-                  : isPtUi
-                    ? 'Revisar com IA'
-                    : 'Polish My Writing'}
-              </button>
-            </div>
-          </form>
-
-          <div className="card stack-md">
-            <div className="row-between">
-              <strong style={{ fontSize: 16 }}>{isPtUi ? 'Feedback' : 'Coach Feedback'}</strong>
-              {coachResult && <span className="pill pill-success">CEFR ~ {coachResult.estimatedLevel}</span>}
-            </div>
-
-            {coachResult ? (
-              <div className="stack-md">
-                <div className="card-subtle stack-sm">
-                  <div className="row-between">
-                    <span className="xs muted" style={{ fontWeight: 600 }}>
-                      {isPtUi ? 'Versão mais natural' : 'Natural version'}
-                    </span>
-                    <button
-                      className="btn btn-icon btn-ghost"
-                      onClick={() => speakText(coachResult.polished, lang)}
-                    >
-                      <Volume2 size={14} />
-                    </button>
-                  </div>
-                  <div style={{ fontSize: 15, fontWeight: 500 }}>{coachResult.polished}</div>
-                </div>
-
-                <div className="stack-sm">
-                  {coachResult.tips.map((tip, i) => (
-                    <div key={i} className="small muted">
-                      • {tip}
-                    </div>
-                  ))}
-                </div>
-                <div className="xs" style={{ color: 'var(--success)' }}>
-                  {coachResult.praise}
-                </div>
-              </div>
-            ) : (
-              <p className="small muted" style={{ margin: 0 }}>
-                {isPtUi
-                  ? 'Use a ideia aleatória ou escreva o que quiser para receber correção natural e dicas rumo ao B2/C1.'
-                  : 'Use the random idea or write freely to get natural phrasing and B2/C1 polish.'}
-              </p>
-            )}
-          </div>
-        </div>
+          )}
+        </section>
       )}
 
-      {/* TAB 3: STORY & FLASHCARD GENERATOR WITH SURPRISE TOPIC BUTTON */}
-      {tab === 'story' && (
-        <div className="card stack-md" style={{ maxWidth: 680 }}>
-          <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
-            <div>
-              <h2 style={{ margin: 0, fontSize: 18 }}>
-                {isPtUi ? 'Gerador Infinito de Histórias & Flashcards' : 'Infinite Story & Flashcard Generator'}
-              </h2>
-              <p className="xs muted" style={{ margin: '3px 0 0' }}>
-                {isPtUi
-                  ? 'Digite um assunto ou clique em Tema Surpresa para criar histórias e packs novos.'
-                  : 'Type any topic or roll a Surprise Topic to generate brand-new stories and decks.'}
-              </p>
-            </div>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => setStoryTopic(pickRandom(RANDOM_STORY_TOPICS[lang], storyTopic))}
-            >
-              <Dices size={14} /> {isPtUi ? 'Tema Surpresa' : 'Surprise Topic'}
-            </button>
-          </div>
-
-          <form className="stack-md" onSubmit={handleGenerateStory}>
-            <div className="grid-2">
-              <div>
-                <label className="label">{isPtUi ? 'Tema' : 'Topic'}</label>
-                <input
-                  className="input"
-                  required
-                  value={storyTopic}
-                  onChange={(e) => setStoryTopic(e.target.value)}
-                  placeholder={
-                    lang === 'en-CA'
-                      ? 'e.g. A midnight train through the snowy Rockies'
-                      : 'e.g. Uma tarde de chuva e café em Paraty'
-                  }
-                />
-              </div>
-              <div>
-                <label className="label">{isPtUi ? 'Nível alvo' : 'Target CEFR Level'}</label>
-                <select
-                  className="select"
-                  value={storyLevel}
-                  onChange={(e) => setStoryLevel(e.target.value as CefrLevel)}
-                >
-                  <option value="A1">A1</option>
-                  <option value="A2">A2</option>
-                  <option value="B1">B1</option>
-                  <option value="B2">B2</option>
-                  <option value="C1">C1</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="row-wrap ai-gen-actions" style={{ gap: 10 }}>
-              <button type="submit" className="btn btn-primary ai-full-btn" disabled={storyLoading || !storyTopic.trim()}>
-                <Sparkles size={15} />{' '}
-                {storyLoading
-                  ? isPtUi
-                    ? 'Escrevendo história...'
-                    : 'Writing story...'
-                  : isPtUi
-                    ? 'Gerar História'
-                    : 'Generate Story'}
-              </button>
-              <button
-                type="button"
-                className="btn ai-full-btn"
-                disabled={cardsLoading || !storyTopic.trim()}
-                onClick={handleGenerateCards}
-              >
-                <Sparkles size={15} />{' '}
-                {cardsLoading
-                  ? isPtUi
-                    ? 'Criando cards...'
-                    : 'Creating cards...'
-                  : isPtUi
-                    ? 'Gerar Pack de Flashcards'
-                    : 'Generate Flashcard Pack'}
-              </button>
-            </div>
-          </form>
-
-          {generatedCardsCount > 0 && (
-            <div className="pill pill-success" style={{ width: 'fit-content' }}>
-              <Check size={12} />{' '}
-              {isPtUi
-                ? `${generatedCardsCount} flashcards adicionados ao seu baralho!`
-                : `${generatedCardsCount} flashcards added straight to your deck!`}
-            </div>
-          )}
-
-          {generatedStory && (
-            <div className="card-subtle row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
-              <div>
-                <span className="pill pill-success">
-                  <Check size={12} /> {isPtUi ? 'Salva na Biblioteca!' : 'Saved to Library!'}
-                </span>
-                <div style={{ fontWeight: 700, fontSize: 15, marginTop: 4 }}>{generatedStory.title}</div>
-              </div>
-              <button
-                className="btn btn-primary btn-sm"
-                onClick={() => onOpenStory(generatedStory.id)}
-              >
-                {isPtUi ? 'Ler Agora' : 'Read Now'}
-              </button>
-            </div>
-          )}
-        </div>
+      {tab === 'make' && (
+        <section className="tu-make">
+          <h2>{say('Uma história ou cards sobre o que você quiser', 'A story or cards about anything you like')}</h2>
+          <input className="input" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={say('Escreva um assunto', 'Type a subject')} aria-label={say('Assunto', 'Subject')} />
+          <button type="button" className="tu-link" onClick={() => setSubject(pickRandom(RANDOM_STORY_TOPICS[lang], subject))}><RefreshCw size={14} /> {say('Sugerir um assunto', 'Suggest a subject')}</button>
+          <div className="tu-tabs" role="group" aria-label={say('Nível', 'Level')}>{LEVELS.map((l) => <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(l)}>{l}</button>)}</div>
+          <div className="tu-line"><button type="button" className="btn btn-gold" disabled={busy || !subject.trim()} onClick={makeStory}>{busy ? say('Criando', 'Creating') : say('Criar história', 'Create a story')}</button><button type="button" className="btn" disabled={busy || !subject.trim()} onClick={makeCards}>{say('Criar cards', 'Create cards')}</button></div>
+          {error && <p className="tu-err" role="alert">{error}</p>}
+          {cardCount > 0 && <p role="status">{say(`${cardCount} cards novos no seu baralho.`, `${cardCount} new cards in your deck.`)}</p>}
+          {story && <div className="tu-line" role="status"><b>{story.title}</b><button type="button" className="btn" onClick={() => onOpenStory(story.id)}>{say('Ler agora', 'Read it')}</button></div>}
+        </section>
       )}
     </div>
   );

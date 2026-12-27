@@ -31,6 +31,9 @@ export function createInitialRoomState(roomCode, seedCards = { p1: [], p2: [] })
   const now = new Date().toISOString();
   return {
     roomCode: sanitizeRoomCode(roomCode),
+    // Tells browsers that this is a new copy of the room. A free host wipes its disk on every restart,
+    // and a browser that remembers another storeId then brings the progress back.
+    storeId: crypto.randomUUID(),
     updatedAt: now,
     players: {
       p1: {

@@ -227,45 +227,13 @@ export const Layout: React.FC<LayoutProps> = ({
           <div className="brand-mark">
             <img src="/dueto-logo.webp" alt="Dueto Quest logo" />
           </div>
-          <div>
-            <div className="brand-title">Dueto Quest</div>
-            <div className="brand-sub">
-              {friendCount + 1} {isPt ? 'amigos · Meta B2–C1' : 'friends · Goal B2–C1'}
-            </div>
-          </div>
+          <div className="brand-title">Dueto Quest</div>
         </button>
 
-        <div className="profile-switch">
-          <div className="row-between" style={{ marginBottom: 4 }}>
-            <span className="profile-switch-label" style={{ margin: 0 }}>{t.studyingAs}</span>
-            <button
-              type="button"
-              className="btn btn-sm btn-ghost"
-              style={{ padding: '2px 7px', fontSize: 13, gap: 4 }}
-              onClick={onLogoutProfile}
-              title={isPt ? 'Sair / trocar ou criar perfil' : 'Switch or create profile'}
-            >
-              <LogOut size={11} /> {isPt ? 'Trocar' : 'Switch'}
-            </button>
-          </div>
-          <div
-            className="profile-btn active"
-            style={{ cursor: 'default', alignItems: 'center' }}
-          >
-            <div className="row" style={{ gap: 9, minWidth: 0 }}>
-              <RankCrestSvg level={myRank.tier.level} division={myRank.division} size={32} />
-              <div style={{ minWidth: 0 }}>
-                <div className="profile-btn-name">{me.name}</div>
-                <div className="profile-btn-meta">
-                  {me.targetLang === 'en-CA' ? 'EN-CA' : 'PT-BR'} · {isPt ? myRank.divisionLabelPt : myRank.divisionLabelEn}
-                </div>
-              </div>
-            </div>
-            <span className={`pill ${me.targetLang === 'en-CA' ? 'pill-ca' : 'pill-br'}`}>
-              {me.targetBadge}
-            </span>
-          </div>
-        </div>
+        <button type="button" className="side-me" onClick={onLogoutProfile} title={isPt ? 'Trocar ou criar perfil' : 'Switch or create profile'}>
+          <RankCrestSvg level={myRank.tier.level} division={myRank.division} size={30} />
+          <span><b>{me.name}</b><small>{isPt ? myRank.divisionLabelPt : myRank.divisionLabelEn}</small></span>
+        </button>
 
         <nav className="nav-list" aria-label="Main navigation">
           {navItems.map((item) => (
@@ -285,42 +253,11 @@ export const Layout: React.FC<LayoutProps> = ({
           ))}
         </nav>
 
-        <div className="sidebar-footer">
-          <button className="sync-pill" onClick={onOpenSettings} title="Room code & friends invite">
-            <span className="row" style={{ gap: 7, minWidth: 0 }}>
-              <span className={`sync-dot ${syncStatus}`} />
-              <span className="mono xs" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {room.roomCode}
-              </span>
-            </span>
-            <span className="xs muted">
-              {syncStatus === 'live' ? t.synced : t.local}
-            </span>
-          </button>
-
-          <div className="row-between">
-            <button className="btn btn-sm btn-ghost" onClick={onToggleUiLang} title="Switch UI language">
-              {isPt ? 'UI: PT' : 'UI: EN'}
-            </button>
-            <div className="row" style={{ gap: 4 }}>
-              <button
-                className="btn btn-icon btn-ghost"
-                onClick={onOpenSettings}
-                title={t.roomBtn}
-                aria-label={t.roomBtn}
-              >
-                <Settings size={15} />
-              </button>
-              <button
-                className="btn btn-icon btn-ghost"
-                onClick={onToggleTheme}
-                title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-                aria-label="Toggle theme"
-              >
-                {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-              </button>
-            </div>
-          </div>
+        <div className="side-foot">
+          <button type="button" onClick={onOpenSettings} title={t.roomBtn} aria-label={t.roomBtn}><Settings size={17} /></button>
+          <button type="button" onClick={onToggleTheme} title={theme === 'dark' ? (isPt ? 'Tema claro' : 'Light mode') : isPt ? 'Tema escuro' : 'Dark mode'} aria-label={isPt ? 'Trocar o tema' : 'Toggle theme'}>{theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}</button>
+          <button type="button" onClick={onToggleUiLang} title={isPt ? 'Switch to English' : 'Mudar para português'}>{isPt ? 'PT' : 'EN'}</button>
+          <span className={`sync-dot ${syncStatus}`} role="img" aria-label={syncStatus === 'live' ? t.synced : t.local} title={syncStatus === 'live' ? t.synced : t.local} />
         </div>
       </aside>
 
@@ -343,8 +280,7 @@ export const Layout: React.FC<LayoutProps> = ({
             <button
               type="button"
               className="hud-stat topbar-rank-btn"
-              style={{ borderColor: myRank.tier.color, color: 'var(--ink)' }}
-              onClick={onOpenLevelTest}
+                            onClick={onOpenLevelTest}
               title={isPt ? 'Clique para fazer o Exame A1–C1' : 'Click to take the A1–C1 Exam'}
             >
               <RankCrestSvg level={myRank.tier.level} division={myRank.division} size={18} />
@@ -361,17 +297,18 @@ export const Layout: React.FC<LayoutProps> = ({
           </div>
 
           <div className="topbar-right">
-            <span className="pill pill-coop topbar-streak" title={isPt ? 'Sequência de dias juntos' : 'Shared streak'}>
+            <span className="topbar-streak" title={isPt ? 'Sequência de dias juntos' : 'Shared streak'}>
               <Flame size={14} /> {sharedStreak}d
             </span>
 
             <button
-              className={`btn btn-sm ${rainOn ? 'btn-primary' : 'btn-ghost'} desktop-only`}
-              style={{ padding: '5px 10px' }}
+              className={`btn btn-icon btn-ghost desktop-only ${rainOn ? 'rain-on' : ''}`}
+              aria-pressed={rainOn}
+              aria-label={isPt ? 'Som de chuva' : 'Rain sound'}
               onClick={() => setRainOn(toggleCozyRain())}
               title={isPt ? 'Som aconchegante de chuva para focar' : 'Cozy rain ambience for focus'}
             >
-              <CloudRain size={14} /> {rainOn ? (isPt ? 'Chuva ON' : 'Rain ON') : (isPt ? 'Chuva' : 'Rain')}
+              <CloudRain size={18} />
             </button>
 
             <button

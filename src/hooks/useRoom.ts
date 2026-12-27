@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { PlayerId, RoomState } from '../types';
 import { buildSeedCards } from '../data/flashcards';
 import { createInitialBossRaidState } from '../data/bosses';
-import { dispatchRoomAction, fetchRoom } from '../utils/api';
+import { dispatchRoomAction, fetchRoom, putRoom, RoomLostError } from '../utils/api';
+import { joinRooms } from '../utils/roomRescue';
 import { getTodayKey } from '../utils/srs';
 
 const DEFAULT_ROOM = 'DUETO-BR-SCO';
@@ -106,20 +107,27 @@ function getInitialPlayer(): PlayerId | null {
   return saved && saved.trim() ? saved : null;
 }
 
+function readCache(roomCode: string): RoomState | null {
+  try {
+    const cached = JSON.parse(localStorage.getItem(LS_STATE_PREFIX + roomCode) || 'null') as RoomState | null;
+    return cached?.players ? cached : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The room from the server. If the server lost it, this browser's copy goes back first. */
+async function loadSafely(roomCode: string): Promise<RoomState> {
+  const data = await fetchRoom(roomCode);
+  const mine = readCache(roomCode);
+  if (!mine || mine.storeId === data.storeId) return data;
+  return putRoom(roomCode, joinRooms(data, mine));
+}
+
 export function useRoom() {
   const [roomCode, setRoomCodeState] = useState<string>(getInitialRoomCode);
   const [activePlayer, setActivePlayerState] = useState<PlayerId | null>(getInitialPlayer);
-  const [room, setRoom] = useState<RoomState>(() => {
-    const cached = localStorage.getItem(LS_STATE_PREFIX + getInitialRoomCode());
-    if (cached) {
-      try {
-        return JSON.parse(cached) as RoomState;
-      } catch {
-        // ignore bad cache
-      }
-    }
-    return makeOfflineFallbackRoom(getInitialRoomCode());
-  });
+  const [room, setRoom] = useState<RoomState>(() => readCache(getInitialRoomCode()) || makeOfflineFallbackRoom(getInitialRoomCode()));
   const [syncStatus, setSyncStatus] = useState<'connecting' | 'live' | 'offline'>('connecting');
   const seededRef = useRef<string>('');
 
@@ -154,7 +162,7 @@ export function useRoom() {
 
     async function load() {
       try {
-        let data = await fetchRoom(roomCode);
+        let data = await loadSafely(roomCode);
         if (cancelled) return;
 
         if (seededRef.current !== roomCode) {
@@ -169,7 +177,7 @@ export function useRoom() {
                 playerId: p.id,
                 cards: seed,
                 todayKey: getTodayKey(),
-              });
+              }, data.storeId ?? null);
             }
           }
         }
@@ -187,15 +195,22 @@ export function useRoom() {
 
     // Live SSE listener so all friends stay synced in real time
     let es: EventSource | null = null;
+    let opened = false;
     try {
       es = new EventSource(`/api/rooms/${encodeURIComponent(roomCode)}/events`);
       es.addEventListener('connected', () => {
-        if (!cancelled) setSyncStatus('live');
+        if (cancelled) return;
+        setSyncStatus('live');
+        // After a dropped connection the server may have restarted, or others may have moved on.
+        if (opened) load();
+        opened = true;
       });
       es.addEventListener('room_update', (evt) => {
         try {
           const updated = JSON.parse((evt as MessageEvent).data) as RoomState;
-          if (!cancelled) {
+          if (cancelled) return;
+          if (updated.storeId !== readCache(roomCode)?.storeId) load();
+          else {
             setRoom(updated);
             persistCache(updated);
           }
@@ -226,7 +241,13 @@ export function useRoom() {
     async (type: string, payload: Record<string, unknown>) => {
       const fullPayload = { ...payload, todayKey: getTodayKey() };
       try {
-        const updated = await dispatchRoomAction(roomCode, type, fullPayload);
+        const storeId = () => readCache(roomCode)?.storeId ?? null;
+        const updated = await dispatchRoomAction(roomCode, type, fullPayload, storeId()).catch(async (e) => {
+          if (!(e instanceof RoomLostError)) throw e;
+          const back = await loadSafely(roomCode);
+          persistCache(back);
+          return dispatchRoomAction(roomCode, type, fullPayload, back.storeId ?? null);
+        });
         setRoom(updated);
         persistCache(updated);
         setSyncStatus('live');

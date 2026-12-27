@@ -271,7 +271,9 @@ export const TrailView: React.FC<TrailViewProps> = ({
         </section>
       </div>
 
-      {/* 4. INTERACTIVE CHARTS: 5-SKILL PENTAGON RADAR + RATING PROGRESSION CURVE */}
+      <details className="library">
+        <summary>{isPt ? 'Gráficos e histórico de partidas' : 'Charts and match history'}</summary>
+        <div className="stack-lg">
       <div className="grid-2" style={{ alignItems: 'stretch' }}>
         <section className="card stack-sm" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
           {friends.length > 1 && (
@@ -418,6 +420,8 @@ export const TrailView: React.FC<TrailViewProps> = ({
           </div>
         )}
       </section>
+        </div>
+      </details>
 
       {activeTrial && (
         <RankedTrialModal

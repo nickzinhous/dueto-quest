@@ -34,7 +34,7 @@ export function bossSays(boss: string, target: LangCode, kind: Kind): string {
     stopSpeaking();
     playing = new Audio(`/voices/${boss}/${lang}-${file}.mp3`);
     // the line stays on screen as text, so a device that blocks the sound loses nothing
-    playing.play().catch(() => undefined);
+    playing.play().catch((e) => { if (e?.name !== 'AbortError') console.info('[boss voice]', file, e?.name); });
   }
   return text;
 }

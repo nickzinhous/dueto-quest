@@ -185,7 +185,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
 
   return (
     <div className="stack-lg">
-      <div className="page-header pa" style={{ '--pic': "url('/scenes/library.webp')" } as React.CSSProperties}>
+      <div className="page-header">
         <div>
           <h1 className="page-title">Flashcards</h1>
           <p className="page-subtitle">{isPt ? 'Escreva o que você acha que significa. O site avalia e escolhe quando a palavra volta.' : 'Write what you think it means. We check it and pick when the word comes back.'}</p>

@@ -1,0 +1,28 @@
+/* Tutor: one column, one thing at a time */
+.tu { width: 100%; max-width: 680px; margin: 0 auto; display: grid; gap: 28px; }
+.tu > header { display: flex; align-items: center; justify-content: space-between; gap: 14px 24px; flex-wrap: wrap; } .tu h1, .tu h2, .tu h3, .tu p { margin: 0; }
+.tu section, .tu-key, .tu-review { display: grid; gap: 14px; justify-items: start; } .tu section h2, .tu-key h2 { font-size: 20px; font-weight: 600; line-height: 1.35; text-wrap: balance; } .tu h3 { margin-top: 14px; font-size: 15px; font-weight: 600; }
+.tu small, .tu-key p, .tu-end > p { color: var(--ink-muted); } .tu small { font-size: 13.5px; } .tu a { color: var(--ink); text-underline-offset: 3px; }
+.tu-tabs { display: flex; gap: 4px; } .tu-tabs button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: none; color: var(--ink-muted); font-weight: 500; } .tu-tabs button:hover { color: var(--ink); } .tu-tabs [aria-selected=true], .tu-tabs [aria-pressed=true] { background: var(--surface-elevated); color: var(--ink); }
+.tu-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; width: 100%; } .tu-line .input { flex: 1; min-width: 200px; width: auto; }
+.tu-link { min-height: 40px; padding: 0; display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; color: var(--ink-muted); } .tu-link:hover { color: var(--ink); }
+.tu-ic { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--ink-muted); } .tu-ic:hover { color: var(--ink); background: var(--surface-elevated); }
+.tu-err { color: var(--danger); }
+
+.tu-pick ul { width: 100%; margin: 0; padding: 0; list-style: none; } .tu-pick li { border-bottom: 1px solid var(--border); } .tu-pick li button { width: 100%; min-height: 60px; padding: 10px 2px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 0; background: none; color: var(--ink); text-align: left; } .tu-pick li b { margin-right: 10px; font-size: 15.5px; font-weight: 500; } .tu-pick li svg { flex: none; color: var(--ink-soft); transition: transform .2s; } .tu-pick li button:hover svg { transform: translateX(4px); color: var(--gold); }
+
+.tu .tu-chat { min-height: calc(100dvh - 150px); grid-template-rows: auto 1fr auto auto; justify-items: stretch; gap: 0; }
+.tu-bar { position: sticky; top: 56px; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--border); } .tu-bar > div { flex: 1; min-width: 0; } .tu-bar b { margin-right: 10px; font-weight: 600; }
+.tu-feed { display: flex; flex-direction: column; gap: 22px; padding: 26px 0; } .tu-feed > div { display: grid; gap: 8px; } .tu-feed p { font-size: 16px; line-height: 1.55; overflow-wrap: anywhere; }
+.tu-feed .ai { max-width: 92%; grid-template-columns: auto 40px; justify-content: start; align-items: start; } .tu-feed .ai .tu-ic { margin-top: -7px; } .tu-feed .me { max-width: 84%; align-self: flex-end; justify-items: end; } .tu-feed .me > p { padding: 10px 15px; border-radius: 16px 16px 4px 16px; background: var(--surface-elevated); }
+.tu-fix { display: grid; gap: 2px; padding-right: 4px; text-align: right; font-size: 14px; } .tu-fix b { font-weight: 500; color: var(--success); } .tu-fix span { color: var(--ink-muted); } [data-theme='light'] .tu-fix b, [data-theme='light'] .tu-fixes b { color: #0d7554; }
+.tu-feed .tu-wait { display: flex; gap: 5px; height: 24px; align-items: center; } .tu-wait i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-muted); animation: tu-dot 1s infinite alternate; } .tu-wait i:nth-child(2) { animation-delay: .2s; } .tu-wait i:nth-child(3) { animation-delay: .4s; }
+.tu-send { position: sticky; bottom: 16px; display: flex; align-items: center; gap: 4px; padding: 6px; border: 1px solid var(--border-strong); border-radius: 26px; background: var(--surface); box-shadow: 0 0 0 16px var(--bg); } .tu-send:focus-within { border-color: var(--ink-soft); }
+.tu-feed > :last-child { scroll-margin-bottom: 170px; } .tu-send textarea:focus-visible { outline: 0; box-shadow: none; }
+.tu-send textarea { flex: 1; min-width: 0; max-height: 140px; padding: 9px 12px; border: 0; outline: 0; resize: none; field-sizing: content; background: none; color: var(--ink); font: 400 16px/1.4 var(--font-sans); } .tu-send textarea::placeholder { color: var(--ink-soft); } .tu-send .on { background: var(--danger); color: #fff; } .tu-send .go { background: var(--gold); color: var(--on-gold); } .tu-send .go:disabled { background: var(--surface-elevated); color: var(--ink-soft); }
+
+.tu-fixes { width: 100%; margin: 0; padding: 0; list-style: none; } .tu-fixes li { display: grid; gap: 3px; padding: 14px 0; border-top: 1px solid var(--border); line-height: 1.45; } .tu-fixes s { color: var(--ink-soft); } .tu-fixes b { font-weight: 500; font-size: 16px; color: var(--success); } .tu-fixes span { font-size: 14px; color: var(--ink-muted); }
+.tu-write .textarea { width: 100%; font-size: 16px !important; line-height: 1.55; padding: 14px 16px; } .tu-review { margin-top: 12px; padding-top: 22px; border-top: 1px solid var(--border); } .tu-text { font-family: var(--font-serif); font-size: 19px; line-height: 1.6; }
+@keyframes tu-dot { to { opacity: .25; } }
+@media (max-width: 900px) { .tu { gap: 20px; } .tu-send { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); } .tu .tu-chat { min-height: calc(100dvh - 210px); } }
+@media (prefers-reduced-motion: reduce) { .tu * { animation: none !important; } }

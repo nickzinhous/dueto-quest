@@ -28,10 +28,9 @@ import {
 } from '../utils/rating';
 import { RANDOM_AI_SCENARIOS } from '../data/randomTopics';
 import { byLevel, levelOf } from '../utils/nextUp';
-import { MissionList } from '../lessons/MissionsView';
+import { MissionList, PathCard } from '../lessons/MissionsView';
 import { MissionId, todaysMissions } from '../lessons/missions';
 import { RankCrestSvg } from './RankCrestSvg';
-import { TodayVisualWidget } from './TodayVisualWidget';
 import { speakText } from '../utils/speech';
 import { playSfx, triggerRewardFx } from '../utils/gameFx';
 import { UI_TEXT, UiLang } from '../utils/i18n';
@@ -51,12 +50,7 @@ interface DashboardProps {
   onOpenSettings: () => void;
 }
 
-/**
- * Clean, uncluttered `Hoje` Home Screen:
- * 1) Compact Hero with direct Ranqueada + Boss Raid + Teste buttons
- * 2) Visual Analytics Strip (Concentric Daily Goal Ring + 7-Day Rhythm Bar Chart)
- * 3) Compact 4-shortcut Free Mode row + ONE unified tabbed card (Amigos · Destaques · Dicas · Atividade)
- */
+/** Today: what to do next, the day's missions and how far C1 is. */
 export const Dashboard: React.FC<DashboardProps> = ({
   room,
   activePlayer,
@@ -163,28 +157,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <MissionList missions={missions} pt={isPt} onStart={onStartMission} />
       </section>
 
-      <TodayVisualWidget
-        room={room}
-        activePlayer={activePlayer}
-        isPt={isPt}
-        onOpenCalendar={() => onNavigate('calendar')}
-        onOpenRanked={() => onNavigate('trail')}
-      />
+      <PathCard me={me} pt={isPt} />
 
-      {/* 4. SINGLE CLEAN TABBED HUB (AMIGOS · DESTAQUES · DICAS · ATIVIDADE) */}
-      <section className="card stack-md" style={{ padding: 18 }}>
+      <details className="library">
+        <summary>{isPt ? 'Amigos, dicas e destaques' : 'Friends, tips and picks'}</summary>
+        <div className="stack-md">
         <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
           <div className="tabs dash-hub-tabs">
             <button className={`tab-btn ${bottomTab === 'duo' ? 'active' : ''}`} onClick={() => setBottomTab('duo')}>
-              <Users size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
               {isPt ? `Amigos (${allPlayers.length})` : `Friends (${allPlayers.length})`}
             </button>
             <button className={`tab-btn ${bottomTab === 'picks' ? 'active' : ''}`} onClick={() => setBottomTab('picks')}>
-              <Sparkles size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
               {isPt ? 'Destaques' : 'Today’s Picks'}
             </button>
             <button className={`tab-btn ${bottomTab === 'tips' ? 'active' : ''}`} onClick={() => setBottomTab('tips')}>
-              <MessageSquareHeart size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
               {isPt ? `Dicas (${friendTips.length})` : `Tips (${friendTips.length})`}
             </button>
             <button className={`tab-btn ${bottomTab === 'activity' ? 'active' : ''}`} onClick={() => setBottomTab('activity')}>
@@ -350,7 +336,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
           )
         )}
-      </section>
+        </div>
+      </details>
 
       {/* QUICK DAILY GRAMMAR POPUP */}
       {openGrammarTip && (

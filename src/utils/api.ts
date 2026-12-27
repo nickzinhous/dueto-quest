@@ -19,16 +19,22 @@ export async function putRoom(roomCode: string, state: RoomState): Promise<RoomS
 export async function dispatchRoomAction(
   roomCode: string,
   type: string,
-  payload: Record<string, unknown>
+  payload: Record<string, unknown>,
+  /** The copy of the room this browser last saw; null when that copy has no id. */
+  storeId: string | null = null
 ): Promise<RoomState> {
   const res = await fetch(`/api/rooms/${encodeURIComponent(roomCode)}/action`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type, payload }),
+    body: JSON.stringify({ type, payload, storeId }),
   });
+  if (res.status === 409) throw new RoomLostError();
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
+
+/** The server started over with an empty room. */
+export class RoomLostError extends Error {}
 
 export async function uploadAudioBlob(
   blob: Blob

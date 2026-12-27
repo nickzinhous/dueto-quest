@@ -283,6 +283,8 @@ export interface ActivityEvent {
 }
 
 export interface RoomState {
+  /** Changes when the server had to start an empty room again. */
+  storeId?: string;
   roomCode: string;
   updatedAt: string;
   players: Record<PlayerId, PlayerProfile>;

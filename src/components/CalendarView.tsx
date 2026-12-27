@@ -272,7 +272,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
   return (
     <div className="stack-lg">
-      <div className="page-header pa" style={{ '--pic': "url('/scenes/autumn.webp')" } as React.CSSProperties}>
+      <div className="page-header">
         <div>
           <h1 className="page-title">{isPt ? 'Calendário 2027' : '2027 Study Calendar'}</h1>
           <p className="page-subtitle">
@@ -447,7 +447,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           <div className="row" style={{ gap: 8 }}>
             <CalendarIcon size={17} />
             <strong style={{ fontSize: 16 }}>
-              {isPt ? 'Mapa de Consistência 2027 (estilo GitHub)' : '2027 Consistency Graph (GitHub style)'}
+              {isPt ? 'Mapa de Consistência 2027' : '2027 Consistency Graph'}
             </strong>
           </div>
 

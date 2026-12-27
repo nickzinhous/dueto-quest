@@ -58,7 +58,7 @@ export const MissionsView: React.FC<{ me: PlayerProfile; cards: Flashcard[]; pt:
   const { months, goal } = pathToGoal(me);
   return (
     <div className="ls">
-      <header className="page-header pa" style={{ '--pic': "url('/scenes/summit.webp')" } as React.CSSProperties}>
+      <header className="page-header">
         <div>
         <h1 className="page-title">{pt ? 'Missões' : 'Missions'}</h1>
         <p className="page-subtitle">{left.length

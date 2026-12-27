@@ -238,6 +238,19 @@ export const RANDOM_AI_SCENARIOS: RandomScenario[] = [
     vibe: 'Literatura',
     opener: 'Ora, meu caro amigo escocês—vejo que hoje todos carregam espelhos luminosos no bolso. A vaidade humana mudou alguma coisa desde o meu tempo?',
   },
+  // Second set: more B2 and C1
+  { id: 'sc-en-13', lang: 'en-CA', level: 'B2', title: 'Asking for a Raise You Deserve', vibe: 'Work', opener: 'Come on in. You said you wanted to talk about your salary, so go ahead: why now?' },
+  { id: 'sc-en-14', lang: 'en-CA', level: 'B2', title: 'Your Roommate Never Cleans', vibe: 'Everyday', opener: 'Hey, you’ve been a bit quiet with me all week. Did I do something?' },
+  { id: 'sc-en-15', lang: 'en-CA', level: 'B2', title: 'Job Interview With a Sceptical Manager', vibe: 'Work', opener: 'Thanks for coming. I’ll be honest, your background isn’t what we usually look for. Why should I keep reading?' },
+  { id: 'sc-en-16', lang: 'en-CA', level: 'B2', title: 'Is Moving Abroad Worth It?', vibe: 'Debate', opener: 'My cousin sold everything and moved to Halifax. Brave or reckless? I honestly can’t decide.' },
+  { id: 'sc-en-17', lang: 'en-CA', level: 'B2', title: 'Returning a Broken Laptop', vibe: 'Everyday', opener: 'I can see it won’t turn on, but our records say it was dropped. How did this happen?' },
+  { id: 'sc-en-18', lang: 'en-CA', level: 'C1', title: 'Defending an Unpopular Decision', vibe: 'Work', opener: 'With respect, half the team thinks you’ve got this wrong. Walk me through your reasoning.' },
+  { id: 'sc-en-19', lang: 'en-CA', level: 'C1', title: 'Should Museums Give Things Back?', vibe: 'Debate', opener: 'I’ll say it plainly: if we returned everything, the museum would be empty. Convince me that’s fine.' },
+  { id: 'sc-en-20', lang: 'en-CA', level: 'C1', title: 'Breaking Bad News to a Client', vibe: 'Work', opener: 'You sounded serious on the phone. The launch is still on for Monday, isn’t it?' },
+  { id: 'sc-pt-13', lang: 'pt-BR', level: 'A1', title: 'Na feira: comprar frutas', vibe: 'Everyday', opener: 'Bom dia! A manga está docinha hoje. O que você vai querer?' },
+  { id: 'sc-pt-14', lang: 'pt-BR', level: 'A1', title: 'Conhecendo alguém numa festa', vibe: 'People', opener: 'Oi! Eu sou a Bela, amiga da Ana. E você, como se chama?' },
+  { id: 'sc-pt-15', lang: 'pt-BR', level: 'A2', title: 'Marcar uma consulta por telefone', vibe: 'Health', opener: 'Clínica Boa Vista, bom dia. O que você está sentindo?' },
+  { id: 'sc-pt-16', lang: 'pt-BR', level: 'B1', title: 'O vizinho e o som alto', vibe: 'Everyday', opener: 'Oi, tudo bem? Você bateu aqui... A música está incomodando?' },
 ];
 
 export const RANDOM_STORY_TOPICS: Record<LangCode, string[]> = {
@@ -273,6 +286,12 @@ export const RANDOM_COACH_PROMPTS: Record<LangCode, string[]> = {
     'Write a polite message rescheduling a meeting across three time zones.',
     'Share one unpopular opinion about food, music, or technology and defend it politely.',
     'Tell a 4-sentence story about a funny mistake you made while learning English.',
+    'Your flight was cancelled and nobody helped. Write a firm, polite complaint and say what you want.',
+    'Should companies be allowed to read employees’ messages? Give your view and answer one objection.',
+    'Describe a rule you disagree with and propose something better.',
+    'Explain your job to a curious ten-year-old, then to an expert.',
+    'Some people say talent matters more than practice. How far do you agree?',
+    'Write to a friend who is thinking of quitting a safe job. Be honest and kind.',
   ],
   'pt-BR': [
     'Conte em 3 frases o que você fez de mais legal nesta semana.',

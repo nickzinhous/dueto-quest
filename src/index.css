@@ -72,10 +72,10 @@
   --shadow-sm: 0 4px 16px rgba(6, 9, 20, 0.28);
   --shadow-md: 0 14px 36px rgba(5, 8, 18, 0.44);
 
-  --font-display: 'Fredoka', 'Plus Jakarta Sans', sans-serif;
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Hanken Grotesk', -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Hanken Grotesk', -apple-system, 'Segoe UI', sans-serif;
   --font-serif: 'Newsreader', Georgia, serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-mono: var(--font-sans);
 }
 
 [data-theme='light'] {
