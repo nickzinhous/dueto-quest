@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Check,
   Crown,
   Flame,
   Headphones,
   HelpCircle,
+  Plus,
   Skull,
   Swords,
   Trophy,
@@ -11,7 +13,8 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { CefrLevel, PlayerId, RoomState } from '../types';
+import { CefrLevel, Flashcard, PlayerId, RoomState } from '../types';
+import { getTodayKey } from '../utils/srs';
 import {
   BOSS_ROSTER,
   computeBossHitDamage,
@@ -61,6 +64,8 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
   const [bottomTab, setBottomTab] = useState<'squad' | 'log' | 'bestiary' | 'trophies'>('squad');
   const [heroHitSeq, setHeroHitSeq] = useState(0);
   const [previewDmgPct, setPreviewDmgPct] = useState<number | null>(null);
+  const [previewBossIdx, setPreviewBossIdx] = useState<number | null>(null);
+  const [savedCardQIds, setSavedCardQIds] = useState<Record<string, boolean>>({});
 
   // --- LIVE COMBAT MODAL STATE ---
   const [battleOpen, setBattleOpen] = useState(false);
@@ -143,12 +148,12 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
         isCrit: calc.isCrit,
       });
       setHitSeq((s) => s + 1);
-      playSfx(calc.isCrit ? 'victory' : 'correct');
+      playSfx(calc.isCrit ? 'bossCrit' : 'bossSlash');
       if (nextHp <= 0) setBossKilledInRun(true);
     } else {
       setCombo(0);
       setMissSeq((s) => s + 1);
-      playSfx('wrong');
+      playSfx('bossRoar');
     }
     setAnswered({
       correct,
@@ -222,6 +227,56 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
   }, [squadDamageEntries]);
 
   const displayHeroHpPct = previewDmgPct !== null ? previewDmgPct : hpPct;
+  const stageBossDef =
+    previewBossIdx !== null ? BOSS_ROSTER[previewBossIdx % BOSS_ROSTER.length] : bossMeta.def;
+
+  const handleSaveMistakeCard = async (q: LevelTestQuestion) => {
+    const correctAns = q.dictationTarget || q.options[q.answerIndex] || '';
+    if (!correctAns) return;
+    const card: Flashcard = {
+      id: `boss_mistake_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      lang: me.targetLang,
+      deck: 'Caderno de Erros',
+      level: q.level,
+      front: q.audioText || q.prompt.slice(0, 90),
+      back: correctAns,
+      example: correctAns,
+      exampleTranslation: q.explanation,
+      note: `Salvo da batalha contra ${bossMeta.def.namePt}`,
+      createdBy: activePlayer,
+      srs: { easeFactor: 2.5, interval: 0, repetitions: 0, dueDate: getTodayKey() },
+    };
+    await onAction('ADD_CARD', {
+      targetPlayerId: activePlayer,
+      card,
+      authorId: activePlayer,
+    });
+    setSavedCardQIds((prev) => ({ ...prev, [q.id]: true }));
+    playSfx('correct');
+  };
+
+  // Keyboard shortcuts during Boss Combat (1-4 answer, Enter next, R replay audio)
+  useEffect(() => {
+    if (!battleOpen || battleDone || !currentQ) return;
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (!answered && !currentQ.dictationTarget) {
+        const n = Number(e.key);
+        if (n >= 1 && n <= currentQ.options.length) {
+          resolveAnswer(n - 1 === currentQ.answerIndex, n - 1);
+        }
+      } else if (answered && e.key === 'Enter') {
+        e.preventDefault();
+        handleNextTurn();
+      }
+      if ((e.key === 'r' || e.key === 'R') && currentQ.audioText) {
+        speakText(currentQ.audioText, me.targetLang);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [battleOpen, battleDone, currentQ, answered, idx, localBossHp, totalDmg, hits, maxCombo]);
 
   return (
     <div className="stack-md">
@@ -286,18 +341,46 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
         {/* GIANT 3D VOXEL BOSS CANVAS (DRAG TO ROTATE 3D · CLICK TO SLASH + BLOOD FX!) */}
         <div style={{ position: 'relative' }}>
           <Boss3DCanvas
-            variant={bossMeta.def.artVariant}
-            accent={bossMeta.def.accent}
+            variant={stageBossDef.artVariant}
+            accent={stageBossDef.accent}
             hpPct={displayHeroHpPct}
             hitSeq={heroHitSeq}
             damageText={heroHitSeq > 0 ? '⚡ SLASH!' : null}
             isCrit={heroHitSeq % 2 === 0}
-            height={285}
+            height={290}
             onPoke={() => {
-              playSfx('correct');
+              playSfx(heroHitSeq % 2 === 0 ? 'bossCrit' : 'bossSlash');
               setHeroHitSeq((s) => s + 1);
             }}
           />
+
+          {previewBossIdx !== null && (
+            <div
+              className="row"
+              style={{
+                position: 'absolute',
+                right: 10,
+                top: 10,
+                gap: 6,
+                background: 'rgba(9, 13, 26, 0.85)',
+                padding: '4px 10px',
+                borderRadius: 10,
+                border: `1px solid ${stageBossDef.accent}`,
+              }}
+            >
+              <span className="xs" style={{ color: stageBossDef.accent, fontWeight: 700 }}>
+                Prévia 3D: {stageBossDef.namePt.split(' (')[0]}
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm btn-ghost"
+                style={{ padding: '1px 6px', fontSize: 11, color: '#fff' }}
+                onClick={() => setPreviewBossIdx(null)}
+              >
+                Voltar ao Boss Ativo
+              </button>
+            </div>
+          )}
 
           {/* Compact interactive phase-preview controls in bottom-right of 3D stage */}
           <div
@@ -545,37 +628,46 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
           )
         )}
 
-        {/* TAB 3: FOLKLORE BESTIARY (ALL 8 BOSSES) */}
+        {/* TAB 3: FOLKLORE BESTIARY (ALL 8 BOSSES — CLICK ANY TO PREVIEW LIVE IN 3D!) */}
         {bottomTab === 'bestiary' && (
           <div className="grid-4" style={{ gap: 10 }}>
             {BOSS_ROSTER.map((b, i) => {
               const currentSlot = raid.bossIndex % BOSS_ROSTER.length;
               const isCurrent = i === currentSlot;
+              const isPreview = previewBossIdx === i;
               const isSlain = i < currentSlot || bossMeta.prestige > 1;
               const hpForCycle = Math.round(b.baseHp * (1 + (bossMeta.prestige - 1) * 0.65));
               return (
-                <div
+                <button
                   key={b.key}
+                  type="button"
                   className="card-subtle stack-sm"
                   style={{
                     padding: 10,
                     alignItems: 'center',
                     textAlign: 'center',
-                    borderColor: isCurrent ? b.accent : undefined,
-                    opacity: isCurrent || isSlain ? 1 : 0.7,
+                    borderColor: isPreview ? 'var(--coop)' : isCurrent ? b.accent : undefined,
+                    opacity: isPreview || isCurrent || isSlain ? 1 : 0.78,
+                    cursor: 'pointer',
                     gap: 6,
                   }}
+                  onClick={() => {
+                    playSfx('click');
+                    setPreviewBossIdx(isCurrent ? null : i);
+                    setHeroHitSeq((s) => s + 1);
+                  }}
+                  title={isPt ? 'Clique para visualizar este Boss em 3D lá em cima!' : 'Click to preview in 3D above!'}
                 >
                   <BossArtSvg variant={b.artVariant} accent={b.accent} size={62} />
                   <div style={{ lineHeight: 1.2 }}>
-                    <div className="xs" style={{ fontWeight: 800, color: isCurrent ? b.accent : 'var(--ink)' }}>
+                    <div className="xs" style={{ fontWeight: 800, color: isCurrent || isPreview ? b.accent : 'var(--ink)' }}>
                       #{i + 1} {isPt ? b.namePt.split(' (')[0] : b.nameEn.split(' (')[0]}
                     </div>
                     <div style={{ fontSize: 10, color: 'var(--ink-soft)' }}>
                       {b.originBadge} · {formatHpCompact(hpForCycle)} HP
                     </div>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -780,16 +872,37 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
 
                 {answered && (
                   <div className="stack-sm">
-                    <div className="card-subtle xs">
-                      <strong>{answered.correct ? '✓ Golpe conectado!' : '✕ Boss contra-atacou!'}</strong>{' '}
-                      {answered.explanation}
+                    <div className="card-subtle row-between" style={{ gap: 8, flexWrap: 'wrap' }}>
+                      <div className="xs" style={{ flex: 1 }}>
+                        <strong>{answered.correct ? '✓ Golpe conectado!' : '✕ Boss contra-atacou!'}</strong>{' '}
+                        {answered.explanation}
+                      </div>
+                      {!answered.correct && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          style={{ padding: '4px 9px', fontSize: 11.5 }}
+                          disabled={Boolean(savedCardQIds[currentQ.id])}
+                          onClick={() => handleSaveMistakeCard(currentQ)}
+                        >
+                          {savedCardQIds[currentQ.id] ? (
+                            <>
+                              <Check size={12} /> Salvo nos Cards
+                            </>
+                          ) : (
+                            <>
+                              <Plus size={12} /> Salvar erro nos Cards
+                            </>
+                          )}
+                        </button>
+                      )}
                     </div>
                     <button className="btn btn-gold" onClick={handleNextTurn}>
                       {localBossHp <= 0
                         ? '🏆 Finalizar Boss!'
                         : idx + 1 >= questions.length
                           ? 'Ver Resumo →'
-                          : 'Próximo Golpe →'}
+                          : 'Próximo Golpe (Enter) →'}
                     </button>
                   </div>
                 )}

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookPlus,
   Bot,
@@ -6,13 +6,15 @@ import {
   Dices,
   KeyRound,
   MessageCircle,
+  Mic,
   PenTool,
   Send,
   Sparkles,
+  Square,
   Volume2,
 } from 'lucide-react';
 import { CefrLevel, Flashcard, PlayerId, RoomState, Story } from '../types';
-import { speakText } from '../utils/speech';
+import { LiveSpeechController, speakText, startLiveSpeechSession, stopSpeaking } from '../utils/speech';
 import { getTodayKey } from '../utils/srs';
 import { UiLang } from '../utils/i18n';
 import {
@@ -63,8 +65,20 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
 
   const [tab, setTab] = useState<'chat' | 'coach' | 'story'>('chat');
   const [apiKey, setApiKey] = useState(() => localStorage.getItem(LS_GEMINI_KEY) || '');
+  const [serverHasAi, setServerHasAi] = useState(false);
   const [showKeyBox, setShowKeyBox] = useState(false);
   const [keySaved, setKeySaved] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/health')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.aiConfigured) setServerHasAi(true);
+      })
+      .catch(() => {});
+  }, []);
+
+  const hasGemini = Boolean(apiKey.trim() || serverHasAi);
 
   // Chat state — starts with a fresh random scenario!
   const [activeScenario, setActiveScenario] = useState<RandomScenario>(() =>
@@ -73,9 +87,53 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
   const [chatLevel, setChatLevel] = useState<CefrLevel>(activeScenario.level);
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
+  const [autoSpeakAi, setAutoSpeakAi] = useState(false);
+  const [chatMicOn, setChatMicOn] = useState(false);
+  const chatMicRef = useRef<LiveSpeechController | null>(null);
+  const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([
     { role: 'assistant', content: activeScenario.opener },
   ]);
+
+  useEffect(() => {
+    if (chatScrollRef.current) {
+      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+    }
+  }, [messages, chatLoading]);
+
+  useEffect(() => {
+    return () => {
+      chatMicRef.current?.abort();
+      stopSpeaking();
+    };
+  }, []);
+
+  const toggleChatMic = () => {
+    if (chatMicOn) {
+      chatMicRef.current?.stopAndEvaluate();
+      return;
+    }
+    setErrorMsg(null);
+    stopSpeaking();
+    const ctrl = startLiveSpeechSession(lang, {
+      onInterim: (live) => setChatInput(live),
+      onComplete: (hyps) => {
+        chatMicRef.current = null;
+        setChatMicOn(false);
+        if (hyps[0]) setChatInput(hyps[0]);
+      },
+      onError: () => {
+        chatMicRef.current = null;
+        setChatMicOn(false);
+      },
+    });
+    if (!ctrl) {
+      setErrorMsg(isPtUi ? 'Fala ao vivo disponível no Chrome/Edge/Safari.' : 'Live speech requires Chrome/Edge/Safari.');
+      return;
+    }
+    chatMicRef.current = ctrl;
+    setChatMicOn(true);
+  };
 
   const applyScenario = (sc: RandomScenario) => {
     setActiveScenario(sc);
@@ -185,6 +243,9 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
         ...prev,
         { role: 'assistant', content: data.reply, tip: data.tip },
       ]);
+      if (autoSpeakAi && data.reply) {
+        speakText(data.reply, lang);
+      }
     } catch (err: any) {
       setErrorMsg(err?.message || 'Error contacting AI');
     } finally {
@@ -283,9 +344,11 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
 
         <button className="btn btn-sm" onClick={() => setShowKeyBox((v) => !v)}>
           <KeyRound size={14} />{' '}
-          {apiKey.trim()
+          {hasGemini
             ? isPtUi
-              ? 'Gemini Ativo ✓'
+              ? serverHasAi && !apiKey.trim()
+                ? 'Gemini da Sala Ativo ✓'
+                : 'Gemini Ativo ✓'
               : 'Gemini Connected ✓'
             : isPtUi
               ? 'Conectar Gemini (Grátis)'
@@ -385,15 +448,24 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
               </select>
             </div>
 
-            <div className="row" style={{ gap: 6 }}>
+            <div className="row-wrap" style={{ gap: 6 }}>
+              <label className="row xs" style={{ gap: 5, cursor: 'pointer', padding: '4px 8px', borderRadius: 999, background: 'var(--surface-subtle)', border: '1px solid var(--border)' }}>
+                <input
+                  type="checkbox"
+                  checked={autoSpeakAi}
+                  onChange={(e) => setAutoSpeakAi(e.target.checked)}
+                />
+                <Volume2 size={12} /> {isPtUi ? 'Auto-voz' : 'Auto-voice'}
+              </label>
               <span className="pill pill-coop">{activeScenario.vibe}</span>
               <span className={`pill ${lang === 'en-CA' ? 'pill-ca' : 'pill-br'}`}>
-                <Bot size={12} /> {apiKey.trim() ? 'Gemini 3.5' : 'Smart Local'}
+                <Bot size={12} /> {hasGemini ? 'Gemini 3.5' : 'Smart Local'}
               </span>
             </div>
           </div>
 
           <div
+            ref={chatScrollRef}
             className="stack-sm"
             style={{
               maxHeight: 390,
@@ -437,15 +509,26 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
             ))}
           </div>
 
-          <form className="row" onSubmit={handleSendChat}>
+          <form className="row" style={{ gap: 8 }} onSubmit={handleSendChat}>
+            <button
+              type="button"
+              className={`btn btn-icon ${chatMicOn ? 'btn-ca' : ''}`}
+              onClick={toggleChatMic}
+              title={isPtUi ? 'Falar sua resposta no microfone' : 'Speak your reply with microphone'}
+              aria-label="Speak reply"
+            >
+              {chatMicOn ? <Square size={14} /> : <Mic size={15} />}
+            </button>
             <input
               className="input"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               placeholder={
-                lang === 'en-CA'
-                  ? 'Write a reply in Canadian English...'
-                  : 'Escreva uma mensagem em português...'
+                chatMicOn
+                  ? isPtUi ? 'Ouvindo você falar... clique em Parar quando terminar' : 'Listening... click Stop when done'
+                  : lang === 'en-CA'
+                    ? 'Write or speak a reply in Canadian English...'
+                    : 'Escreva ou fale uma mensagem em português...'
               }
             />
             <button type="submit" className="btn btn-primary" disabled={chatLoading || !chatInput.trim()}>

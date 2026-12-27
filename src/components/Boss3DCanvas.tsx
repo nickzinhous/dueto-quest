@@ -76,34 +76,41 @@ function buildBossVoxels(variant: BossDefinition['artVariant']): Voxel[] {
   ) => v.push({ x, y, z, size, color, part, glow });
 
   if (variant === 'nessie') {
-    // Misty Loch Ness Monster: S-curved armored aquatic dragon neck, snapping jaw, dorsal spikes & water humps
-    for (let i = 0; i < 11; i++) {
-      const t = i / 10;
-      const nx = Math.sin(t * Math.PI * 1.15) * 2.2 - 0.5;
-      const ny = 4.6 - t * 8.2;
-      const nz = Math.cos(t * Math.PI * 0.9) * 1.4;
-      add(nx, ny, nz, i % 2 === 0 ? '#1f7a68' : '#2aa68c', 'body', 1.45);
-      add(nx, ny, nz + 0.85, '#92e6cf', 'body', 0.9);
-      add(nx - 0.9, ny - 0.2, nz - 0.5, '#ffd866', 'flame', 0.65, true);
+    // Misty Loch Ness Monster: Rich arched aquatic dragon torso, double lake humps, wide horned head, toothed jaw & wave ring
+    for (let i = 0; i < 14; i++) {
+      const t = i / 13;
+      const nx = Math.sin(t * Math.PI * 1.15) * 2.5 - 0.6;
+      const ny = 5.0 - t * 8.8;
+      const nz = Math.cos(t * Math.PI * 0.85) * 1.5;
+      add(nx, ny, nz, i % 2 === 0 ? '#1b7261' : '#26a68c', 'body', 1.65);
+      add(nx, ny, nz + 0.95, '#99f6e4', 'body', 0.95);
+      add(nx - 1.15, ny - 0.15, nz - 0.4, i % 2 === 0 ? '#ffd866' : '#34d399', 'flame', 0.78, true);
     }
-    // Tail & aquatic humps
-    for (let a = -4; a <= 4; a++) {
-      add(a * 1.35, 5.2 + Math.sin(a) * 0.4, -2.2 + Math.cos(a) * 1.2, '#165a4e', 'limb', 1.3);
+    // Muscular submerged chest + two iconic Loch Ness humps rising out of water!
+    for (let a = -5; a <= 5; a++) {
+      const arch = Math.cos(a * 0.55) * 1.4;
+      add(a * 1.15, 5.1 - Math.abs(arch) * 0.85, -2.1 + Math.sin(a * 0.7) * 1.2, '#145348', 'limb', 1.45);
+      if (Math.abs(a) % 2 === 1) {
+        add(a * 1.15, 3.8 - Math.abs(arch) * 0.7, -2.3, '#5ef0c1', 'flame', 0.62, true);
+      }
     }
-    // Water ring base
-    for (let r = 0; r < 14; r++) {
-      const ang = (r / 14) * Math.PI * 2;
-      add(Math.cos(ang) * 5.2, 5.8, Math.sin(ang) * 4.2, '#67d4ff', 'ring', 0.72, true);
+    // Crashing Loch waves halo
+    for (let r = 0; r < 16; r++) {
+      const ang = (r / 16) * Math.PI * 2;
+      add(Math.cos(ang) * 5.8, 5.9, Math.sin(ang) * 4.5, r % 2 === 0 ? '#67d4ff' : '#2dd4a0', 'ring', 0.82, true);
     }
-    // Head + Horns + Glowing Emerald Eyes + Snapping Jaw
-    add(1.1, -4.1, 1.0, '#2dd4a0', 'head', 1.9);
-    add(2.4, -4.0, 1.5, '#249f7d', 'head', 1.45);
-    add(0.4, -5.5, 0.3, '#c8f1ff', 'head', 0.75);
-    add(1.6, -5.6, 0.2, '#c8f1ff', 'head', 0.75);
-    add(1.8, -4.4, 2.15, '#5ef0c1', 'eye', 0.55, true);
-    add(1.8, -4.4, 0.0, '#5ef0c1', 'eye', 0.55, true);
-    add(2.2, -2.9, 1.4, '#185f4d', 'jaw', 1.35);
-    add(3.0, -3.2, 1.6, '#ffffff', 'jaw', 0.42);
+    // Wide Armored Dragon Head + Curved Horns + Fin Frills + Glowing Emerald Eyes + Fanged Jaw
+    add(0.9, -4.3, 0.9, '#22b591', 'head', 2.25);
+    add(2.5, -4.2, 1.55, '#1d977a', 'head', 1.75);
+    add(3.6, -4.1, 1.9, '#2dd4a0', 'head', 1.2);
+    add(-0.2, -5.8, 0.1, '#cffafe', 'head', 0.85);
+    add(1.3, -6.0, 0.0, '#cffafe', 'head', 0.85);
+    add(-0.6, -4.5, -0.5, '#f6bd41', 'wing', 0.9, true);
+    add(1.9, -4.7, 2.45, '#5ef0c1', 'eye', 0.65, true);
+    add(1.9, -4.7, -0.15, '#5ef0c1', 'eye', 0.65, true);
+    add(2.3, -2.7, 1.5, '#134e4a', 'jaw', 1.55);
+    add(3.4, -3.1, 1.85, '#ffffff', 'jaw', 0.48);
+    add(2.6, -3.1, 2.15, '#ffffff', 'jaw', 0.44);
   } else if (variant === 'boitata') {
     // Boitatá: Massive coiled obsidian fire serpent with blazing ember spine & huge golden eyes
     for (let i = 0; i < 22; i++) {
@@ -348,23 +355,23 @@ export const Boss3DCanvas: React.FC<Boss3DCanvasProps> = ({
     st.shake = isCrit ? 15 : 9;
 
     const bloodColors = ['#ef4444', '#dc2626', '#ff2e54', '#b91c1c', '#991b1b'];
-    const burstCount = isCrit ? 42 : 28;
+    const burstCount = isCrit ? 56 : 36;
     for (let i = 0; i < burstCount; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const spd = 0.08 + Math.random() * (isCrit ? 0.34 : 0.24);
-      const isSpark = i < 8 && isCrit;
+      const spd = 0.09 + Math.random() * (isCrit ? 0.38 : 0.27);
+      const isSpark = i < 12 && isCrit;
       particlesRef.current.push({
-        x: (Math.random() - 0.5) * 2.5,
-        y: (Math.random() - 0.5) * 3.5 - 0.8,
-        z: (Math.random() - 0.5) * 2.0 + 1.0,
+        x: (Math.random() - 0.5) * 2.8,
+        y: (Math.random() - 0.5) * 3.8 - 0.8,
+        z: (Math.random() - 0.5) * 2.2 + 1.0,
         vx: Math.cos(ang) * spd,
-        vy: -0.14 - Math.random() * 0.28,
-        vz: Math.sin(ang) * spd + 0.08,
-        size: isSpark ? 0.55 : 0.42 + Math.random() * 0.55,
+        vy: -0.15 - Math.random() * 0.32,
+        vz: Math.sin(ang) * spd + 0.09,
+        size: isSpark ? 0.6 : 0.44 + Math.random() * 0.6,
         color: isSpark ? '#ffe066' : bloodColors[i % bloodColors.length],
         life: 0,
-        maxLife: 0.65 + Math.random() * 0.55,
-        gravity: isSpark ? 0.008 : 0.014,
+        maxLife: 0.72 + Math.random() * 0.62,
+        gravity: isSpark ? 0.008 : 0.015,
         kind: isSpark ? 'spark' : 'blood',
       });
     }
@@ -494,19 +501,34 @@ export const Boss3DCanvas: React.FC<Boss3DCanvasProps> = ({
       const cy = cssH * 0.53 + shakeY;
       const scale = Math.min(cssW, cssH) * 0.056;
 
-      // 3D Retro Perspective Arena Floor Grid + Glowing Pedestal Ring
+      // 3D Retro Perspective Arena Floor Grid + Glowing Pedestal Ring + Growing Crimson Blood Pool when Wounded!
       ctx.save();
-      ctx.strokeStyle = enraged ? 'rgba(255, 59, 92, 0.22)' : `${st.accent}2a`;
-      ctx.lineWidth = 1;
-      const floorY = cy + scale * 5.9;
+      ctx.strokeStyle = enraged ? 'rgba(255, 59, 92, 0.26)' : `${st.accent}30`;
+      ctx.lineWidth = 1.2;
+      const floorY = cy + scale * 5.95;
       ctx.beginPath();
-      ctx.ellipse(cx, floorY, scale * 6.8, scale * 1.85, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, floorY, scale * 7.2, scale * 1.95, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.beginPath();
-      ctx.ellipse(cx, floorY, scale * 4.4, scale * 1.15, 0, 0, Math.PI * 2);
-      ctx.fillStyle = enraged ? 'rgba(255, 38, 72, 0.16)' : `${st.accent}18`;
+      ctx.ellipse(cx, floorY, scale * 4.6, scale * 1.22, 0, 0, Math.PI * 2);
+      ctx.fillStyle = enraged ? 'rgba(255, 38, 72, 0.22)' : `${st.accent}1b`;
       ctx.fill();
       ctx.stroke();
+
+      // Dynamic growing pixel blood pool beneath wounded/bleeding/enraged boss!
+      if (hp <= 74 && hp > 0) {
+        const bleedFactor = Math.min(1, (75 - hp) / 55);
+        const poolRx = scale * (2.2 + bleedFactor * 4.2);
+        const poolRy = scale * (0.55 + bleedFactor * 1.05);
+        const bloodGrad = ctx.createRadialGradient(cx, floorY, 2, cx, floorY, poolRx);
+        bloodGrad.addColorStop(0, `rgba(185, 28, 28, ${0.42 + bleedFactor * 0.34})`);
+        bloodGrad.addColorStop(0.7, `rgba(220, 38, 38, ${0.22 + bleedFactor * 0.22})`);
+        bloodGrad.addColorStop(1, 'rgba(153, 27, 27, 0)');
+        ctx.fillStyle = bloodGrad;
+        ctx.beginPath();
+        ctx.ellipse(cx, floorY + 2, poolRx, poolRy, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
 
       // Camera rotation (smooth auto-orbit + mouse tilt + recoil tilt on hit!)
@@ -672,24 +694,53 @@ export const Boss3DCanvas: React.FC<Boss3DCanvasProps> = ({
       }
       ctx.shadowBlur = 0;
 
-      // Diagonal Glowing Energy Slash Arc across the 3D Boss on Hit!
+      // Diagonal Glowing Energy Slash + Expanding Shockwave Ring on Hit!
       if (st.slashTimer > 0.05) {
         const p = 1 - st.slashTimer;
         ctx.save();
         ctx.translate(cx, cy - scale * 0.4);
+        // Expanding crimson/gold impact shockwave ring
+        ctx.beginPath();
+        ctx.arc(0, 0, scale * (1.2 + p * 6.5), 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(255, 224, 102, ${st.slashTimer * 0.7})`;
+        ctx.lineWidth = 3 * st.slashTimer;
+        ctx.stroke();
+
+        // Main diagonal slash blade
         ctx.rotate(-0.62);
-        const len = cssW * 0.48 * (0.4 + p * 0.85);
+        const len = cssW * 0.52 * (0.4 + p * 0.88);
         const grad = ctx.createLinearGradient(-len / 2, 0, len / 2, 0);
         grad.addColorStop(0, 'rgba(255,255,255,0)');
-        grad.addColorStop(0.35, '#ffe066');
+        grad.addColorStop(0.32, '#ffe066');
         grad.addColorStop(0.5, '#ffffff');
-        grad.addColorStop(0.65, '#ff2e54');
+        grad.addColorStop(0.68, '#ff2e54');
         grad.addColorStop(1, 'rgba(255,46,84,0)');
         ctx.globalAlpha = st.slashTimer;
         ctx.fillStyle = grad;
         ctx.shadowColor = '#ff2e54';
-        ctx.shadowBlur = 18;
-        ctx.fillRect(-len / 2, -5, len, 10 * st.slashTimer);
+        ctx.shadowBlur = 20;
+        ctx.fillRect(-len / 2, -5.5, len, 11 * st.slashTimer);
+        ctx.restore();
+      }
+
+      // Crackling Red Lightning Arcs in Phase 4 ENRAGE (<= 25% HP!)
+      if (enraged && !st.shattered && Math.sin(t * 24) > 0.35) {
+        ctx.save();
+        ctx.strokeStyle = '#ff4d6d';
+        ctx.shadowColor = '#ff2e54';
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 2;
+        const side = Math.sin(t * 13) > 0 ? 1 : -1;
+        let lx = cx + side * scale * 4.2;
+        let ly = cy - scale * 4.5;
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        for (let seg = 0; seg < 4; seg++) {
+          lx += (Math.random() - 0.5) * 22 - side * 8;
+          ly += scale * 1.8;
+          ctx.lineTo(lx, ly);
+        }
+        ctx.stroke();
         ctx.restore();
       }
 

@@ -168,6 +168,7 @@ export default function App() {
         <FlashcardsView
           room={room}
           activePlayer={activePlayer}
+          uiLang={uiLang}
           initialDeck={selectedDeckJump}
           onClearInitialDeck={() => setSelectedDeckJump(null)}
           onAction={sendAction}
@@ -178,6 +179,7 @@ export default function App() {
         <StoriesView
           room={room}
           activePlayer={activePlayer}
+          uiLang={uiLang}
           initialStoryId={selectedStoryJump}
           onClearInitialStory={() => setSelectedStoryJump(null)}
           onAction={sendAction}

@@ -3,11 +3,13 @@ import {
   AlertTriangle,
   ArrowRight,
   BookOpen,
+  Check,
   CheckCircle2,
   Crown,
   Headphones,
   Keyboard,
   Mic,
+  Plus,
   RotateCcw,
   ShieldAlert,
   Sparkles,
@@ -15,7 +17,8 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { CefrLevel, PlayerId, RoomState } from '../types';
+import { CefrLevel, Flashcard, PlayerId, RoomState } from '../types';
+import { getTodayKey } from '../utils/srs';
 import { LevelTestQuestion } from '../data/levelTest';
 import { generateMatchmadeSession, generateRankedMatch } from '../data/rankedEngine';
 import {
@@ -121,6 +124,7 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
   const recTimerRef = useRef<number | null>(null);
 
   const [confirmExit, setConfirmExit] = useState(false);
+  const [savedMistakeIds, setSavedMistakeIds] = useState<Record<string, boolean>>({});
   const [result, setResult] = useState<{
     correct: number;
     total: number;
@@ -206,14 +210,63 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
     onClose();
   };
 
-  // Escape key closes modal cleanly
+  // Keyboard shortcuts: Escape closes, 1-4 picks option, Enter/ArrowRight advances, R replays audio!
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') requestClose();
+      if (e.key === 'Escape') {
+        requestClose();
+        return;
+      }
+      if (result || !currentQ || micListening || aiGrading) return;
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+      if (!isSpeakingQ && !isDictationQ) {
+        const num = Number(e.key);
+        if (num >= 1 && num <= currentQ.options.length) {
+          playSfx('click');
+          setAnswers((prev) => ({ ...prev, [currentQ.id]: num - 1 }));
+          return;
+        }
+      }
+      if ((e.key === 'r' || e.key === 'R') && (currentQ.audioText || currentQ.speakingTarget)) {
+        speakText(currentQ.audioText || currentQ.speakingTarget!, lang);
+        return;
+      }
+      if ((e.key === 'Enter' || e.key === 'ArrowRight') && isQuestionAnswered(currentQ) && idx < questions.length - 1) {
+        e.preventDefault();
+        stopSpeaking();
+        setIdx((i) => i + 1);
+      } else if (e.key === 'ArrowLeft' && idx > 0) {
+        e.preventDefault();
+        stopSpeaking();
+        setIdx((i) => Math.max(0, i - 1));
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [result, answeredCount, confirmExit]);
+  }, [result, answeredCount, confirmExit, currentQ, idx, micListening, aiGrading, answers, dictationMap, speakingMap]);
+
+  const handleSaveMistakeToCards = async (q: LevelTestQuestion) => {
+    const correctAns = q.speakingTarget || q.dictationTarget || q.options[q.answerIndex] || '';
+    if (!correctAns) return;
+    const card: Flashcard = {
+      id: `ranked_err_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      lang,
+      deck: 'Caderno de Erros',
+      level: q.level,
+      front: q.audioText || q.speakingTarget || q.prompt.slice(0, 90),
+      back: correctAns,
+      example: correctAns,
+      exampleTranslation: q.explanation || q.speakingTranslation || '',
+      note: `Erro na Ranqueada (${getSkillLabel(q.skill, isPt)} · ${q.level})`,
+      createdBy: activePlayer,
+      srs: { easeFactor: 2.5, interval: 0, repetitions: 0, dueDate: getTodayKey() },
+    };
+    await onAction('ADD_CARD', { targetPlayerId: activePlayer, card, authorId: activePlayer });
+    setSavedMistakeIds((prev) => ({ ...prev, [q.id]: true }));
+    playSfx('correct');
+  };
 
   const handleRestart = () => {
     stopSpeaking();
@@ -528,6 +581,44 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
                   className="progress-fill coop"
                   style={{ width: `${Math.round(((idx + 1) / questions.length) * 100)}%` }}
                 />
+              </div>
+              <div className="row-wrap" style={{ gap: 5 }}>
+                {questions.map((q, qi) => {
+                  const done = isQuestionAnswered(q);
+                  const active = qi === idx;
+                  return (
+                    <button
+                      key={q.id}
+                      type="button"
+                      disabled={micListening || aiGrading}
+                      onClick={() => {
+                        stopSpeaking();
+                        setIdx(qi);
+                      }}
+                      className="mono"
+                      style={{
+                        width: 24,
+                        height: 22,
+                        borderRadius: 7,
+                        fontSize: 11,
+                        fontWeight: 800,
+                        border: active ? '1.5px solid var(--coop)' : '1px solid var(--border-strong)',
+                        background: active
+                          ? 'var(--coop-soft)'
+                          : done
+                            ? 'var(--success-soft)'
+                            : 'var(--surface-subtle)',
+                        color: active ? 'var(--coop)' : done ? 'var(--success)' : 'var(--ink-soft)',
+                        padding: 0,
+                      }}
+                    >
+                      {qi + 1}
+                    </button>
+                  );
+                })}
+                <span className="xs muted desktop-only" style={{ marginLeft: 'auto', fontSize: 11 }}>
+                  {isPt ? 'Atalhos: 1–4 responder · Enter avançar' : 'Keys: 1–4 answer · Enter next'}
+                </span>
               </div>
             </div>
 
@@ -1112,9 +1203,30 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
                   >
                     <div className="row-between xs">
                       <strong>#{i + 1} · {q.level} · {getSkillLabel(q.skill, isPt)}</strong>
-                      <span style={{ color: ok ? 'var(--success)' : 'var(--danger)', fontWeight: 800 }}>
-                        {ok ? '✓' : '✕'}
-                      </span>
+                      <div className="row" style={{ gap: 6 }}>
+                        {!ok && (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            style={{ padding: '2px 7px', fontSize: 11 }}
+                            disabled={Boolean(savedMistakeIds[q.id])}
+                            onClick={() => handleSaveMistakeToCards(q)}
+                          >
+                            {savedMistakeIds[q.id] ? (
+                              <>
+                                <Check size={11} /> {isPt ? 'Salvo' : 'Saved'}
+                              </>
+                            ) : (
+                              <>
+                                <Plus size={11} /> {isPt ? 'Salvar nos Cards' : 'Save Card'}
+                              </>
+                            )}
+                          </button>
+                        )}
+                        <span style={{ color: ok ? 'var(--success)' : 'var(--danger)', fontWeight: 800 }}>
+                          {ok ? '✓' : '✕'}
+                        </span>
+                      </div>
                     </div>
                     {q.audioText && <div className="xs muted" style={{ fontStyle: 'italic' }}>“{q.audioText}”</div>}
                     {q.speakingTarget ? (

@@ -1,10 +1,13 @@
 services:
   - type: web
-    name: dueto-b2-hub
+    name: dueto-quest
     runtime: node
     plan: free
     buildCommand: npm install && npm run build
     startCommand: node server/index.js
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
+      - key: GEMINI_API_KEY
+        sync: false

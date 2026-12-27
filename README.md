@@ -19,6 +19,18 @@
   - **Calendário 2027 estilo GitHub** + gráficos de ritmo (7d/14d), Radar das 5 Habilidades e Curva de Evolução.
   - **IA Tutor** integrado com Gemini API.
 
+## Colocar Online Grátis para Seus Amigos (com IA + Boss Raid Ao Vivo!)
+
+> **Por que não no GitHub Pages?** O GitHub Pages hospeda só páginas estáticas (sem servidor Node.js), então lá não roda o sincronismo em tempo real entre amigos, nem o Boss Raid compartilhado, nem o backend do Gemini IA.
+>
+> **A solução grátis de 1 clique é o Render conectado direto a este GitHub:**
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/nickzinhous/dueto-quest)
+
+1. Clique no botão **Deploy to Render** acima (crie conta grátis entrando com seu GitHub).
+2. Quando o Render pedir a variável **`GEMINI_API_KEY`**, cole sua chave gratuita do [Google AI Studio](https://aistudio.google.com/apikey) — assim **todos os seus amigos já entram com a IA funcionando automaticamente**, sem precisar configurar chave!
+3. Ao finalizar o build (~2 min), o Render gera um link público `https://dueto-quest.onrender.com` — mande para o Struam e seus amigos! Cada um cria seu perfil e todos ficam sincronizados ao vivo.
+
 ## Como Rodar Localmente
 
 ```bash

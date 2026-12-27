@@ -6,6 +6,16 @@ export async function fetchRoom(roomCode: string): Promise<RoomState> {
   return res.json();
 }
 
+export async function putRoom(roomCode: string, state: RoomState): Promise<RoomState> {
+  const res = await fetch(`/api/rooms/${encodeURIComponent(roomCode)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(state),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
 export async function dispatchRoomAction(
   roomCode: string,
   type: string,

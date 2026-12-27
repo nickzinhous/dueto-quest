@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Copy, Link2, Lock, RefreshCw, RotateCcw, X } from 'lucide-react';
+import { Check, Copy, Download, Link2, Lock, RefreshCw, RotateCcw, Upload, X } from 'lucide-react';
 import { PlayerId, RoomState } from '../types';
+import { putRoom } from '../utils/api';
 
 interface SettingsModalProps {
   room: RoomState;
@@ -29,6 +30,34 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [backupMsg, setBackupMsg] = useState<string | null>(null);
+
+  const handleExportBackup = () => {
+    const blob = new Blob([JSON.stringify(room, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `dueto-quest-${roomCode}-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setBackupMsg('Backup baixado com sucesso!');
+    setTimeout(() => setBackupMsg(null), 2500);
+  };
+
+  const handleImportBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as RoomState;
+      if (!parsed?.players) throw new Error('Arquivo inválido');
+      await putRoom(roomCode, { ...parsed, roomCode });
+      setBackupMsg('Sala restaurada com sucesso! Atualizando...');
+      setTimeout(() => window.location.reload(), 800);
+    } catch {
+      setBackupMsg('Erro: arquivo de backup inválido.');
+    }
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -162,6 +191,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
             <div className="mono xs muted" style={{ wordBreak: 'break-all', userSelect: 'all' }}>
               {roomInviteUrl}
+            </div>
+          </div>
+
+          <div className="card-subtle row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
+            <div>
+              <strong className="small">Backup da Sala (JSON)</strong>
+              <div className="xs muted">
+                {backupMsg || 'Baixe ou restaure todo o progresso dos amigos (perfis, cards, Boss e histórico).'}
+              </div>
+            </div>
+            <div className="row" style={{ gap: 6 }}>
+              <button type="button" className="btn btn-sm" onClick={handleExportBackup}>
+                <Download size={13} /> Exportar
+              </button>
+              <label className="btn btn-sm" style={{ cursor: 'pointer', margin: 0 }}>
+                <Upload size={13} /> Restaurar
+                <input type="file" accept="application/json" style={{ display: 'none' }} onChange={handleImportBackup} />
+              </label>
             </div>
           </div>
 

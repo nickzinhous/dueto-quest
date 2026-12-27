@@ -297,23 +297,41 @@ export const TrailView: React.FC<TrailViewProps> = ({
           </div>
         </div>
 
-        {/* 5 LIVE SKILL RATINGS (SINGLE CLEAN ROW ON DESKTOP!) */}
+        {/* 5 LIVE SKILL RATINGS — CLICK ANY SKILL TO FOCUS THAT QUEUE! */}
         <div className="grid-5">
           {ALL_SKILLS.map((sk) => {
             const val = mySkills[sk];
             const rInfo = getRankInfo(val);
             const isWeak = sk === weakestSkill;
+            const isPicked = selectedSkill === sk;
             return (
-              <div
+              <button
                 key={sk}
+                type="button"
+                onClick={() => {
+                  playSfx('click');
+                  setSelectedSkill(isPicked ? 'overall' : sk);
+                }}
                 style={{
+                  textAlign: 'left',
                   padding: '10px 10px',
                   borderRadius: 14,
-                  background: isWeak ? 'rgba(246, 189, 65, 0.16)' : 'rgba(14, 18, 34, 0.68)',
+                  background: isPicked
+                    ? 'rgba(155, 123, 255, 0.24)'
+                    : isWeak
+                      ? 'rgba(246, 189, 65, 0.16)'
+                      : 'rgba(14, 18, 34, 0.68)',
                   backdropFilter: 'blur(8px)',
-                  border: isWeak ? '1.5px solid var(--coop)' : '1px solid rgba(255,255,255,0.14)',
+                  border: isPicked
+                    ? '1.5px solid var(--voice)'
+                    : isWeak
+                      ? '1.5px solid var(--coop)'
+                      : '1px solid rgba(255,255,255,0.14)',
                   minWidth: 0,
+                  cursor: 'pointer',
+                  transition: 'transform 0.15s ease, border-color 0.15s ease',
                 }}
+                title={isPt ? 'Clique para focar a fila nesta habilidade' : 'Click to focus Ranked queue on this skill'}
               >
                 <div className="row-between" style={{ gap: 4, fontSize: 11.5 }}>
                   <span style={{ fontWeight: 700, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{getSkillLabel(sk, isPt)}</span>
@@ -321,15 +339,17 @@ export const TrailView: React.FC<TrailViewProps> = ({
                     {val}
                   </span>
                 </div>
-                <div className="row-between xs" style={{ marginTop: 4, opacity: 0.85 }}>
+                <div className="row-between xs" style={{ marginTop: 4, opacity: 0.85, color: 'rgba(244,247,255,0.85)' }}>
                   <span>{isPt ? rInfo.divisionLabelPt : rInfo.divisionLabelEn}</span>
-                  {isWeak && (
+                  {isPicked ? (
+                    <span style={{ color: '#c4b5fd', fontWeight: 800 }}>✓</span>
+                  ) : isWeak ? (
                     <span style={{ color: 'var(--coop)', fontWeight: 800 }}>
                       {isPt ? 'Foco' : 'Focus'}
                     </span>
-                  )}
+                  ) : null}
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>

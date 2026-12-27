@@ -1,4 +1,4 @@
-export type SfxKind = 'click' | 'correct' | 'wrong' | 'chest' | 'victory';
+export type SfxKind = 'click' | 'correct' | 'wrong' | 'chest' | 'victory' | 'bossSlash' | 'bossCrit' | 'bossRoar';
 
 let muted = typeof window !== 'undefined' && localStorage.getItem('dueto_sfx_muted') === '1';
 
@@ -54,6 +54,38 @@ export function playSfx(kind: SfxKind): void {
       [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) =>
         note(f, i * 0.085, 0.25, 'triangle', 0.09)
       );
+    } else if (kind === 'bossSlash') {
+      // Crisp sword slash sweep + thud
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(720, now);
+      osc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
+      g.gain.setValueAtTime(0.08, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.17);
+      note(140, 0.03, 0.11, 'triangle', 0.11);
+    } else if (kind === 'bossCrit') {
+      // Heavy critical hit: bass impact + bright metallic double chime
+      note(115, 0, 0.18, 'sawtooth', 0.12);
+      note(880, 0.04, 0.15, 'triangle', 0.09);
+      note(1318.5, 0.1, 0.22, 'triangle', 0.1);
+    } else if (kind === 'bossRoar') {
+      // Deep monster counter-attack growl
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(150, now);
+      osc.frequency.exponentialRampToValueAtTime(62, now + 0.34);
+      g.gain.setValueAtTime(0.08, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.38);
     }
   } catch {
     // ignore autoplay restriction

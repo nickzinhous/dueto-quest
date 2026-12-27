@@ -24,10 +24,12 @@ import {
   speakText,
 } from '../utils/speech';
 import { playSfx, triggerRewardFx } from '../utils/gameFx';
+import { UiLang } from '../utils/i18n';
 
 interface FlashcardsViewProps {
   room: RoomState;
   activePlayer: PlayerId;
+  uiLang?: UiLang;
   initialDeck?: string | null;
   onClearInitialDeck?: () => void;
   onAction: (type: string, payload: Record<string, unknown>) => Promise<unknown>;
@@ -36,10 +38,12 @@ interface FlashcardsViewProps {
 export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
   room,
   activePlayer,
+  uiLang = 'pt',
   initialDeck,
   onClearInitialDeck,
   onAction,
 }) => {
+  const isPt = uiLang === 'pt';
   const me = room.players[activePlayer];
   const friends = useMemo(
     () => Object.values(room.players).filter((p) => p.id !== activePlayer),
@@ -514,7 +518,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
                       style={{ width: '100%', padding: '12px 16px' }}
                       onClick={() => setFlipped(true)}
                     >
-                      Show Answer <span className="xs" style={{ opacity: 0.7 }}>(Space)</span>
+                      {isPt ? 'Mostrar Resposta' : 'Show Answer'} <span className="xs" style={{ opacity: 0.7 }}>(Space)</span>
                     </button>
                   ) : (
                     <div
@@ -526,10 +530,10 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
                     >
                       {(
                         [
-                          { id: 'again', label: 'Again', keyHint: '1' },
-                          { id: 'hard', label: 'Hard', keyHint: '2' },
-                          { id: 'good', label: 'Good', keyHint: '3' },
-                          { id: 'easy', label: 'Easy', keyHint: '4' },
+                          { id: 'again', label: isPt ? 'Errei' : 'Again', keyHint: '1' },
+                          { id: 'hard', label: isPt ? 'Difícil' : 'Hard', keyHint: '2' },
+                          { id: 'good', label: isPt ? 'Bom' : 'Good', keyHint: '3' },
+                          { id: 'easy', label: isPt ? 'Fácil' : 'Easy', keyHint: '4' },
                         ] as { id: ReviewRating; label: string; keyHint: string }[]
                       ).map((r) => (
                         <button

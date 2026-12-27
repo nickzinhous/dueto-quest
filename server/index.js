@@ -38,7 +38,12 @@ function broadcastRoom(roomCode, state) {
 }
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'dueto-sync', time: new Date().toISOString() });
+  res.json({
+    ok: true,
+    service: 'dueto-sync',
+    aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    time: new Date().toISOString(),
+  });
 });
 
 // Get or initialize a room
