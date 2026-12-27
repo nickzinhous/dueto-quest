@@ -16,6 +16,7 @@ import {
   Search,
   Sparkles,
   Volume2,
+  X,
 } from 'lucide-react';
 import { CefrLevel, Flashcard, LangCode, PlayerId, RoomState, Story, StoryGlossaryItem } from '../types';
 import { BUILTIN_STORIES } from '../data/stories';
@@ -356,12 +357,12 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
 
     return (
       <div className="stack-md">
-        {/* STICKY READER CONTROL BAR */}
+        {/* STICKY READER CONTROL BAR (Compact non-intrusive bar on mobile!) */}
         <div
-          className="card row-between"
+          className="card row-between story-reader-bar"
           style={{ padding: '10px 14px', flexWrap: 'wrap', gap: 10, position: 'sticky', top: 58, zIndex: 20 }}
         >
-          <div className="row-wrap" style={{ gap: 8 }}>
+          <div className="row-wrap story-reader-bar-left" style={{ gap: 8 }}>
             <button
               className="btn btn-sm"
               onClick={() => {
@@ -369,18 +370,18 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
                 setSelectedStoryId(null);
               }}
             >
-              <ArrowLeft size={14} /> {isPt ? 'Biblioteca' : 'Library'}
+              <ArrowLeft size={15} /> {isPt ? 'Biblioteca' : 'Library'}
             </button>
 
             {/* 3 READING MODES: IMERSÃO · BILÍNGUE · FOCO ZEN */}
-            <div className="tabs">
+            <div className="tabs story-mode-tabs">
               <button
                 className={`tab-btn ${readMode === 'immersion' ? 'active' : ''}`}
                 style={{ padding: '4px 10px', fontSize: 12 }}
                 onClick={() => setReadMode('immersion')}
                 title={isPt ? 'Texto limpo — clique no parágrafo para espiar tradução' : 'Clean text — click paragraph to peek translation'}
               >
-                <Eye size={12} style={{ verticalAlign: '-1px', marginRight: 4 }} />
+                <Eye size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
                 {isPt ? 'Imersão' : 'Immersion'}
               </button>
               <button
@@ -389,7 +390,7 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
                 onClick={() => setReadMode('bilingual')}
                 title={isPt ? 'Original + tradução lado a lado' : 'Original + paired translation'}
               >
-                <Columns2 size={12} style={{ verticalAlign: '-1px', marginRight: 4 }} />
+                <Columns2 size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
                 {isPt ? 'Bilíngue' : 'Bilingual'}
               </button>
               <button
@@ -398,25 +399,25 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
                 onClick={() => setReadMode('focus')}
                 title={isPt ? 'Modo Zen: um parágrafo focado por vez (← → Espaço)' : 'Zen Mode: one focused paragraph at a time'}
               >
-                <Focus size={12} style={{ verticalAlign: '-1px', marginRight: 4 }} />
-                {isPt ? 'Foco Zen' : 'Zen Focus'}
+                <Focus size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                {isPt ? 'Zen' : 'Zen'}
               </button>
             </div>
           </div>
 
-          <div className="row-wrap" style={{ gap: 6 }}>
+          <div className="row-wrap story-reader-bar-right" style={{ gap: 6 }}>
             <button
               className={`btn btn-sm ${readingParaIdx !== null ? 'btn-primary' : 'btn-gold'}`}
               onClick={() =>
                 readingParaIdx !== null ? stopStoryAudio() : playFromParagraph(activeStory, readMode === 'focus' ? focusIdx : 0)
               }
             >
-              {readingParaIdx !== null ? <Pause size={13} /> : <Play size={13} />}
+              {readingParaIdx !== null ? <Pause size={14} /> : <Play size={14} />}
               {readingParaIdx !== null ? (isPt ? 'Parar' : 'Stop') : isPt ? 'Ouvir' : 'Listen'}
             </button>
 
             <select
-              className="select"
+              className="select story-rate-select"
               style={{ width: 'auto', padding: '5px 8px', fontSize: 12 }}
               value={audioRate}
               onChange={(e) => setAudioRate(Number(e.target.value))}
@@ -429,7 +430,7 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
             </select>
 
             {/* Paper Theme Switcher (Auto / Sépia / Noturno) */}
-            <div className="row" style={{ gap: 3 }}>
+            <div className="row" style={{ gap: 6 }}>
               {(
                 [
                   { id: 'auto', bg: 'var(--surface-elevated)', title: isPt ? 'Tema padrão' : 'Default' },
@@ -440,7 +441,9 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
                 <button
                   key={pt.id}
                   type="button"
+                  className="story-paper-dot"
                   title={pt.title}
+                  aria-label={pt.title}
                   onClick={() => setPaperTheme(pt.id)}
                   style={{
                     width: 22,
@@ -476,7 +479,7 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
         {/* READER CANVAS + WORD LENS */}
         <div className={readMode === 'focus' ? 'stack-md' : 'reader-grid'}>
           <article
-            className="card stack-md"
+            className="card stack-md story-article"
             style={{
               padding: readMode === 'focus' ? '28px 30px' : '26px 28px',
               maxWidth: readMode === 'focus' ? 780 : undefined,
@@ -524,7 +527,7 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
                   <span className="mono">
                     {isPt ? `Parágrafo ${focusIdx + 1} de ${totalParas}` : `Paragraph ${focusIdx + 1} of ${totalParas}`}
                   </span>
-                  <span>{isPt ? 'Teclas: ← → navegar · Espaço ouvir' : 'Keys: ← → navigate · Space listen'}</span>
+                  <span className="desktop-only">{isPt ? 'Teclas: ← → navegar · Espaço ouvir' : 'Keys: ← → navigate · Space listen'}</span>
                 </div>
 
                 <div
@@ -556,26 +559,26 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
                   </div>
                 )}
 
-                <div className="row-between" style={{ paddingTop: 6 }}>
+                <div className="row-between story-focus-nav" style={{ paddingTop: 6, gap: 8 }}>
                   <button
                     className="btn btn-sm"
                     disabled={focusIdx === 0}
                     onClick={() => setFocusIdx((i) => Math.max(0, i - 1))}
                   >
-                    <ArrowLeft size={14} /> {isPt ? 'Anterior' : 'Prev'}
+                    <ArrowLeft size={15} /> {isPt ? 'Anterior' : 'Prev'}
                   </button>
                   <button
                     className="btn btn-primary btn-sm"
                     onClick={() => speakText(activeStory.paragraphs[focusIdx].text, activeStory.lang, { rate: audioRate })}
                   >
-                    <Volume2 size={14} /> {isPt ? 'Ouvir Parágrafo' : 'Hear Paragraph'}
+                    <Volume2 size={15} /> {isPt ? 'Ouvir' : 'Hear'}
                   </button>
                   <button
                     className="btn btn-sm btn-gold"
                     disabled={focusIdx >= totalParas - 1}
                     onClick={() => setFocusIdx((i) => Math.min(totalParas - 1, i + 1))}
                   >
-                    {isPt ? 'Próximo' : 'Next'} <ArrowRight size={14} />
+                    {isPt ? 'Próximo' : 'Next'} <ArrowRight size={15} />
                   </button>
                 </div>
               </div>
@@ -807,6 +810,70 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
             </aside>
           )}
         </div>
+
+        {/* INSTANT MOBILE BOTTOM SHEET FOR WORD LENS WHEN TAPPING AN UNDERLINED WORD */}
+        {selectedGloss && (
+          <div
+            className="mobile-sheet-backdrop story-gloss-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label={isPt ? 'Lupa de Palavras' : 'Word Lens'}
+            onClick={() => setSelectedGloss(null)}
+          >
+            <div className="mobile-sheet" onClick={(e) => e.stopPropagation()}>
+              <div className="mobile-sheet-handle" aria-hidden="true" />
+              <div className="mobile-sheet-header">
+                <div className="row" style={{ gap: 8, minWidth: 0 }}>
+                  <strong style={{ fontSize: 20 }}>{selectedGloss.term}</strong>
+                  <span className={`pill ${isBr ? 'pill-br' : 'pill-ca'}`}>
+                    {selectedGloss.level}
+                  </span>
+                </div>
+                <div className="row" style={{ gap: 6 }}>
+                  <button
+                    type="button"
+                    className="btn btn-icon"
+                    aria-label="Ouvir pronúncia"
+                    onClick={() => speakText(selectedGloss.term, activeStory.lang)}
+                  >
+                    <Volume2 size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-icon btn-ghost"
+                    aria-label="Fechar"
+                    onClick={() => setSelectedGloss(null)}
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="stack-sm">
+                <div style={{ fontSize: 16, fontWeight: 600 }}>{selectedGloss.meaning}</div>
+                {selectedGloss.note && <p className="small muted" style={{ margin: 0 }}>{selectedGloss.note}</p>}
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ width: '100%', minHeight: 48, fontSize: 15 }}
+                disabled={Boolean(savedTerms[selectedGloss.term])}
+                onClick={() => handleSaveGlossaryToCards(activeStory, selectedGloss)}
+              >
+                {savedTerms[selectedGloss.term] ? (
+                  <>
+                    <Check size={16} /> {isPt ? 'Salvo nos Flashcards' : 'Saved to Flashcards'}
+                  </>
+                ) : (
+                  <>
+                    <Plus size={16} /> {isPt ? 'Salvar nos Flashcards' : 'Save to Flashcards'}
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -828,14 +895,14 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
           </p>
         </div>
 
-        <div className="row-wrap" style={{ gap: 8 }}>
+        <div className="row-wrap story-lib-actions" style={{ gap: 8 }}>
           {nextUnreadStory && (
-            <button className="btn btn-gold btn-sm" onClick={() => setSelectedStoryId(nextUnreadStory.id)}>
-              <BookOpen size={14} /> {isPt ? 'Continuar Leitura' : 'Continue Reading'}
+            <button className="btn btn-gold btn-sm story-lib-btn" onClick={() => setSelectedStoryId(nextUnreadStory.id)}>
+              <BookOpen size={15} /> {isPt ? 'Continuar Leitura' : 'Continue Reading'}
             </button>
           )}
-          <button className="btn btn-sm" onClick={() => setShowWriteForm((v) => !v)}>
-            <Plus size={14} /> {isPt ? 'Escrever História' : 'Write Story'}
+          <button className="btn btn-sm story-lib-btn" onClick={() => setShowWriteForm((v) => !v)}>
+            <Plus size={15} /> {isPt ? 'Escrever História' : 'Write Story'}
           </button>
         </div>
       </div>
@@ -889,19 +956,19 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
 
       {/* Search + Compact Filters */}
       <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
-        <div className="row-wrap" style={{ gap: 8, flex: 1 }}>
-          <div style={{ position: 'relative', minWidth: 200, flex: '1 1 200px', maxWidth: 300 }}>
-            <Search size={14} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-soft)' }} />
+        <div className="row-wrap story-search-row" style={{ gap: 8, flex: 1 }}>
+          <div className="story-search-wrap" style={{ position: 'relative', minWidth: 200, flex: '1 1 200px', maxWidth: 300 }}>
+            <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-soft)' }} />
             <input
               className="input"
-              style={{ paddingLeft: 32, paddingTop: 7, paddingBottom: 7, fontSize: 13 }}
+              style={{ paddingLeft: 36, paddingTop: 7, paddingBottom: 7, fontSize: 13 }}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={isPt ? 'Buscar história ou clássico...' : 'Search story or classic...'}
             />
           </div>
 
-          <div className="tabs">
+          <div className="tabs story-lang-tabs">
             <button className={`tab-btn ${langFilter === 'mine' ? 'active' : ''}`} onClick={() => setLangFilter('mine')}>
               {isPt ? 'Meu Idioma' : 'My Track'}
             </button>

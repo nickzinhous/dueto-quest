@@ -148,16 +148,16 @@ export const LevelTestModal: React.FC<LevelTestModalProps> = ({
   return (
     <div className="modal-backdrop" onClick={() => { stopSpeaking(); onClose(); }}>
       <div
-        className="modal-card stack-md"
+        className="modal-card quiz-modal-card"
         style={{ maxWidth: 720, width: '100%' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top bar */}
-        <div className="row-between">
-          <div className="row" style={{ gap: 8 }}>
-            <Award size={18} color="var(--coop)" />
-            <strong style={{ fontSize: 17 }}>
-              {isPt ? 'Teste Real de Nível (A1 → C1)' : 'Real CEFR Level Test (A1 → C1)'}
+        <div className="row-between quiz-modal-header">
+          <div className="row" style={{ gap: 8, minWidth: 0 }}>
+            <Award size={18} color="var(--coop)" style={{ flexShrink: 0 }} />
+            <strong style={{ fontSize: 16.5 }}>
+              {isPt ? 'Exame de Nível (A1 → C1)' : 'CEFR Level Exam (A1 → C1)'}
             </strong>
           </div>
           <button
@@ -165,9 +165,11 @@ export const LevelTestModal: React.FC<LevelTestModalProps> = ({
             onClick={() => { stopSpeaking(); onClose(); }}
             aria-label="Close"
           >
-            <X size={16} />
+            <X size={18} />
           </button>
         </div>
+
+        <div className="quiz-modal-body">
 
         {/* PHASE 1: INTRO */}
         {phase === 'intro' && (
@@ -340,7 +342,7 @@ export const LevelTestModal: React.FC<LevelTestModalProps> = ({
                 return (
                   <button
                     key={optIdx}
-                    className={`btn ${selected ? 'btn-primary' : ''}`}
+                    className={`btn quiz-option-btn ${selected ? 'btn-primary' : ''}`}
                     style={{
                       width: '100%',
                       justifyContent: 'flex-start',
@@ -363,40 +365,6 @@ export const LevelTestModal: React.FC<LevelTestModalProps> = ({
                   </button>
                 );
               })}
-            </div>
-
-            <div className="row-between" style={{ paddingTop: 6 }}>
-              <button
-                className="btn btn-sm btn-ghost"
-                disabled={idx === 0}
-                onClick={() => {
-                  stopSpeaking();
-                  setIdx((i) => Math.max(0, i - 1));
-                }}
-              >
-                ← {isPt ? 'Anterior' : 'Back'}
-              </button>
-
-              {idx < questions.length - 1 ? (
-                <button
-                  className="btn btn-primary"
-                  disabled={answers[currentQ.id] === undefined}
-                  onClick={() => {
-                    stopSpeaking();
-                    setIdx((i) => i + 1);
-                  }}
-                >
-                  {isPt ? 'Próxima' : 'Next'} <ArrowRight size={15} />
-                </button>
-              ) : (
-                <button
-                  className="btn btn-gold"
-                  disabled={answers[currentQ.id] === undefined || saving}
-                  onClick={finishExam}
-                >
-                  <CheckCircle2 size={15} /> {isPt ? 'Finalizar & Ver Meu Nível' : 'Finish & See My Level'}
-                </button>
-              )}
             </div>
           </div>
         )}
@@ -469,7 +437,7 @@ export const LevelTestModal: React.FC<LevelTestModalProps> = ({
             </div>
 
             {/* Per-tier summary */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
+            <div className="exam-tier-grid">
               {(['A1', 'A2', 'B1', 'B2', 'C1'] as CefrLevel[]).map((lvl) => {
                 const t = evaluation.tierScores[lvl];
                 const passed = t.total > 0 && t.correct / t.total >= 0.66;
@@ -479,7 +447,7 @@ export const LevelTestModal: React.FC<LevelTestModalProps> = ({
                     className="card-subtle"
                     style={{
                       textAlign: 'center',
-                      padding: '8px 4px',
+                      padding: '10px 6px',
                       borderColor: passed ? 'var(--success)' : undefined,
                     }}
                   >
@@ -496,12 +464,12 @@ export const LevelTestModal: React.FC<LevelTestModalProps> = ({
                 className="btn btn-sm btn-ghost"
                 onClick={() => setShowReview((v) => !v)}
               >
-                {showReview ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                {showReview ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                 {isPt ? 'Ver gabarito e explicações' : 'Review answers & explanations'}
               </button>
 
               {showReview && (
-                <div className="stack-sm" style={{ marginTop: 10, maxHeight: 240, overflowY: 'auto' }}>
+                <div className="quiz-review-list" style={{ marginTop: 10 }}>
                   {questions.map((q, i) => {
                     const userAns = answers[q.id];
                     const ok = userAns === q.answerIndex;
@@ -511,7 +479,7 @@ export const LevelTestModal: React.FC<LevelTestModalProps> = ({
                         className="card-subtle stack-sm"
                         style={{
                           gap: 4,
-                          padding: 10,
+                          padding: 12,
                           borderLeft: `3px solid ${ok ? 'var(--success)' : 'var(--danger)'}`,
                         }}
                       >
@@ -533,15 +501,55 @@ export const LevelTestModal: React.FC<LevelTestModalProps> = ({
                 </div>
               )}
             </div>
+          </div>
+        )}
+        </div>
 
-            <div className="row-between">
-              <button className="btn btn-sm" onClick={startExam}>
-                <RotateCcw size={13} /> {isPt ? 'Fazer outro teste' : 'Retake fresh test'}
+        {/* STICKY MOBILE / CLEAN DESKTOP ACTION FOOTER */}
+        {phase === 'exam' && currentQ && (
+          <div className="quiz-modal-footer">
+            <button
+              className="btn btn-sm btn-ghost"
+              disabled={idx === 0}
+              onClick={() => {
+                stopSpeaking();
+                setIdx((i) => Math.max(0, i - 1));
+              }}
+            >
+              ← {isPt ? 'Anterior' : 'Back'}
+            </button>
+
+            {idx < questions.length - 1 ? (
+              <button
+                className="btn btn-primary quiz-primary-next"
+                disabled={answers[currentQ.id] === undefined}
+                onClick={() => {
+                  stopSpeaking();
+                  setIdx((i) => i + 1);
+                }}
+              >
+                {isPt ? 'Próxima' : 'Next'} <ArrowRight size={15} />
               </button>
-              <button className="btn btn-gold" onClick={onClose}>
-                {isPt ? 'Usar meu novo Rating →' : 'Continue with new Rating →'}
+            ) : (
+              <button
+                className="btn btn-gold quiz-primary-next"
+                disabled={answers[currentQ.id] === undefined || saving}
+                onClick={finishExam}
+              >
+                <CheckCircle2 size={15} /> {isPt ? 'Ver Meu Nível' : 'See My Level'}
               </button>
-            </div>
+            )}
+          </div>
+        )}
+
+        {phase === 'result' && evaluation && (
+          <div className="quiz-modal-footer">
+            <button className="btn btn-sm" onClick={startExam}>
+              <RotateCcw size={14} /> {isPt ? 'Refazer' : 'Retake'}
+            </button>
+            <button className="btn btn-gold quiz-primary-next" onClick={onClose}>
+              {isPt ? 'Usar novo Rating →' : 'Use new Rating →'}
+            </button>
           </div>
         )}
       </div>

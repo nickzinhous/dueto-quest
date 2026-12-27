@@ -162,12 +162,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
           </div>
 
-          <div className="row-wrap" style={{ gap: 8 }}>
-            <button className="btn btn-gold btn-sm" style={{ padding: '9px 14px' }} onClick={() => onNavigate('trail')}>
-              <Compass size={14} /> {isPt ? 'Ranqueada' : 'Ranked'}
+          <div className="row-wrap dash-hero-actions" style={{ gap: 8 }}>
+            <button className="btn btn-gold btn-sm dash-hero-btn" style={{ padding: '9px 14px' }} onClick={() => onNavigate('trail')}>
+              <Compass size={16} /> {isPt ? 'Ranqueada' : 'Ranked'}
             </button>
             <button
-              className="btn btn-sm"
+              className="btn btn-sm dash-hero-btn"
               style={{
                 background: 'rgba(17, 21, 34, 0.78)',
                 color: bossMeta.def.accent,
@@ -176,14 +176,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
               }}
               onClick={() => onNavigate('boss')}
             >
-              <Skull size={14} /> Boss #{bossMeta.bossNumber} · {bossHpPct}%
+              <Skull size={16} /> Boss #{bossMeta.bossNumber} · {bossHpPct}%
             </button>
             <button
-              className="btn btn-sm"
+              className="btn btn-sm dash-hero-btn"
               style={{ background: 'rgba(17, 21, 34, 0.74)', color: '#fff', borderColor: 'rgba(255,255,255,0.22)', padding: '9px 12px' }}
               onClick={onOpenLevelTest}
             >
-              <Award size={14} /> {isPt ? 'Teste A1–C1' : 'Exam'}
+              <Award size={16} /> {isPt ? 'Teste A1–C1' : 'Exam'}
             </button>
           </div>
         </div>
@@ -202,12 +202,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
       <div className="grid-4" style={{ gap: 10 }}>
         <button
           type="button"
-          className="card row-between"
+          className="card row-between dash-shortcut-card"
           style={{ padding: '12px 14px', textAlign: 'left', borderLeft: '3px solid var(--sky)' }}
           onClick={() => (nextStory ? onJumpToStory(nextStory.id) : onNavigate('stories'))}
         >
-          <div className="row" style={{ gap: 9, minWidth: 0 }}>
-            <BookOpen size={17} color="var(--sky)" style={{ flexShrink: 0 }} />
+          <div className="row" style={{ gap: 10, minWidth: 0 }}>
+            <BookOpen size={18} color="var(--sky)" style={{ flexShrink: 0 }} />
             <div style={{ minWidth: 0 }}>
               <div className="small" style={{ fontWeight: 700 }}>{isPt ? 'História' : 'Story'}</div>
               <div className="xs muted" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -215,46 +215,49 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </div>
             </div>
           </div>
+          <ArrowRight size={16} color="var(--ink-soft)" className="mobile-only" style={{ flexShrink: 0 }} />
         </button>
 
         <button
           type="button"
-          className="card row-between"
+          className="card row-between dash-shortcut-card"
           style={{ padding: '12px 14px', textAlign: 'left', borderLeft: `3px solid ${isEn ? 'var(--ca)' : 'var(--br)'}` }}
           onClick={() => onNavigate('flashcards')}
         >
-          <div className="row" style={{ gap: 9, minWidth: 0 }}>
-            <Layers size={17} color={isEn ? 'var(--ca)' : 'var(--br)'} style={{ flexShrink: 0 }} />
+          <div className="row" style={{ gap: 10, minWidth: 0 }}>
+            <Layers size={18} color={isEn ? 'var(--ca)' : 'var(--br)'} style={{ flexShrink: 0 }} />
             <div style={{ minWidth: 0 }}>
               <div className="small" style={{ fontWeight: 700 }}>Flashcards</div>
               <div className="xs muted">{dueCount} {isPt ? 'hoje' : 'due'}</div>
             </div>
           </div>
+          <ArrowRight size={16} color="var(--ink-soft)" className="mobile-only" style={{ flexShrink: 0 }} />
         </button>
 
         <button
           type="button"
-          className="card row-between"
+          className="card row-between dash-shortcut-card"
           style={{ padding: '12px 14px', textAlign: 'left', borderLeft: '3px solid var(--voice)' }}
           onClick={() => onJumpToVoice(undefined, 'fluency')}
         >
-          <div className="row" style={{ gap: 9, minWidth: 0 }}>
-            <Mic size={17} color="var(--voice)" style={{ flexShrink: 0 }} />
+          <div className="row" style={{ gap: 10, minWidth: 0 }}>
+            <Mic size={18} color="var(--voice)" style={{ flexShrink: 0 }} />
             <div style={{ minWidth: 0 }}>
               <div className="small" style={{ fontWeight: 700 }}>{isPt ? 'Fala & Ditado' : 'Voice'}</div>
               <div className="xs muted">{isPt ? 'Treino livre' : 'Free drill'}</div>
             </div>
           </div>
+          <ArrowRight size={16} color="var(--ink-soft)" className="mobile-only" style={{ flexShrink: 0 }} />
         </button>
 
         <button
           type="button"
-          className="card row-between"
+          className="card row-between dash-shortcut-card"
           style={{ padding: '12px 14px', textAlign: 'left', borderLeft: '3px solid var(--coop)' }}
           onClick={() => onJumpToAiScenario(daily.dailyAiScenario.id, daily.dailyAiScenario.level)}
         >
-          <div className="row" style={{ gap: 9, minWidth: 0 }}>
-            <Sparkles size={17} color="var(--coop)" style={{ flexShrink: 0 }} />
+          <div className="row" style={{ gap: 10, minWidth: 0 }}>
+            <Sparkles size={18} color="var(--coop)" style={{ flexShrink: 0 }} />
             <div style={{ minWidth: 0 }}>
               <div className="small" style={{ fontWeight: 700 }}>{isPt ? 'Chat IA' : 'AI Chat'}</div>
               <div className="xs muted" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -262,13 +265,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </div>
             </div>
           </div>
+          <ArrowRight size={16} color="var(--ink-soft)" className="mobile-only" style={{ flexShrink: 0 }} />
         </button>
       </div>
 
       {/* 4. SINGLE CLEAN TABBED HUB (AMIGOS · DESTAQUES · DICAS · ATIVIDADE) */}
       <section className="card stack-md" style={{ padding: 18 }}>
         <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
-          <div className="tabs">
+          <div className="tabs dash-hub-tabs">
             <button className={`tab-btn ${bottomTab === 'duo' ? 'active' : ''}`} onClick={() => setBottomTab('duo')}>
               <Users size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
               {isPt ? `Amigos (${allPlayers.length})` : `Friends (${allPlayers.length})`}
@@ -395,9 +399,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
         {/* FRIEND TIPS */}
         {bottomTab === 'tips' && (
           <div className="stack-sm">
-            <form className="row-wrap" style={{ gap: 8 }} onSubmit={handleSendTip}>
+            <form className="row-wrap dash-tip-form" style={{ gap: 8 }} onSubmit={handleSendTip}>
               <select
-                className="select"
+                className="select dash-tip-select"
                 style={{ width: 'auto', minWidth: 140 }}
                 value={tipTarget}
                 onChange={(e) => setTipTarget(e.target.value)}
@@ -408,14 +412,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 ))}
               </select>
               <input
-                className="input"
+                className="input dash-tip-input"
                 style={{ flex: 1, minWidth: 180 }}
                 value={tipText}
                 onChange={(e) => setTipText(e.target.value)}
                 placeholder={isPt ? 'Mandar dica ou incentivo (+10 XP)...' : 'Share a study tip (+10 XP)...'}
               />
-              <button type="submit" className="btn btn-primary btn-sm" disabled={sendingTip || !tipText.trim()}>
-                <Send size={13} /> {isPt ? 'Enviar' : 'Send'}
+              <button type="submit" className="btn btn-primary btn-sm dash-tip-submit" disabled={sendingTip || !tipText.trim()}>
+                <Send size={14} /> {isPt ? 'Enviar' : 'Send'}
               </button>
             </form>
             {friendTips.slice(0, 5).map((tip) => (
@@ -449,32 +453,34 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* QUICK DAILY GRAMMAR POPUP */}
       {openGrammarTip && (
         <div className="modal-backdrop" onClick={() => setOpenGrammarTip(false)}>
-          <div className="modal-card stack-md" onClick={(e) => e.stopPropagation()}>
-            <div className="row-between">
+          <div className="modal-card quiz-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="row-between quiz-modal-header">
               <span className="pill pill-voice">
-                <GraduationCap size={13} /> {daily.dailyGrammar.level} · {isPt ? 'Dica de Hoje' : 'Today’s Tip'}
+                <GraduationCap size={14} /> {daily.dailyGrammar.level} · {isPt ? 'Dica de Hoje' : 'Today’s Tip'}
               </span>
-              <button className="btn btn-icon btn-ghost" onClick={() => setOpenGrammarTip(false)}>
-                <X size={16} />
+              <button className="btn btn-icon btn-ghost" aria-label="Close" onClick={() => setOpenGrammarTip(false)}>
+                <X size={18} />
               </button>
             </div>
-            <h2 style={{ margin: 0, fontSize: 20 }}>{daily.dailyGrammar.title}</h2>
-            <div className="card-subtle small">
-              <strong>{daily.dailyGrammar.formula}</strong>
-              <p className="xs muted" style={{ margin: '6px 0 0' }}>{daily.dailyGrammar.explanation}</p>
-            </div>
-            <div className="stack-sm">
-              {daily.dailyGrammar.examples.map((ex, i) => (
-                <div key={i} className="card-subtle row-between" style={{ gap: 10 }}>
-                  <div>
-                    <div className="small" style={{ fontWeight: 600 }}>{ex.target}</div>
-                    <div className="xs muted">{ex.translation}</div>
+            <div className="quiz-modal-body">
+              <h2 style={{ margin: 0, fontSize: 21 }}>{daily.dailyGrammar.title}</h2>
+              <div className="card-subtle small">
+                <strong>{daily.dailyGrammar.formula}</strong>
+                <p className="xs muted" style={{ margin: '6px 0 0' }}>{daily.dailyGrammar.explanation}</p>
+              </div>
+              <div className="stack-sm">
+                {daily.dailyGrammar.examples.map((ex, i) => (
+                  <div key={i} className="card-subtle row-between" style={{ gap: 10 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div className="small" style={{ fontWeight: 600 }}>{ex.target}</div>
+                      <div className="xs muted">{ex.translation}</div>
+                    </div>
+                    <button className="btn btn-icon btn-ghost" aria-label="Listen" onClick={() => speakText(ex.target, me.targetLang)}>
+                      <Volume2 size={16} />
+                    </button>
                   </div>
-                  <button className="btn btn-icon btn-ghost" onClick={() => speakText(ex.target, me.targetLang)}>
-                    <Volume2 size={14} />
-                  </button>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         </div>

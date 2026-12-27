@@ -476,7 +476,7 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
   return (
     <div className="modal-backdrop" onClick={requestClose}>
       <div
-        className="modal-card stack-md"
+        className="modal-card quiz-modal-card"
         style={{
           maxWidth: 720,
           width: '100%',
@@ -484,10 +484,10 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="row-between">
-          <div className="row" style={{ gap: 10 }}>
+        <div className="row-between quiz-modal-header">
+          <div className="row" style={{ gap: 10, minWidth: 0 }}>
             <RankCrestSvg level={config.targetLevel} size={34} />
-            <div>
+            <div style={{ minWidth: 0 }}>
               <strong style={{ fontSize: 16, display: 'block', lineHeight: 1.2 }}>
                 {config.label}
               </strong>
@@ -503,9 +503,11 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
             onClick={requestClose}
             aria-label="Close"
           >
-            <X size={16} />
+            <X size={18} />
           </button>
         </div>
+
+        <div className="quiz-modal-body">
 
         {/* Exit confirmation if mid-match */}
         {confirmExit && !result && (
@@ -595,13 +597,8 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
                         stopSpeaking();
                         setIdx(qi);
                       }}
-                      className="mono"
+                      className="mono quiz-step-pill"
                       style={{
-                        width: 24,
-                        height: 22,
-                        borderRadius: 7,
-                        fontSize: 11,
-                        fontWeight: 800,
                         border: active ? '1.5px solid var(--coop)' : '1px solid var(--border-strong)',
                         background: active
                           ? 'var(--coop-soft)'
@@ -609,7 +606,6 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
                             ? 'var(--success-soft)'
                             : 'var(--surface-subtle)',
                         color: active ? 'var(--coop)' : done ? 'var(--success)' : 'var(--ink-soft)',
-                        padding: 0,
                       }}
                     >
                       {qi + 1}
@@ -894,7 +890,7 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
                     <Headphones size={14} style={{ verticalAlign: '-2px', marginRight: 5 }} />
                     {isPt ? 'DITADO — OUÇA E DIGITE EXATAMENTE O QUE OUVIU' : 'AUDIO DICTATION — HEAR & TYPE WHAT YOU HEARD'}
                   </div>
-                  <div className="row" style={{ justifyContent: 'center', gap: 8 }}>
+                  <div className="row-wrap" style={{ justifyContent: 'center', gap: 8 }}>
                     <button
                       className="btn btn-primary btn-sm"
                       onClick={() => speakText(currentQ.audioText!, lang, { rate: 1 })}
@@ -1012,7 +1008,7 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
                     return (
                       <button
                         key={optIdx}
-                        className={`btn ${selected ? 'btn-primary' : ''}`}
+                        className={`btn quiz-option-btn ${selected ? 'btn-primary' : ''}`}
                         style={{
                           width: '100%',
                           justifyContent: 'flex-start',
@@ -1038,39 +1034,6 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
                 </div>
               </>
             )}
-
-            <div className="row-between" style={{ paddingTop: 4 }}>
-              <button
-                className="btn btn-sm btn-ghost"
-                disabled={idx === 0 || micListening || aiGrading}
-                onClick={() => {
-                  stopSpeaking();
-                  setIdx((i) => Math.max(0, i - 1));
-                }}
-              >
-                ← {isPt ? 'Anterior' : 'Back'}
-              </button>
-              {idx < questions.length - 1 ? (
-                <button
-                  className="btn btn-primary"
-                  disabled={!isQuestionAnswered(currentQ) || micListening || aiGrading}
-                  onClick={() => {
-                    stopSpeaking();
-                    setIdx((i) => i + 1);
-                  }}
-                >
-                  {isPt ? 'Próxima' : 'Next'} <ArrowRight size={15} />
-                </button>
-              ) : (
-                <button
-                  className="btn btn-gold"
-                  disabled={!isQuestionAnswered(currentQ) || submitting || micListening || aiGrading}
-                  onClick={handleSubmit}
-                >
-                  <CheckCircle2 size={15} /> {isPt ? 'Avaliar Partida' : 'Grade Match'}
-                </button>
-              )}
-            </div>
           </div>
         )}
 
@@ -1188,7 +1151,7 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
               )}
             </div>
 
-            <div className="stack-sm" style={{ maxHeight: 220, overflowY: 'auto' }}>
+            <div className="quiz-review-list">
               {questions.map((q, i) => {
                 const ok = isQuestionCorrect(q);
                 return (
@@ -1197,36 +1160,15 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
                     className="card-subtle stack-sm"
                     style={{
                       gap: 4,
-                      padding: 10,
+                      padding: 12,
                       borderLeft: `3px solid ${ok ? 'var(--success)' : 'var(--danger)'}`,
                     }}
                   >
                     <div className="row-between xs">
                       <strong>#{i + 1} · {q.level} · {getSkillLabel(q.skill, isPt)}</strong>
-                      <div className="row" style={{ gap: 6 }}>
-                        {!ok && (
-                          <button
-                            type="button"
-                            className="btn btn-sm"
-                            style={{ padding: '2px 7px', fontSize: 11 }}
-                            disabled={Boolean(savedMistakeIds[q.id])}
-                            onClick={() => handleSaveMistakeToCards(q)}
-                          >
-                            {savedMistakeIds[q.id] ? (
-                              <>
-                                <Check size={11} /> {isPt ? 'Salvo' : 'Saved'}
-                              </>
-                            ) : (
-                              <>
-                                <Plus size={11} /> {isPt ? 'Salvar nos Cards' : 'Save Card'}
-                              </>
-                            )}
-                          </button>
-                        )}
-                        <span style={{ color: ok ? 'var(--success)' : 'var(--danger)', fontWeight: 800 }}>
-                          {ok ? '✓' : '✕'}
-                        </span>
-                      </div>
+                      <span style={{ color: ok ? 'var(--success)' : 'var(--danger)', fontWeight: 800 }}>
+                        {ok ? '✓' : '✕'}
+                      </span>
                     </div>
                     {q.audioText && <div className="xs muted" style={{ fontStyle: 'italic' }}>“{q.audioText}”</div>}
                     {q.speakingTarget ? (
@@ -1254,19 +1196,79 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
                         <div className="xs muted">{q.explanation}</div>
                       </>
                     )}
+                    {!ok && (
+                      <div>
+                        <button
+                          type="button"
+                          className="btn btn-sm quiz-save-card-btn"
+                          style={{ padding: '4px 10px', fontSize: 12 }}
+                          disabled={Boolean(savedMistakeIds[q.id])}
+                          onClick={() => handleSaveMistakeToCards(q)}
+                        >
+                          {savedMistakeIds[q.id] ? (
+                            <>
+                              <Check size={13} /> {isPt ? 'Salvo nos Cards' : 'Saved'}
+                            </>
+                          ) : (
+                            <>
+                              <Plus size={13} /> {isPt ? 'Salvar erro nos Cards' : 'Save to Cards'}
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
             </div>
+          </div>
+        )}
+        </div>
 
-            <div className="row-between">
-              <button className="btn btn-sm" onClick={handleRestart}>
-                <RotateCcw size={13} /> {isPt ? 'Jogar outra partida' : 'Play another match'}
+        {/* STICKY MOBILE / CLEAN DESKTOP ACTION FOOTER */}
+        {!result && currentQ && (
+          <div className="quiz-modal-footer">
+            <button
+              className="btn btn-sm btn-ghost"
+              disabled={idx === 0 || micListening || aiGrading}
+              onClick={() => {
+                stopSpeaking();
+                setIdx((i) => Math.max(0, i - 1));
+              }}
+            >
+              ← {isPt ? 'Anterior' : 'Back'}
+            </button>
+            {idx < questions.length - 1 ? (
+              <button
+                className="btn btn-primary quiz-primary-next"
+                disabled={!isQuestionAnswered(currentQ) || micListening || aiGrading}
+                onClick={() => {
+                  stopSpeaking();
+                  setIdx((i) => i + 1);
+                }}
+              >
+                {isPt ? 'Próxima' : 'Next'} <ArrowRight size={15} />
               </button>
-              <button className="btn btn-primary" onClick={onClose}>
-                {isPt ? 'Voltar à Arena' : 'Back to Arena'}
+            ) : (
+              <button
+                className="btn btn-gold quiz-primary-next"
+                disabled={!isQuestionAnswered(currentQ) || submitting || micListening || aiGrading}
+                onClick={handleSubmit}
+              >
+                <CheckCircle2 size={15} /> {isPt ? 'Avaliar Partida' : 'Grade Match'}
               </button>
-            </div>
+            )}
+          </div>
+        )}
+
+        {result && (
+          <div className="quiz-modal-footer">
+            <button className="btn btn-sm" onClick={handleRestart}>
+              <RotateCcw size={14} /> {isPt ? 'Nova partida' : 'Play again'}
+            </button>
+            <button className="btn btn-primary quiz-primary-next" onClick={onClose}>
+              {isPt ? 'Voltar à Arena' : 'Back to Arena'}
+            </button>
           </div>
         )}
       </div>

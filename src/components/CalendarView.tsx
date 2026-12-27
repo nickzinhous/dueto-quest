@@ -322,7 +322,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
           <div>
             <strong style={{ fontSize: 16 }}>
-              {isPt ? 'Gráfico de Ritmo · Últimos 14 dias' : 'Study Rhythm Chart · Last 14 days'}
+              {isPt ? 'Gráfico de Ritmo · ' : 'Study Rhythm · '}
+              <span className="desktop-only">{isPt ? 'Últimos 14 dias' : 'Last 14 days'}</span>
+              <span className="mobile-only">{isPt ? 'Últimos 7 dias' : 'Last 7 days'}</span>
             </strong>
             <div className="xs muted">
               {activeBar.label}: <strong style={{ color: 'var(--ca)' }}>{me.name} {activeBar.mine}m</strong>
@@ -371,22 +373,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               pointerEvents: 'none',
             }}
           />
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(14, minmax(0, 1fr))',
-              gap: 6,
-              height: '100%',
-              alignItems: 'end',
-            }}
-          >
+          <div className="cal-rhythm-grid">
             {last14Bars.map((b, i) => {
               const isHot = hoverBarIdx === i || (hoverBarIdx === null && b.isToday);
               return (
-                <div
+                <button
                   key={b.key}
+                  type="button"
+                  onClick={() => setHoverBarIdx(i)}
                   onMouseEnter={() => setHoverBarIdx(i)}
                   onMouseLeave={() => setHoverBarIdx(null)}
+                  className={`cal-rhythm-col ${i < 7 ? 'cal-rhythm-older' : ''}`}
                   style={{
                     display: 'flex',
                     flexDirection: 'column',
@@ -395,6 +392,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     height: '100%',
                     justifyContent: 'flex-end',
                     cursor: 'pointer',
+                    background: 'transparent',
+                    border: 'none',
+                    padding: 0,
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 96, width: '100%', justifyContent: 'center' }}>
@@ -426,16 +426,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     )}
                   </div>
                   <span
-                    className="mono"
+                    className="mono cal-rhythm-day"
                     style={{
-                      fontSize: 9.5,
                       color: isHot ? 'var(--coop)' : 'var(--ink-soft)',
                       fontWeight: isHot ? 800 : 500,
                     }}
                   >
                     {b.isToday ? (isPt ? 'Hoje' : 'Now') : b.label.slice(0, 2)}
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -620,14 +619,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       {/* 30-60 MIN FOCUS TIMER + LOG IMMERSION */}
       <div className="grid-2" style={{ alignItems: 'start' }}>
         <section className="card stack-md">
-          <div className="row-between">
+          <div className="row-between cal-timer-head" style={{ flexWrap: 'wrap', gap: 10 }}>
             <div className="row" style={{ gap: 7 }}>
-              <Clock size={16} />
+              <Clock size={16} style={{ flexShrink: 0 }} />
               <strong style={{ fontSize: 16 }}>
                 {isPt ? 'Cronômetro de Sessão (30–60 min)' : 'Daily Focus Timer (30–60 min)'}
               </strong>
             </div>
-            <div className="row" style={{ gap: 4 }}>
+            <div className="row cal-timer-presets" style={{ gap: 6 }}>
               {[30, 45, 60].map((m) => (
                 <button
                   key={m}
@@ -654,7 +653,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             {formatClock(secondsLeft)}
           </div>
 
-          <div className="row" style={{ justifyContent: 'center' }}>
+          <div className="row cal-timer-actions" style={{ justifyContent: 'center', gap: 10 }}>
             <button className="btn btn-primary" onClick={() => setTimerRunning((r) => !r)}>
               {timerRunning ? <Pause size={15} /> : <Play size={15} />}
               {timerRunning ? (isPt ? 'Pausar' : 'Pause') : isPt ? 'Iniciar Sessão' : 'Start Session'}
@@ -667,7 +666,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
         <form className="card stack-md" onSubmit={handleLogManual}>
           <div className="row" style={{ gap: 7 }}>
-            <Trophy size={16} />
+            <Trophy size={16} style={{ flexShrink: 0 }} />
             <strong style={{ fontSize: 16 }}>
               {isPt ? 'Registrar Estudo / Imersão Extra' : 'Log External Study / Immersion'}
             </strong>
@@ -680,7 +679,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
           {loggedFeedback && <span className="pill pill-success">{loggedFeedback}</span>}
 
-          <div className="row-wrap">
+          <div className="row-wrap cal-log-presets" style={{ gap: 8 }}>
             {[15, 30, 45, 60].map((m) => (
               <button
                 key={m}
@@ -705,8 +704,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           />
 
           <div>
-            <button type="submit" className="btn btn-primary">
-              <Plus size={14} /> {isPt ? `Salvar +${logMins} min hoje` : `Log +${logMins} min today`}
+            <button type="submit" className="btn btn-primary cal-log-submit">
+              <Plus size={15} /> {isPt ? `Salvar +${logMins} min hoje` : `Log +${logMins} min today`}
             </button>
           </div>
         </form>

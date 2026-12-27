@@ -81,9 +81,9 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
                 {showPartner && partnerSkills && partnerName ? ` · ${partnerName}: ${partnerSkills[activeSk]}` : ''}
               </span>
             ) : isPt ? (
-              'Passe o mouse nos pontos · anel tracejado = Meta B2'
+              'Toque nos pontos · anel tracejado = Meta B2'
             ) : (
-              'Hover points to inspect · dashed ring = B2 Goal'
+              'Tap points to inspect · dashed ring = B2 Goal'
             )}
           </div>
         </div>
@@ -109,7 +109,7 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
       </div>
 
       <svg
-        viewBox="0 0 300 264"
+        viewBox="0 -10 300 276"
         style={{ width: '100%', maxWidth: 315, height: 'auto', overflow: 'visible' }}
         role="img"
         aria-label="5-Skill Rating Radar"
@@ -158,12 +158,13 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
         {/* Axis spokes & crisp clickable labels */}
         {ALL_SKILLS.map((sk, i) => {
           const outer = pointFor(i, maxVal);
-          const lbl = pointFor(i, maxVal + (i === 0 ? 580 : 480));
+          const lbl = pointFor(i, maxVal + (i === 0 ? 740 : 480));
           const isHot = hovered === sk;
           return (
             <g
               key={sk}
               style={{ cursor: 'pointer' }}
+              onClick={() => setHovered((cur) => (cur === sk ? null : sk))}
               onMouseEnter={() => setHovered(sk)}
               onMouseLeave={() => setHovered(null)}
             >
@@ -243,11 +244,12 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
               <circle
                 cx={p.x}
                 cy={p.y}
-                r={isHot ? 6.2 : 4.4}
+                r={isHot ? 6.8 : 5.0}
                 fill={myColor}
                 stroke="#121622"
                 strokeWidth="2"
                 style={{ cursor: 'pointer', transition: 'r 0.16s ease' }}
+                onClick={() => setHovered((cur) => (cur === sk ? null : sk))}
                 onMouseEnter={() => setHovered(sk)}
                 onMouseLeave={() => setHovered(null)}
               />

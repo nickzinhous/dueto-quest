@@ -608,13 +608,13 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
           </p>
         </div>
 
-        <div className="tabs">
+        <div className="tabs voice-sub-tabs">
           <button
             className={`tab-btn ${tab === 'listening' ? 'active' : ''}`}
             onClick={() => setTab('listening')}
           >
-            <Headphones size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-            Listening &amp; Vídeos
+            <Headphones size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+            Listening
           </button>
           <button
             className={`tab-btn ${tab === 'dictation' ? 'active' : ''}`}
@@ -626,8 +626,8 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
             className={`tab-btn ${tab === 'fluency' ? 'active' : ''}`}
             onClick={() => setTab('fluency')}
           >
-            <Sparkles size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-            Fala Rápida
+            <Sparkles size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+            Fala 4/3/2
           </button>
           <button
             className={`tab-btn ${tab === 'shadowing' ? 'active' : ''}`}
@@ -646,12 +646,12 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
 
       {/* NEURAL VOICE SELECTOR BAR (PT-BR & EN-CA) */}
       {availableVoices.length > 0 && (
-        <div className="card-subtle row-between" style={{ padding: '10px 14px', flexWrap: 'wrap', gap: 10 }}>
+        <div className="card-subtle row-between voice-picker-bar" style={{ padding: '10px 14px', flexWrap: 'wrap', gap: 10 }}>
           <div className="row xs" style={{ gap: 8 }}>
-            <Volume2 size={14} color="var(--sky)" />
+            <Volume2 size={15} color="var(--sky)" />
             <strong>Voz ({me.targetLang}):</strong>
           </div>
-          <div className="row" style={{ gap: 8, flex: 1, maxWidth: 420 }}>
+          <div className="row voice-picker-row" style={{ gap: 8, flex: 1, maxWidth: 420 }}>
             <select
               className="select"
               style={{ padding: '5px 10px', fontSize: 12.5 }}
@@ -926,11 +926,11 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
                           </span>
                           <button
                             className="btn btn-icon btn-ghost"
-                            style={{ width: 26, height: 26 }}
                             onClick={() => playEpisodeFrom(activeEpisode, idx)}
                             title="Play from this line"
+                            aria-label="Play from this line"
                           >
-                            <Volume2 size={13} />
+                            <Volume2 size={15} />
                           </button>
                         </div>
                         <div style={{ fontSize: 14.5, marginTop: 3 }}>{line.text}</div>
@@ -949,12 +949,12 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
                   {activeEpisode.keyPhrases.map((kp) => (
                     <button
                       key={kp.phrase}
-                      className="btn btn-sm"
+                      className="btn btn-sm voice-phrase-btn"
                       style={{ fontSize: 12 }}
                       onClick={() => speakText(kp.phrase, activeEpisode.lang)}
                       title={kp.meaning}
                     >
-                      <Volume2 size={12} /> <strong>{kp.phrase}</strong> · {kp.meaning}
+                      <Volume2 size={14} style={{ flexShrink: 0 }} /> <span><strong>{kp.phrase}</strong> · {kp.meaning}</span>
                     </button>
                   ))}
                 </div>
@@ -1055,7 +1055,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
           <section className="card stack-md">
             <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
               <div className="row" style={{ gap: 8 }}>
-                <Video size={17} />
+                <Video size={18} style={{ flexShrink: 0 }} />
                 <div>
                   <strong style={{ fontSize: 16 }}>YouTube Video Immersion Lab</strong>
                   <div className="xs muted">
@@ -1082,7 +1082,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
             {vidBanner && <span className="pill pill-success" style={{ width: 'fit-content' }}>{vidBanner}</span>}
 
             {/* Paste any YouTube URL */}
-            <div className="row">
+            <div className="row voice-yt-row">
               <input
                 className="input"
                 value={ytInput}
@@ -1090,7 +1090,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
                 placeholder="Paste any YouTube video URL here to watch with the Vocab Catcher..."
               />
               <button
-                className="btn btn-primary btn-sm"
+                className="btn btn-primary btn-sm voice-yt-btn"
                 style={{ whiteSpace: 'nowrap' }}
                 onClick={() => setYtId(extractYoutubeId(ytInput))}
                 disabled={!extractYoutubeId(ytInput)}

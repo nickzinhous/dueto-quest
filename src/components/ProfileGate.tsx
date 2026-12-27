@@ -110,6 +110,7 @@ export const ProfileGate: React.FC<ProfileGateProps> = ({
 
   return (
     <div
+      className="profile-gate-wrap"
       style={{
         minHeight: '100vh',
         display: 'grid',
@@ -119,7 +120,7 @@ export const ProfileGate: React.FC<ProfileGateProps> = ({
       }}
     >
       <div
-        className="card stack-lg"
+        className="card stack-lg profile-gate-card"
         style={{
           width: '100%',
           maxWidth: 780,
@@ -129,7 +130,7 @@ export const ProfileGate: React.FC<ProfileGateProps> = ({
         }}
       >
         {/* Brand Header */}
-        <div className="row-between" style={{ flexWrap: 'wrap', gap: 14 }}>
+        <div className="row-between profile-gate-header" style={{ flexWrap: 'wrap', gap: 14 }}>
           <div className="row" style={{ gap: 14 }}>
             <div className="brand-mark" style={{ width: 52, height: 52 }}>
               <img src="/dueto-logo.jpg" alt="Dueto Quest" />
@@ -143,7 +144,7 @@ export const ProfileGate: React.FC<ProfileGateProps> = ({
             </div>
           </div>
 
-          <div className="tabs">
+          <div className="tabs profile-gate-tabs">
             <button
               className={`tab-btn ${mode === 'pick' ? 'active' : ''}`}
               onClick={() => {
@@ -151,8 +152,8 @@ export const ProfileGate: React.FC<ProfileGateProps> = ({
                 setPinTargetId(null);
               }}
             >
-              <Users size={13} style={{ verticalAlign: '-2px', marginRight: 5 }} />
-              Entrar no Perfil
+              <Users size={15} style={{ verticalAlign: '-2px', marginRight: 5 }} />
+              Entrar
             </button>
             <button
               className={`tab-btn ${mode === 'create' ? 'active' : ''}`}
@@ -161,8 +162,8 @@ export const ProfileGate: React.FC<ProfileGateProps> = ({
                 setPinTargetId(null);
               }}
             >
-              <UserPlus size={13} style={{ verticalAlign: '-2px', marginRight: 5 }} />
-              Criar Novo Perfil
+              <UserPlus size={15} style={{ verticalAlign: '-2px', marginRight: 5 }} />
+              Novo Perfil
             </button>
           </div>
         </div>
@@ -377,12 +378,12 @@ export const ProfileGate: React.FC<ProfileGateProps> = ({
               </div>
             </div>
 
-            <div className="row-between" style={{ paddingTop: 6 }}>
+            <div className="row-between profile-gate-create-footer" style={{ paddingTop: 6, gap: 12 }}>
               <span className="xs muted row" style={{ gap: 6 }}>
-                <ShieldCheck size={14} color="var(--success)" /> Já vem com +250 flashcards prontos!
+                <ShieldCheck size={16} color="var(--success)" style={{ flexShrink: 0 }} /> Já vem com +250 flashcards prontos!
               </span>
-              <button type="submit" className="btn btn-gold" disabled={creating || !name.trim()}>
-                <UserPlus size={15} /> {creating ? 'Criando...' : 'Criar Perfil e Entrar'}
+              <button type="submit" className="btn btn-gold profile-gate-submit" disabled={creating || !name.trim()}>
+                <UserPlus size={16} /> {creating ? 'Criando...' : 'Criar Perfil e Entrar'}
               </button>
             </div>
           </form>

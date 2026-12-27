@@ -344,9 +344,259 @@ export const TrailView: React.FC<TrailViewProps> = ({
 
   return (
     <div className="stack-lg">
-      {/* 1. COMPACT PREMIUM RANKED HERO — 3-SECOND CLARITY */}
+      {/* =========================================================
+          MOBILE-FIRST RANKED HERO + PRIMARY CTA + COMPACT PROMOTION
+          (Visible only on mobile <= 900px; Desktop stays 100% intact!)
+          ========================================================= */}
+      <div className="mobile-only-stack stack-md">
+        <section
+          className="ranked-hero ranked-hero-mobile stack-md"
+          style={{ '--tier-color': myRank.tier.color } as React.CSSProperties}
+        >
+          {/* Compact Top Identity Row: Crest + Rank + Rating */}
+          <div className="ranked-mobile-top">
+            <div className="crest-float">
+              <RankCrestSvg level={myRank.tier.level} division={myRank.division} size={66} />
+            </div>
+
+            <div className="ranked-mobile-meta">
+              <div className="row-wrap" style={{ gap: 6 }}>
+                <span
+                  className="pill ranked-mobile-tier-pill"
+                  style={{
+                    color: myRank.tier.color,
+                    borderColor: myRank.tier.color,
+                  }}
+                >
+                  {isPt ? myRank.divisionLabelPt : myRank.divisionLabelEn} · {myRank.tier.level}
+                </span>
+                {myStreak >= 2 && (
+                  <span className="pill pill-coop">
+                    <Flame size={14} /> {myStreak}V
+                  </span>
+                )}
+                {myShield > 0 && (
+                  <span className="pill pill-voice">
+                    <Shield size={14} /> {myShield}
+                  </span>
+                )}
+              </div>
+
+              <div className="ranked-mobile-score-row">
+                <h1 key={myRating} className="page-title rating-pop ranked-mobile-rating">
+                  {myRating}{' '}
+                  <span className="ranked-mobile-pts">pts</span>
+                </h1>
+                {nextRankTier ? (
+                  <span className="ranked-mobile-next">
+                    {isPt
+                      ? `Faltam ${myRank.ptsToNext} p/ ${nextRankTier.tierNamePt}`
+                      : `${myRank.ptsToNext} to ${nextRankTier.tierNameEn}`}
+                  </span>
+                ) : (
+                  <span className="ranked-mobile-next">
+                    {isPt ? 'Topo Diamante C1' : 'Peak Diamond C1'}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Pixel-Aligned Global Progress Scale (400 -> 2000) */}
+          <div className="rank-scale-wrap">
+            <div
+              className="rank-scale-track"
+              role="progressbar"
+              aria-valuenow={myRating}
+              aria-valuemin={400}
+              aria-valuemax={2000}
+              aria-label={isPt ? 'Progresso global de patentes' : 'Global rank progression'}
+            >
+              {[25, 50, 75].map((pct) => (
+                <span key={pct} className="rank-scale-tick" style={{ left: `${pct}%` }} />
+              ))}
+              <div
+                className="rank-scale-fill"
+                style={{
+                  width: `${Math.max(2, globalFillPct)}%`,
+                  background: `linear-gradient(90deg, #e08b5c, ${myRank.tier.color})`,
+                }}
+              >
+                <span className="rank-scale-thumb" />
+              </div>
+            </div>
+
+            <div className="rank-scale-labels rank-scale-labels-mobile">
+              {RANK_TIERS.map((tier, i) => {
+                const leftPct = toGlobalScalePct(tier.minRating);
+                const isCurrent = tier.level === myRank.tier.level;
+                const isReached = myRating >= tier.minRating;
+                return (
+                  <span
+                    key={tier.level}
+                    className={`rank-scale-label ${i === 0 ? 'first' : i === RANK_TIERS.length - 1 ? 'last' : ''} ${isCurrent ? 'is-current' : ''}`}
+                    style={{
+                      left: `${leftPct}%`,
+                      color: isCurrent ? tier.color : isReached ? 'rgba(244,247,255,0.92)' : 'rgba(244,247,255,0.6)',
+                    }}
+                  >
+                    <span className="rank-scale-lvl">{tier.level}</span>
+                    <span className="rank-scale-num">{tier.minRating}</span>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* PRIMARY CTA FIRST — ALWAYS VISIBLE ABOVE THE FOLD! */}
+          <div className="stack-sm" style={{ gap: 8 }}>
+            <button
+              type="button"
+              className="btn btn-gold ranked-mobile-primary-cta"
+              onClick={startAutoMatch}
+            >
+              <Swords size={18} />
+              <span>{isPt ? 'Buscar Partida Ranqueada' : 'Find Ranked Match'}</span>
+            </button>
+            <div className="ranked-mobile-cta-meta">
+              <span>
+                {isPt
+                  ? `6 questões · ${selectedSkill === 'overall' ? 'Todas (5 hab.)' : getSkillLabel(selectedSkill, true)} · ${liveAssignment.primaryLevel === liveAssignment.stretchLevel ? liveAssignment.primaryLevel : `${liveAssignment.primaryLevel}/${liveAssignment.stretchLevel}`}`
+                  : `6 questions · ${selectedSkill === 'overall' ? 'All (5 skills)' : getSkillLabel(selectedSkill, false)}`}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* SECONDARY COMPACT PROMOTION CARD BELOW PRIMARY CTA */}
+        <section
+          className={`card ranked-mobile-promo ${promoIsPrimary ? 'is-unlocked' : ''}`}
+        >
+          <div className="ranked-mobile-promo-head">
+            <div className="row" style={{ gap: 10, minWidth: 0 }}>
+              <RankCrestSvg level={nextRankTier?.level || 'C1'} division="III" size={38} />
+              <div style={{ minWidth: 0 }}>
+                <strong className="ranked-mobile-promo-title">
+                  {nextRankTier
+                    ? isPt
+                      ? `Promoção → ${nextRankTier.tierNamePt}`
+                      : `Promotion → ${nextRankTier.tierNameEn}`
+                    : isPt
+                      ? 'Desafio Diamante C1'
+                      : 'C1 Diamond Trial'}
+                </strong>
+                <div className="ranked-mobile-promo-sub">
+                  {nextRankTier
+                    ? isPt
+                      ? `10 questões ${nextRankTier.level} · exige 8/10 (80%)`
+                      : `10 ${nextRankTier.level} questions · needs 8/10`
+                    : '10 questões C1'}
+                </div>
+              </div>
+            </div>
+            {promoIsPrimary && (
+              <span className="pill pill-success">
+                <Sparkles size={13} /> {isPt ? 'Liberada' : 'Ready'}
+              </span>
+            )}
+          </div>
+
+          <div className="ranked-mobile-promo-rules">
+            <span>
+              <strong style={{ color: 'var(--success)' }}>✓</strong>{' '}
+              {nextRankTier
+                ? isPt
+                  ? `Passar: sobe p/ ${nextRankTier.tierNamePt} III + Escudo 2p.`
+                  : `Pass: promotes to ${nextRankTier.tierNameEn} III + 2-match Shield.`
+                : isPt
+                  ? 'Passar: consolida seu topo Diamante C1.'
+                  : 'Pass: secures Diamond C1 peak.'}
+            </span>
+            <span>
+              <strong style={{ color: 'var(--danger)' }}>✕</strong>{' '}
+              {isPt
+                ? `Falhar: desconta nas erradas e mantém ${myRank.tier.tierNamePt}.`
+                : `Fail: deducts missed skills and keeps ${myRank.tier.tierNameEn}.`}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-primary ranked-mobile-promo-btn"
+            onClick={
+              nextRankTier
+                ? startPromotionExam
+                : () =>
+                    setActiveTrial({
+                      label: isPt ? 'Desafio Diamante C1 (10q)' : 'C1 Diamond Trial (10q)',
+                      skill: 'overall',
+                      targetLevel: 'C1',
+                      count: 10,
+                      isPromotion: false,
+                    })
+            }
+          >
+            <Crown size={16} />
+            <span>
+              {nextRankTier
+                ? isPt
+                  ? `Fazer Prova de Promoção (${nextRankTier.level})`
+                  : `Start ${nextRankTier.tierNameEn} Promotion`
+                : isPt
+                  ? 'Iniciar Desafio C1'
+                  : 'Start C1 Trial'}
+            </span>
+          </button>
+        </section>
+
+        {/* COMPACT FOCUS + QUICK ACTIONS CARD */}
+        <section className="card stack-sm" style={{ gap: 12 }}>
+          <div className="row-between">
+            <strong style={{ fontSize: 16 }}>
+              {isPt ? 'Foco da Partida' : 'Match Focus'}
+            </strong>
+            <button
+              type="button"
+              className="btn btn-sm btn-ghost"
+              onClick={onOpenLevelTest}
+            >
+              <Award size={15} /> {isPt ? 'Exame A1–C1' : 'A1–C1 Exam'}
+            </button>
+          </div>
+          <div className="row-wrap" style={{ gap: 8 }}>
+            {(['overall', ...ALL_SKILLS] as (SkillKey | 'overall')[]).map((sk) => (
+              <button
+                key={sk}
+                type="button"
+                className={`btn btn-sm ${selectedSkill === sk ? 'btn-primary' : ''}`}
+                onClick={() => {
+                  playSfx('click');
+                  setSelectedSkill(sk);
+                }}
+              >
+                {sk === 'overall' ? (isPt ? 'Todas (5)' : 'All (5)') : getSkillLabel(sk, isPt)}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            style={{ width: '100%', justifyContent: 'flex-start' }}
+            onClick={startWeakestSkillMatch}
+          >
+            <Target size={16} color="var(--coop)" />
+            <span>
+              {isPt
+                ? `Treinar ponto fraco: ${getSkillLabel(weakestSkill, true)} (${mySkills[weakestSkill]})`
+                : `Drill weakest: ${getSkillLabel(weakestSkill, false)} (${mySkills[weakestSkill]})`}
+            </span>
+          </button>
+        </section>
+      </div>
+
+      {/* 1. COMPACT PREMIUM RANKED HERO — DESKTOP (100% PRESERVED!) */}
       <section
-        className="ranked-hero stack-md"
+        className="ranked-hero stack-md desktop-only-flex"
         style={{ '--tier-color': myRank.tier.color } as React.CSSProperties}
       >
         <div className="row-between" style={{ flexWrap: 'wrap', gap: 18 }}>
@@ -536,12 +786,12 @@ export const TrailView: React.FC<TrailViewProps> = ({
 
       {/* 2. 5 SKILLS WITH ICON + MINI PROGRESS BAR + WEAKEST HIGHLIGHT */}
       <section className="stack-sm" style={{ gap: 10 }}>
-        <div className="row-between">
-          <strong style={{ fontSize: 15.5 }}>
+        <div className="row-between" style={{ flexWrap: 'wrap', gap: 6 }}>
+          <strong style={{ fontSize: 16 }}>
             {isPt ? 'Suas 5 Habilidades' : 'Your 5 Skills'}
           </strong>
           <span className="xs muted">
-            {isPt ? 'Clique em uma habilidade para focar a próxima partida' : 'Click any skill to focus your next match'}
+            {isPt ? 'Toque em uma habilidade para focar a próxima partida' : 'Tap any skill to focus your next match'}
           </span>
         </div>
 
@@ -563,25 +813,28 @@ export const TrailView: React.FC<TrailViewProps> = ({
                   setSelectedSkill(isPicked ? 'overall' : sk);
                 }}
               >
-                <div className="row-between" style={{ width: '100%', gap: 6 }}>
+                <div className="row-between skill-tile-head" style={{ width: '100%', gap: 6 }}>
                   <span
                     className="skill-icon-badge"
                     style={{ background: `${accent}20`, color: accent }}
                   >
                     {SKILL_ICON[sk]}
                   </span>
-                  {isWeak ? (
-                    <span className="pill pill-coop" style={{ padding: '2px 8px', fontSize: 11 }}>
-                      {isPt ? 'Mais fraca' : 'Weakest'}
-                    </span>
-                  ) : isPicked ? (
-                    <span className="pill pill-voice" style={{ padding: '2px 8px', fontSize: 11 }}>
-                      {isPt ? 'Foco' : 'Focus'}
-                    </span>
-                  ) : null}
+                  <div className="row" style={{ gap: 6 }}>
+                    {isWeak && (
+                      <span className="pill pill-coop skill-tile-tag">
+                        {isPt ? 'Mais fraca' : 'Weakest'}
+                      </span>
+                    )}
+                    {isPicked && (
+                      <span className="pill pill-voice skill-tile-tag">
+                        {isPt ? 'Foco' : 'Focus'}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
-                <div style={{ width: '100%' }}>
+                <div className="skill-tile-body" style={{ width: '100%' }}>
                   <div className="small" style={{ fontWeight: 700 }}>
                     {getSkillLabel(sk, isPt)}
                   </div>
@@ -608,8 +861,8 @@ export const TrailView: React.FC<TrailViewProps> = ({
         </div>
       </section>
 
-      {/* 3. ACTIONS — PROMOTION FIRST WHEN UNLOCKED, MATCH FIRST OTHERWISE */}
-      <div className="grid-2" style={{ alignItems: 'stretch' }}>
+      {/* 3. ACTIONS — DESKTOP 2-COL (100% PRESERVED; mobile uses top Hero + Compact Promo!) */}
+      <div className="grid-2 desktop-only-grid" style={{ alignItems: 'stretch' }}>
         {promoIsPrimary ? (
           <>
             {promotionCard}

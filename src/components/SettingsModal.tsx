@@ -100,20 +100,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card stack-md" onClick={(e) => e.stopPropagation()}>
-        <div className="row-between">
-          <div>
+      <div className="modal-card quiz-modal-card" onClick={(e) => e.stopPropagation()}>
+        <div className="row-between quiz-modal-header">
+          <div style={{ minWidth: 0 }}>
             <h2 style={{ margin: 0, fontSize: 18 }}>Meu Perfil &amp; Sala de Amigos</h2>
-            <p className="xs muted" style={{ margin: '2px 0 0' }}>
+            <p className="xs muted desktop-only" style={{ margin: '2px 0 0' }}>
               Compartilhe o link da sala para qualquer amigo criar seu perfil e aparecer conectado aqui.
             </p>
           </div>
           <button className="btn btn-icon btn-ghost" onClick={onClose} aria-label="Close">
-            <X size={16} />
+            <X size={18} />
           </button>
         </div>
 
-        <form className="stack-md" onSubmit={handleSave}>
+        <form id="settings-modal-form" className="quiz-modal-body" onSubmit={handleSave}>
           <div className="grid-3">
             <div>
               <label className="label">Seu Nome ({me?.targetLang})</label>
@@ -136,7 +136,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
             <div>
               <label className="label">
-                <Lock size={11} style={{ verticalAlign: '-1px', marginRight: 3 }} />
+                <Lock size={12} style={{ verticalAlign: '-1px', marginRight: 3 }} />
                 PIN (4 dígitos)
               </label>
               <input
@@ -153,7 +153,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           <div>
             <label className="label">Código da Sala Compartilhada</label>
-            <div className="row">
+            <div className="row settings-room-row">
               <input
                 className="input mono"
                 value={codeInput}
@@ -162,29 +162,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               />
               <button
                 type="button"
-                className="btn"
+                className="btn settings-full-btn"
                 onClick={generatePrivateRoom}
                 title="Generate a fresh private room code"
               >
-                <RefreshCw size={14} /> Nova
+                <RefreshCw size={15} /> Nova
               </button>
             </div>
           </div>
 
           <div className="card-subtle stack-sm">
-            <div className="row-between">
+            <div className="row-between settings-invite-head" style={{ flexWrap: 'wrap', gap: 8 }}>
               <span className="xs" style={{ fontWeight: 600 }}>
-                <Link2 size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-                Link de convite para amigos (entram ou criam perfil na mesma sala)
+                <Link2 size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                Link de convite para amigos
               </span>
-              <button type="button" className="btn btn-sm" onClick={copyInvite}>
+              <button type="button" className="btn btn-sm settings-full-btn" onClick={copyInvite}>
                 {copied ? (
                   <>
-                    <Check size={13} /> Copiado
+                    <Check size={14} /> Copiado
                   </>
                 ) : (
                   <>
-                    <Copy size={13} /> Copiar Link
+                    <Copy size={14} /> Copiar Link
                   </>
                 )}
               </button>
@@ -194,25 +194,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
-          <div className="card-subtle row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
+          <div className="card-subtle row-between settings-action-card" style={{ flexWrap: 'wrap', gap: 10 }}>
             <div>
               <strong className="small">Backup da Sala (JSON)</strong>
               <div className="xs muted">
                 {backupMsg || 'Baixe ou restaure todo o progresso dos amigos (perfis, cards, Boss e histórico).'}
               </div>
             </div>
-            <div className="row" style={{ gap: 6 }}>
+            <div className="row settings-action-btns" style={{ gap: 8 }}>
               <button type="button" className="btn btn-sm" onClick={handleExportBackup}>
-                <Download size={13} /> Exportar
+                <Download size={14} /> Exportar
               </button>
               <label className="btn btn-sm" style={{ cursor: 'pointer', margin: 0 }}>
-                <Upload size={13} /> Restaurar
+                <Upload size={14} /> Restaurar
                 <input type="file" accept="application/json" style={{ display: 'none' }} onChange={handleImportBackup} />
               </label>
             </div>
           </div>
 
-          <div className="card-subtle row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
+          <div className="card-subtle row-between settings-action-card" style={{ flexWrap: 'wrap', gap: 10 }}>
             <div>
               <strong className="small">Resetar Temporada / Rankings</strong>
               <div className="xs muted">
@@ -220,13 +220,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             </div>
             {!confirmReset ? (
-              <button type="button" className="btn btn-sm" onClick={() => setConfirmReset(true)}>
-                <RotateCcw size={13} /> Resetar Rankings
+              <button type="button" className="btn btn-sm settings-full-btn" onClick={() => setConfirmReset(true)}>
+                <RotateCcw size={14} /> Resetar Rankings
               </button>
             ) : (
               <button
                 type="button"
-                className="btn btn-sm"
+                className="btn btn-sm settings-full-btn"
                 style={{ background: 'var(--danger)', color: '#fff', borderColor: 'var(--danger)' }}
                 onClick={async () => {
                   await onResetRankings();
@@ -238,14 +238,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </button>
             )}
           </div>
-
-          <div className="row-between" style={{ marginTop: 4 }}>
-            <span className="xs muted">Tudo sincroniza em tempo real com seus amigos.</span>
-            <button type="submit" className="btn btn-primary" disabled={saving}>
-              {saving ? 'Salvando...' : 'Salvar Alterações'}
-            </button>
-          </div>
         </form>
+
+        <div className="quiz-modal-footer">
+          <span className="xs muted desktop-only">Tudo sincroniza em tempo real com seus amigos.</span>
+          <button
+            type="submit"
+            form="settings-modal-form"
+            className="btn btn-primary quiz-primary-next"
+            disabled={saving}
+          >
+            {saving ? 'Salvando...' : 'Salvar Alterações'}
+          </button>
+        </div>
       </div>
     </div>
   );

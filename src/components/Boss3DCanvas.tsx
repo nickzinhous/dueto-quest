@@ -146,6 +146,9 @@ export const Boss3DCanvas: React.FC<Boss3DCanvasProps> = ({
     targetPitch: 0.08,
     dragging: false,
     didDrag: false,
+    dragAxis: null as 'h' | 'v' | null,
+    startX: 0,
+    startY: 0,
     lastX: 0,
     lastY: 0,
     applyPhaseFn: null as ((hp: number) => void) | null,
@@ -542,18 +545,23 @@ export const Boss3DCanvas: React.FC<Boss3DCanvasProps> = ({
     liveRef.current.spawnDefeatFn = spawnDefeatExplosion;
     applyPhaseVisuals(liveRef.current.hpPct);
 
-    // ResizeObserver for crisp layout on desktop + mobile (adapts zoom slightly on narrow portrait screens!)
+    // ResizeObserver for crisp layout on desktop + mobile (frames full boss + sharp eyes & jaw on narrow phones!)
     const handleResize = () => {
-      const w = Math.max(240, container.clientWidth);
-      const h = Math.max(180, container.clientHeight);
+      const rect = container.getBoundingClientRect();
+      const w = Math.max(240, Math.round(rect.width || container.clientWidth || 300));
+      const h = Math.max(170, Math.round(rect.height || container.clientHeight || height));
       const aspect = w / h;
       camera.aspect = aspect;
-      const portraitPull = aspect < 1.05 ? 14.9 * Math.min(1.26, 1.05 / Math.max(0.72, aspect)) : 14.9;
-      camera.position.z = portraitPull;
+      const portraitPull = aspect < 1.15 ? 14.9 * Math.min(1.22, 1.1 / Math.max(0.75, aspect)) : 14.9;
+      camera.position.set(aspect < 1.15 ? 0.35 : 0.5, aspect < 1.15 ? 3.85 : 3.9, portraitPull);
+      camera.lookAt(0.2, 3.05, 0);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
+      renderer.render(scene, camera);
     };
     handleResize();
+    const initResizeRaf = requestAnimationFrame(handleResize);
+    const initResizeTimer = window.setTimeout(handleResize, 140);
     const ro = new ResizeObserver(handleResize);
     ro.observe(container);
 
@@ -773,6 +781,8 @@ export const Boss3DCanvas: React.FC<Boss3DCanvasProps> = ({
     rafId = requestAnimationFrame(animate);
 
     return () => {
+      cancelAnimationFrame(initResizeRaf);
+      window.clearTimeout(initResizeTimer);
       cancelAnimationFrame(rafId);
       ro.disconnect();
       liveRef.current.applyPhaseFn = null;
@@ -798,17 +808,36 @@ export const Boss3DCanvas: React.FC<Boss3DCanvasProps> = ({
     if (!interactive) return;
     liveRef.current.dragging = true;
     liveRef.current.didDrag = false;
+    liveRef.current.dragAxis = null;
+    liveRef.current.startX = e.clientX;
+    liveRef.current.startY = e.clientY;
     liveRef.current.lastX = e.clientX;
     liveRef.current.lastY = e.clientY;
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
     if (!interactive || !liveRef.current.dragging) return;
+    const totalDx = e.clientX - liveRef.current.startX;
+    const totalDy = e.clientY - liveRef.current.startY;
+    // On touch devices, yield immediately to native vertical page scroll when swiping vertically!
+    if (e.pointerType === 'touch' && liveRef.current.dragAxis === null) {
+      if (Math.hypot(totalDx, totalDy) > 6) {
+        liveRef.current.dragAxis = Math.abs(totalDy) > Math.abs(totalDx) * 1.1 ? 'v' : 'h';
+      } else {
+        return;
+      }
+    }
+    if (liveRef.current.dragAxis === 'v') {
+      liveRef.current.dragging = false;
+      return;
+    }
     const dx = e.clientX - liveRef.current.lastX;
     const dy = e.clientY - liveRef.current.lastY;
     if (Math.abs(dx) > 3 || Math.abs(dy) > 3) liveRef.current.didDrag = true;
-    liveRef.current.targetYaw += dx * 0.011;
-    liveRef.current.targetPitch = Math.max(-0.22, Math.min(0.45, liveRef.current.targetPitch + dy * 0.006));
+    liveRef.current.targetYaw += dx * 0.012;
+    if (e.pointerType !== 'touch') {
+      liveRef.current.targetPitch = Math.max(-0.22, Math.min(0.45, liveRef.current.targetPitch + dy * 0.006));
+    }
     liveRef.current.lastX = e.clientX;
     liveRef.current.lastY = e.clientY;
   };
@@ -817,6 +846,7 @@ export const Boss3DCanvas: React.FC<Boss3DCanvasProps> = ({
     if (!interactive) return;
     const wasClick = liveRef.current.dragging && !liveRef.current.didDrag;
     liveRef.current.dragging = false;
+    liveRef.current.dragAxis = null;
     if (wasClick && onPoke) onPoke();
   };
 
@@ -881,6 +911,7 @@ export const Boss3DCanvas: React.FC<Boss3DCanvasProps> = ({
 
   return (
     <div
+      className={interactive ? 'boss-canvas-shell' : undefined}
       style={{
         position: 'relative',
         width: '100%',
@@ -890,14 +921,19 @@ export const Boss3DCanvas: React.FC<Boss3DCanvasProps> = ({
         border: `1.5px solid ${hpPct <= 25 && hpPct > 0 ? '#ff3b5c' : `${accent}66`}`,
         background: '#07111c',
         cursor: interactive ? 'grab' : 'default',
-        touchAction: 'none',
+        touchAction: 'pan-y',
         userSelect: 'none',
       }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
+      onPointerCancel={() => {
+        liveRef.current.dragging = false;
+        liveRef.current.dragAxis = null;
+      }}
       onPointerLeave={() => {
         liveRef.current.dragging = false;
+        liveRef.current.dragAxis = null;
       }}
       title={interactive ? 'Arraste para girar 360° em 3D · Clique para testar golpe!' : undefined}
     >
@@ -905,7 +941,7 @@ export const Boss3DCanvas: React.FC<Boss3DCanvasProps> = ({
 
       {/* Top-Left Crisp Stage Badge */}
       <div
-        className="mono"
+        className="mono boss-stage-badge"
         style={{
           position: 'absolute',
           left: 12,
@@ -921,7 +957,8 @@ export const Boss3DCanvas: React.FC<Boss3DCanvasProps> = ({
           backdropFilter: 'blur(6px)',
         }}
       >
-        {stageLabel} · {voxelCount.toLocaleString('pt-BR')} voxels
+        {stageLabel}
+        <span className="desktop-only"> · {voxelCount.toLocaleString('pt-BR')} voxels</span>
       </div>
 
       {/* Floating Damage / Counter Popup */}

@@ -280,51 +280,65 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
   }, [battleOpen, battleDone, currentQ, answered, idx, localBossHp, totalDmg, hits, maxCombo]);
 
   return (
-    <div className="stack-md">
+    <div className="stack-md boss-raid-page">
       {/* GIANT REAL-TIME 3D INTERACTIVE BOSS STAGE */}
       <section
-        className="card stack-md"
+        className="card stack-md boss-stage-card"
         style={{
           padding: 20,
           borderColor: isEnraged ? '#ff4d6d' : `${bossMeta.def.accent}88`,
         }}
       >
-        {/* Top Row: Boss Identity + Attack CTA */}
-        <div className="row-between" style={{ flexWrap: 'wrap', gap: 12 }}>
-          <div className="stack-sm" style={{ gap: 4 }}>
-            <div className="row-wrap" style={{ gap: 6 }}>
-              <span
-                className="pill"
-                style={{
-                  color: bossMeta.def.accent,
-                  borderColor: bossMeta.def.accent,
-                  fontWeight: 800,
-                }}
+        {/* Top Row: Boss Identity + Desktop Attack CTA */}
+        <div className="row-between boss-hero-header" style={{ flexWrap: 'wrap', gap: 12 }}>
+          <div className="stack-sm boss-hero-identity" style={{ gap: 4, minWidth: 0, flex: 1 }}>
+            <div className="row-between boss-hero-pills-row" style={{ gap: 8 }}>
+              <div className="row-wrap" style={{ gap: 6, minWidth: 0 }}>
+                <span
+                  className="pill"
+                  style={{
+                    color: bossMeta.def.accent,
+                    borderColor: bossMeta.def.accent,
+                    fontWeight: 800,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <Skull size={13} /> BOSS #{bossMeta.bossNumber} · {bossMeta.def.originBadge}
+                </span>
+                {bossMeta.prestige > 1 && (
+                  <span className="pill pill-coop">
+                    <Crown size={13} /> Prestígio {bossMeta.prestige}
+                  </span>
+                )}
+                {tagTeamActive && lastAttacker && (
+                  <span className="pill pill-success">
+                    <Zap size={13} /> Tag-Team +35%
+                  </span>
+                )}
+              </div>
+
+              {/* Mobile-only compact Help/BP icon right on row 1 so title gets full width! */}
+              <button
+                type="button"
+                className="btn btn-icon btn-ghost mobile-only"
+                onClick={() => setShowRules((v) => !v)}
+                title={isPt ? 'Como funcionam os Pontos (BP)?' : 'How Boss Points work'}
+                aria-label={isPt ? 'Como funcionam os Pontos (BP)?' : 'How Boss Points work'}
               >
-                <Skull size={12} /> BOSS #{bossMeta.bossNumber} · {bossMeta.def.originBadge}
-              </span>
-              {bossMeta.prestige > 1 && (
-                <span className="pill pill-coop">
-                  <Crown size={12} /> Prestígio {bossMeta.prestige}
-                </span>
-              )}
-              {tagTeamActive && lastAttacker && (
-                <span className="pill pill-success">
-                  <Zap size={12} /> Tag-Team +35% ({lastAttacker.name} atacou antes!)
-                </span>
-              )}
+                <HelpCircle size={18} />
+              </button>
             </div>
-            <h1 className="page-title" style={{ fontSize: 24 }}>
+            <h1 className="page-title boss-hero-title" style={{ fontSize: 24 }}>
               {isPt ? bossMeta.displayNamePt : bossMeta.displayNameEn}
             </h1>
-            <div className="xs muted">
+            <div className="xs muted desktop-only">
               {isPt
                 ? `Suas perguntas: ${myLangLabel} · Cada amigo ataca no próprio idioma!`
                 : `Your questions: ${myLangLabel} · Each friend strikes in their own language!`}
             </div>
           </div>
 
-          <div className="row-wrap" style={{ gap: 8 }}>
+          <div className="row-wrap boss-hero-actions desktop-only" style={{ gap: 8 }}>
             <button className="btn btn-gold" onClick={startBossAttack}>
               <Swords size={16} /> {isPt ? 'Atacar Boss (6 turnos)' : 'Attack Boss (6 turns)'}
             </button>
@@ -334,13 +348,13 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
               onClick={() => setShowRules((v) => !v)}
               title={isPt ? 'Como funcionam os Pontos (BP)?' : 'How Boss Points work'}
             >
-              <HelpCircle size={15} /> {isPt ? 'Pontos (BP)' : 'Points'}
+              <HelpCircle size={16} /> {isPt ? 'Pontos (BP)' : 'Points'}
             </button>
           </div>
         </div>
 
         {/* GIANT 3D VOXEL BOSS CANVAS (THREE.JS INSTANCEDMESH · DRAG 360° · CLICK TO SLASH!) */}
-        <div style={{ position: 'relative' }}>
+        <div className="boss-canvas-wrap" style={{ position: 'relative' }}>
           <Boss3DCanvas
             variant={stageBossDef.artVariant}
             accent={stageBossDef.accent}
@@ -384,9 +398,9 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
             </div>
           )}
 
-          {/* Compact interactive phase & animation showcase bar in bottom-right of 3D stage */}
+          {/* Phase test showcase bar — DESKTOP ONLY (hidden on mobile!) */}
           <div
-            className="row-wrap"
+            className="row-wrap desktop-only"
             style={{
               position: 'absolute',
               right: 10,
@@ -453,9 +467,9 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
           </div>
         </div>
 
-        {/* BOSS HP BAR WITH PHASE MARKERS */}
-        <div className="stack-sm" style={{ gap: 6 }}>
-          <div className="row-between xs">
+        {/* BOSS HP BAR WITH PHASE MARKERS (moves cleanly to TOP on mobile via CSS order!) */}
+        <div className="stack-sm boss-hp-panel" style={{ gap: 6 }}>
+          <div className="row-between xs" style={{ flexWrap: 'wrap', gap: 6 }}>
             <span className="mono" style={{ fontWeight: 800 }}>
               HP: {raid.hp.toLocaleString('pt-BR')} / {raid.maxHp.toLocaleString('pt-BR')}
             </span>
@@ -501,7 +515,7 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
         </div>
 
         {showRules && (
-          <div className="grid-4" style={{ gap: 10 }}>
+          <div className="grid-4 boss-rules-panel" style={{ gap: 10 }}>
             <div className="card-subtle xs">
               <strong style={{ color: '#67d4ff', display: 'block', marginBottom: 3 }}>1. Dano Base</strong>
               A1: 12k · A2: 16k · B1: 22k · B2: 30k · C1: 42k. Seu Rank dá até +45% de poder!
@@ -681,11 +695,11 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
                   title={isPt ? 'Clique para visualizar este Boss em 3D lá em cima!' : 'Click to preview in 3D above!'}
                 >
                   <BossArtSvg variant={b.artVariant} accent={b.accent} size={62} />
-                  <div style={{ lineHeight: 1.2 }}>
+                  <div className="boss-bestiary-meta" style={{ lineHeight: 1.25 }}>
                     <div className="xs" style={{ fontWeight: 800, color: isCurrent || isPreview ? b.accent : 'var(--ink)' }}>
                       #{i + 1} {isPt ? b.namePt.split(' (')[0] : b.nameEn.split(' (')[0]}
                     </div>
-                    <div style={{ fontSize: 10, color: 'var(--ink-soft)' }}>
+                    <div className="boss-bestiary-sub">
                       {b.originBadge} · {formatHpCompact(hpForCycle)} HP
                     </div>
                   </div>
@@ -727,18 +741,30 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
         )}
       </section>
 
-      {/* LIVE 3D BOSS COMBAT MODAL */}
+      {/* FIXED MOBILE ATTACK DOCK ABOVE BOTTOM NAV (Hidden on desktop & during active combat!) */}
+      {!battleOpen && (
+        <div className="boss-mobile-attack-dock">
+          <button type="button" className="btn btn-gold boss-mobile-attack-btn" onClick={startBossAttack}>
+            <Swords size={19} />
+            <span>
+              {isPt ? 'Atacar Boss (6 turnos)' : 'Attack Boss (6 turns)'}
+            </span>
+          </button>
+        </div>
+      )}
+
+      {/* LIVE 3D BOSS COMBAT MODAL (Full-screen native mobile shell!) */}
       {battleOpen && (
         <div className="modal-backdrop">
-          <div className="modal-card stack-md" style={{ maxWidth: 660 }} onClick={(e) => e.stopPropagation()}>
-            <div className="row-between">
-              <div className="row-wrap" style={{ gap: 6 }}>
+          <div className="modal-card quiz-modal-card" style={{ maxWidth: 660 }} onClick={(e) => e.stopPropagation()}>
+            <div className="row-between quiz-modal-header">
+              <div className="row-wrap" style={{ gap: 6, minWidth: 0, flex: 1 }}>
                 <strong style={{ fontSize: 16 }}>
                   {isPt ? bossMeta.displayNamePt : bossMeta.displayNameEn}
                 </strong>
                 {combo >= 2 && (
                   <span className="pill pill-coop">
-                    <Flame size={12} /> COMBO {combo}x
+                    <Flame size={13} /> COMBO {combo}x
                   </span>
                 )}
                 {tagTeamActive && <span className="pill pill-success">Tag-Team +35%</span>}
@@ -746,209 +772,223 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
               <button
                 className="btn btn-icon btn-ghost"
                 disabled={savingRun}
+                aria-label="Close"
                 onClick={() => {
                   stopSpeaking();
                   setBattleOpen(false);
                 }}
               >
-                <X size={16} />
+                <X size={18} />
               </button>
             </div>
 
-            {/* LIVE 3D ANIMATED BOSS INSIDE COMBAT MODAL */}
-            <Boss3DCanvas
-              variant={bossMeta.def.artVariant}
-              accent={bossMeta.def.accent}
-              hpPct={modalHpPct}
-              hitSeq={hitSeq}
-              missSeq={missSeq}
-              damageText={lastHitPop?.text || null}
-              isCrit={Boolean(lastHitPop?.isCrit)}
-              height={185}
-              interactive={false}
-            />
+            <div className="quiz-modal-body">
+              {/* LIVE 3D ANIMATED BOSS INSIDE COMBAT MODAL */}
+              <Boss3DCanvas
+                variant={bossMeta.def.artVariant}
+                accent={bossMeta.def.accent}
+                hpPct={modalHpPct}
+                hitSeq={hitSeq}
+                missSeq={missSeq}
+                damageText={lastHitPop?.text || null}
+                isCrit={Boolean(lastHitPop?.isCrit)}
+                height={180}
+                interactive={false}
+              />
 
-            <div className="stack-sm" style={{ gap: 4 }}>
-              <div className="row-between xs mono">
-                <span>HP: {localBossHp.toLocaleString('pt-BR')} / {raid.maxHp.toLocaleString('pt-BR')}</span>
-                <span style={{ color: '#ffd866', fontWeight: 800 }}>⚔️ -{totalDmg.toLocaleString('pt-BR')} HP</span>
-              </div>
-              <div className="progress-track" style={{ height: 9 }}>
-                <div
-                  style={{
-                    width: `${modalHpPct}%`,
-                    height: '100%',
-                    background: `linear-gradient(90deg, ${bossMeta.def.accent}, #ff6b81)`,
-                    transition: 'width 0.35s ease',
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* ACTIVE QUESTION (100% IN PLAYER'S TARGET LANGUAGE!) */}
-            {!battleDone && currentQ && (
-              <div key={currentQ.id} className="stack-md question-stage">
-                <div className="row-between xs muted">
-                  <div className="row-wrap" style={{ gap: 6 }}>
-                    <span className={`pill ${me.targetLang === 'en-CA' ? 'pill-ca' : 'pill-br'}`}>
-                      {me.targetLang} · {currentQ.level}
-                    </span>
-                    <span className="pill pill-voice">
-                      {currentQ.dictationTarget ? 'Ditado ×1.5' : getSkillLabel(currentQ.skill, isPt)}
-                    </span>
-                  </div>
-                  <span className="mono">Turno {idx + 1}/{questions.length}</span>
+              <div className="stack-sm" style={{ gap: 4 }}>
+                <div className="row-between xs mono" style={{ flexWrap: 'wrap', gap: 6 }}>
+                  <span>HP: {localBossHp.toLocaleString('pt-BR')} / {raid.maxHp.toLocaleString('pt-BR')}</span>
+                  <span style={{ color: '#ffd866', fontWeight: 800 }}>⚔️ -{totalDmg.toLocaleString('pt-BR')} HP</span>
                 </div>
+                <div className="progress-track" style={{ height: 10 }}>
+                  <div
+                    style={{
+                      width: `${modalHpPct}%`,
+                      height: '100%',
+                      background: `linear-gradient(90deg, ${bossMeta.def.accent}, #ff6b81)`,
+                      transition: 'width 0.35s ease',
+                    }}
+                  />
+                </div>
+              </div>
 
-                {currentQ.audioText && (
-                  <div className="card-subtle row-between" style={{ borderColor: 'var(--voice)', background: 'var(--voice-soft)' }}>
-                    <span className="xs" style={{ fontWeight: 700, color: 'var(--voice)' }}>
-                      <Headphones size={14} style={{ verticalAlign: '-2px', marginRight: 5 }} />
-                      {currentQ.dictationTarget ? 'Ouça e digite (Crítico ×1.5):' : 'Ouça o áudio:'}
-                    </span>
-                    <div className="row" style={{ gap: 6 }}>
-                      <button className="btn btn-sm btn-primary" onClick={() => speakText(currentQ.audioText!, me.targetLang)}>
-                        <Volume2 size={13} /> 1.0x
-                      </button>
-                      <button className="btn btn-sm" onClick={() => speakText(currentQ.audioText!, me.targetLang, { rate: 0.78 })}>
-                        0.8x
-                      </button>
+              {/* ACTIVE QUESTION (100% IN PLAYER'S TARGET LANGUAGE!) */}
+              {!battleDone && currentQ && (
+                <div key={currentQ.id} className="stack-md question-stage">
+                  <div className="row-between xs muted">
+                    <div className="row-wrap" style={{ gap: 6 }}>
+                      <span className={`pill ${me.targetLang === 'en-CA' ? 'pill-ca' : 'pill-br'}`}>
+                        {me.targetLang} · {currentQ.level}
+                      </span>
+                      <span className="pill pill-voice">
+                        {currentQ.dictationTarget ? 'Ditado ×1.5' : getSkillLabel(currentQ.skill, isPt)}
+                      </span>
                     </div>
+                    <span className="mono">Turno {idx + 1}/{questions.length}</span>
                   </div>
-                )}
 
-                {currentQ.passage && (
-                  <div className="card-subtle small" style={{ maxHeight: 140, overflowY: 'auto', lineHeight: 1.55 }}>
-                    {currentQ.passage}
-                  </div>
-                )}
-
-                <h3 style={{ margin: 0, fontSize: 17, lineHeight: 1.4 }}>{currentQ.prompt}</h3>
-
-                {currentQ.dictationTarget ? (
-                  <div className="stack-sm">
-                    <input
-                      className="input"
-                      disabled={Boolean(answered)}
-                      value={dictInput}
-                      onChange={(e) => setDictInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && dictInput.trim() && !answered) {
-                          const res = scorePronunciation(currentQ.dictationTarget!, dictInput);
-                          resolveAnswer(res.score >= 80);
-                        }
-                      }}
-                      placeholder="Digite o que ouviu e aperte Enter..."
-                    />
-                    {!answered && (
-                      <button
-                        className="btn btn-gold"
-                        disabled={!dictInput.trim()}
-                        onClick={() => {
-                          const res = scorePronunciation(currentQ.dictationTarget!, dictInput);
-                          resolveAnswer(res.score >= 80);
-                        }}
-                      >
-                        <Swords size={15} /> Atacar com Ditado
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <div className="stack-sm">
-                    {currentQ.options.map((opt, oi) => {
-                      const isCorrectOpt = oi === currentQ.answerIndex;
-                      const isChosen = answered?.chosenIdx === oi;
-                      let border = 'var(--border-strong)';
-                      let bg = 'var(--surface-subtle)';
-                      if (answered) {
-                        if (isCorrectOpt) {
-                          border = 'var(--success)';
-                          bg = 'var(--success-soft)';
-                        } else if (isChosen) {
-                          border = 'var(--danger)';
-                          bg = 'var(--danger-soft)';
-                        }
-                      }
-                      return (
-                        <button
-                          key={oi}
-                          type="button"
-                          disabled={Boolean(answered)}
-                          className="card-subtle"
-                          style={{
-                            textAlign: 'left',
-                            padding: '10px 13px',
-                            borderColor: border,
-                            background: bg,
-                            cursor: answered ? 'default' : 'pointer',
-                            fontWeight: 600,
-                          }}
-                          onClick={() => resolveAnswer(isCorrectOpt, oi)}
-                        >
-                          {opt}
+                  {currentQ.audioText && (
+                    <div className="card-subtle stack-sm" style={{ borderColor: 'var(--voice)', background: 'var(--voice-soft)' }}>
+                      <span className="xs" style={{ fontWeight: 700, color: 'var(--voice)' }}>
+                        <Headphones size={14} style={{ verticalAlign: '-2px', marginRight: 5 }} />
+                        {currentQ.dictationTarget ? 'Ouça e digite (Crítico ×1.5):' : 'Ouça o áudio:'}
+                      </span>
+                      <div className="row-wrap" style={{ gap: 8 }}>
+                        <button className="btn btn-sm btn-primary" onClick={() => speakText(currentQ.audioText!, me.targetLang)}>
+                          <Volume2 size={14} /> Ouvir 1.0x
                         </button>
-                      );
-                    })}
-                  </div>
-                )}
+                        <button className="btn btn-sm" onClick={() => speakText(currentQ.audioText!, me.targetLang, { rate: 0.78 })}>
+                          Devagar 0.8x
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
-                {answered && (
-                  <div className="stack-sm">
-                    <div className="card-subtle row-between" style={{ gap: 8, flexWrap: 'wrap' }}>
-                      <div className="xs" style={{ flex: 1 }}>
+                  {currentQ.passage && (
+                    <div className="card-subtle small" style={{ maxHeight: 160, overflowY: 'auto', lineHeight: 1.55 }}>
+                      {currentQ.passage}
+                    </div>
+                  )}
+
+                  <h3 style={{ margin: 0, fontSize: 17, lineHeight: 1.4 }}>{currentQ.prompt}</h3>
+
+                  {currentQ.dictationTarget ? (
+                    <div className="stack-sm">
+                      <input
+                        className="input"
+                        disabled={Boolean(answered)}
+                        value={dictInput}
+                        onChange={(e) => setDictInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && dictInput.trim() && !answered) {
+                            const res = scorePronunciation(currentQ.dictationTarget!, dictInput);
+                            resolveAnswer(res.score >= 80);
+                          }
+                        }}
+                        placeholder="Digite o que ouviu e aperte Enter..."
+                      />
+                      {!answered && (
+                        <button
+                          className="btn btn-gold"
+                          style={{ width: '100%' }}
+                          disabled={!dictInput.trim()}
+                          onClick={() => {
+                            const res = scorePronunciation(currentQ.dictationTarget!, dictInput);
+                            resolveAnswer(res.score >= 80);
+                          }}
+                        >
+                          <Swords size={16} /> Atacar com Ditado
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="stack-sm">
+                      {currentQ.options.map((opt, oi) => {
+                        const isCorrectOpt = oi === currentQ.answerIndex;
+                        const isChosen = answered?.chosenIdx === oi;
+                        let border = 'var(--border-strong)';
+                        let bg = 'var(--surface-subtle)';
+                        if (answered) {
+                          if (isCorrectOpt) {
+                            border = 'var(--success)';
+                            bg = 'var(--success-soft)';
+                          } else if (isChosen) {
+                            border = 'var(--danger)';
+                            bg = 'var(--danger-soft)';
+                          }
+                        }
+                        return (
+                          <button
+                            key={oi}
+                            type="button"
+                            disabled={Boolean(answered)}
+                            className="btn quiz-option-btn"
+                            style={{
+                              width: '100%',
+                              justifyContent: 'flex-start',
+                              textAlign: 'left',
+                              padding: '12px 14px',
+                              borderColor: border,
+                              background: bg,
+                              cursor: answered ? 'default' : 'pointer',
+                              fontWeight: 600,
+                              whiteSpace: 'normal',
+                            }}
+                            onClick={() => resolveAnswer(isCorrectOpt, oi)}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {answered && (
+                    <div className="card-subtle stack-sm" style={{ gap: 8 }}>
+                      <div className="xs">
                         <strong>{answered.correct ? '✓ Golpe conectado!' : '✕ Boss contra-atacou!'}</strong>{' '}
                         {answered.explanation}
                       </div>
                       {!answered.correct && (
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          style={{ padding: '4px 9px', fontSize: 11.5 }}
-                          disabled={Boolean(savedCardQIds[currentQ.id])}
-                          onClick={() => handleSaveMistakeCard(currentQ)}
-                        >
-                          {savedCardQIds[currentQ.id] ? (
-                            <>
-                              <Check size={12} /> Salvo nos Cards
-                            </>
-                          ) : (
-                            <>
-                              <Plus size={12} /> Salvar erro nos Cards
-                            </>
-                          )}
-                        </button>
+                        <div>
+                          <button
+                            type="button"
+                            className="btn btn-sm quiz-save-card-btn"
+                            disabled={Boolean(savedCardQIds[currentQ.id])}
+                            onClick={() => handleSaveMistakeCard(currentQ)}
+                          >
+                            {savedCardQIds[currentQ.id] ? (
+                              <>
+                                <Check size={14} /> Salvo nos Cards
+                              </>
+                            ) : (
+                              <>
+                                <Plus size={14} /> Salvar erro nos Cards
+                              </>
+                            )}
+                          </button>
+                        </div>
                       )}
                     </div>
-                    <button className="btn btn-gold" onClick={handleNextTurn}>
-                      {localBossHp <= 0
-                        ? '🏆 Finalizar Boss!'
-                        : idx + 1 >= questions.length
-                          ? 'Ver Resumo →'
-                          : 'Próximo Golpe (Enter) →'}
-                    </button>
+                  )}
+                </div>
+              )}
+
+              {battleDone && (
+                <div className="stack-md" style={{ textAlign: 'center', padding: '8px 4px' }}>
+                  <div style={{ margin: '0 auto' }} className={`pill ${bossKilledInRun ? 'pill-coop' : 'pill-success'}`}>
+                    {bossKilledInRun ? '🏆 BOSS DERROTADO!' : '⚔️ Ataque salvo!'}
                   </div>
-                )}
+                  <h2 style={{ margin: 0, fontSize: 23 }}>
+                    -{totalDmg.toLocaleString('pt-BR')} HP causados!
+                  </h2>
+                  <p className="small muted" style={{ margin: 0 }}>
+                    {bossKilledInRun
+                      ? 'Você deu o Golpe Final (+250 BP Slayer + 150 BP Equipe)! O próximo chefe folclórico já apareceu!'
+                      : `${hits}/${questions.length} acertos · Combo ${maxCombo}x · +${Math.round(totalDmg / 1000)} BP! Agora um amigo ataca no idioma dele para ativar Tag-Team +35%!`}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {!battleDone && answered && (
+              <div className="quiz-modal-footer">
+                <button className="btn btn-gold quiz-primary-next" onClick={handleNextTurn}>
+                  {localBossHp <= 0
+                    ? '🏆 Finalizar Boss!'
+                    : idx + 1 >= questions.length
+                      ? 'Ver Resumo →'
+                      : 'Próximo Golpe →'}
+                </button>
               </div>
             )}
 
             {battleDone && (
-              <div className="stack-md" style={{ textAlign: 'center', padding: '6px 4px' }}>
-                <div style={{ margin: '0 auto' }} className={`pill ${bossKilledInRun ? 'pill-coop' : 'pill-success'}`}>
-                  {bossKilledInRun ? '🏆 BOSS DERROTADO!' : '⚔️ Ataque salvo!'}
-                </div>
-                <h2 style={{ margin: 0, fontSize: 23 }}>
-                  -{totalDmg.toLocaleString('pt-BR')} HP causados!
-                </h2>
-                <p className="small muted" style={{ margin: 0 }}>
-                  {bossKilledInRun
-                    ? 'Você deu o Golpe Final (+250 BP Slayer + 150 BP Equipe)! O próximo chefe folclórico já apareceu!'
-                    : `${hits}/${questions.length} acertos · Combo ${maxCombo}x · +${Math.round(totalDmg / 1000)} BP! Agora um amigo ataca no idioma dele para ativar Tag-Team +35%!`}
-                </p>
-                <div className="row" style={{ justifyContent: 'center' }}>
-                  <button className="btn btn-gold" onClick={() => setBattleOpen(false)}>
-                    Voltar para Arena
-                  </button>
-                </div>
+              <div className="quiz-modal-footer">
+                <button className="btn btn-gold quiz-primary-next" onClick={() => setBattleOpen(false)}>
+                  Voltar para Arena
+                </button>
               </div>
             )}
           </div>

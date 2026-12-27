@@ -260,34 +260,34 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
           </p>
         </div>
 
-        <div className="tabs">
+        <div className="tabs fc-mode-tabs">
           <button
             className={`tab-btn ${mode === 'review' ? 'active' : ''}`}
             onClick={() => setMode('review')}
           >
-            Review ({dueQueue.length})
+            {isPt ? 'Revisar' : 'Review'} ({dueQueue.length})
           </button>
           <button
             className={`tab-btn ${mode === 'browse' ? 'active' : ''}`}
             onClick={() => setMode('browse')}
           >
-            All Cards ({myCards.length})
+            {isPt ? 'Todos' : 'All'} ({myCards.length})
           </button>
           <button
             className={`tab-btn ${mode === 'create' ? 'active' : ''}`}
             onClick={() => setMode('create')}
           >
-            <Plus size={13} style={{ verticalAlign: '-2px', marginRight: 3 }} />
-            New / Gift
+            <Plus size={14} style={{ verticalAlign: '-2px', marginRight: 3 }} />
+            {isPt ? 'Novo' : 'New / Gift'}
           </button>
         </div>
       </div>
 
       {/* Clean Deck Dropdown & Level Filter */}
       {mode !== 'create' && (
-        <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
+        <div className="row-between fc-filters-bar" style={{ flexWrap: 'wrap', gap: 10 }}>
           <select
-            className="select"
+            className="select fc-deck-select"
             style={{ maxWidth: 320 }}
             value={selectedDeck}
             onChange={(e) => {
@@ -306,7 +306,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
             ))}
           </select>
 
-          <div className="row-wrap">
+          <div className="row-wrap" style={{ gap: 6 }}>
             {(['ALL', 'A1', 'A2', 'B1', 'B2', 'C1'] as ('ALL' | CefrLevel)[]).map((lvl) => (
               <button
                 key={lvl}
@@ -329,14 +329,14 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
         <div className="stack-md" style={{ maxWidth: 680, margin: '0 auto', width: '100%' }}>
           {activeCard ? (
             <>
-              <div className="row-between xs muted">
+              <div className="row-between xs muted fc-review-bar" style={{ flexWrap: 'wrap', gap: 10 }}>
                 <span>
                   {cramMode
                     ? `Free practice · Card ${(cramIndex % filteredCards.length) + 1} of ${filteredCards.length}`
                     : `${dueQueue.length} remaining in queue · ${sessionReviewed} reviewed this session`}
                 </span>
-                <div className="row-wrap" style={{ gap: 14 }}>
-                  <label className="row" style={{ gap: 6, cursor: 'pointer' }} title="Pratique completando a lacuna na frase">
+                <div className="row-wrap fc-toggles-row" style={{ gap: 10 }}>
+                  <label className="row fc-toggle-chip" style={{ gap: 6, cursor: 'pointer' }} title="Pratique completando a lacuna na frase">
                     <input
                       type="checkbox"
                       checked={clozeMode}
@@ -344,7 +344,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
                     />
                     Completar frase
                   </label>
-                  <label className="row" style={{ gap: 6, cursor: 'pointer' }}>
+                  <label className="row fc-toggle-chip" style={{ gap: 6, cursor: 'pointer' }}>
                     <input
                       type="checkbox"
                       checked={typeMode}
@@ -352,7 +352,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
                     />
                     Type recall
                   </label>
-                  <label className="row" style={{ gap: 6, cursor: 'pointer' }}>
+                  <label className="row fc-toggle-chip" style={{ gap: 6, cursor: 'pointer' }}>
                     <input
                       type="checkbox"
                       checked={slowAudio}
@@ -364,7 +364,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
               </div>
 
               <div className={`flashcard-stage ${flipped ? 'is-flipped' : ''}`}>
-                <div className="row-between">
+                <div className="row-between fc-stage-top" style={{ flexWrap: 'wrap', gap: 10 }}>
                   <div className="row-wrap">
                     <span className={`pill ${activeCard.lang === 'en-CA' ? 'pill-ca' : 'pill-br'}`}>
                       {activeCard.level}
@@ -518,16 +518,11 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
                       style={{ width: '100%', padding: '12px 16px' }}
                       onClick={() => setFlipped(true)}
                     >
-                      {isPt ? 'Mostrar Resposta' : 'Show Answer'} <span className="xs" style={{ opacity: 0.7 }}>(Space)</span>
+                      {isPt ? 'Mostrar Resposta' : 'Show Answer'}{' '}
+                      <span className="xs desktop-only" style={{ opacity: 0.7 }}>(Space)</span>
                     </button>
                   ) : (
-                    <div
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(4, 1fr)',
-                        gap: 8,
-                      }}
-                    >
+                    <div className="fc-rate-grid">
                       {(
                         [
                           { id: 'again', label: isPt ? 'Errei' : 'Again', keyHint: '1' },
@@ -538,13 +533,14 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
                       ).map((r) => (
                         <button
                           key={r.id}
-                          className={`btn ${r.id === 'good' ? 'btn-primary' : ''}`}
+                          className={`btn fc-rate-btn ${r.id === 'good' ? 'btn-primary' : ''}`}
                           style={{ flexDirection: 'column', gap: 2, padding: '10px 8px' }}
                           onClick={() => handleRate(r.id)}
                         >
-                          <span style={{ fontWeight: 600 }}>{r.label}</span>
-                          <span className="xs" style={{ opacity: 0.7 }}>
-                            {formatIntervalHint(activeCard.srs, r.id)} · [{r.keyHint}]
+                          <span style={{ fontWeight: 700 }}>{r.label}</span>
+                          <span className="xs" style={{ opacity: 0.78 }}>
+                            {formatIntervalHint(activeCard.srs, r.id)}
+                            <span className="desktop-only"> · [{r.keyHint}]</span>
                           </span>
                         </button>
                       ))}
@@ -588,7 +584,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
           {filteredCards.map((card) => {
             const due = isCardDue(card.srs);
             return (
-              <div key={card.id} className="card row-between" style={{ padding: 16 }}>
+              <div key={card.id} className="card row-between fc-browse-card" style={{ padding: 16 }}>
                 <div className="stack-sm" style={{ gap: 4, minWidth: 0 }}>
                   <div className="row-wrap">
                     <span style={{ fontWeight: 700, fontSize: 15 }}>{card.front}</span>

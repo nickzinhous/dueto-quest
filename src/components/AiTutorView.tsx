@@ -342,8 +342,8 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
           </p>
         </div>
 
-        <button className="btn btn-sm" onClick={() => setShowKeyBox((v) => !v)}>
-          <KeyRound size={14} />{' '}
+        <button className="btn btn-sm ai-key-btn" onClick={() => setShowKeyBox((v) => !v)}>
+          <KeyRound size={15} />{' '}
           {hasGemini
             ? isPtUi
               ? serverHasAi && !apiKey.trim()
@@ -368,7 +368,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
               ? 'Cole uma chave gratuita do Google AI Studio (aistudio.google.com/apikey) para usar o Gemini 3.5 Flash-Lite.'
               : 'Paste a free key from Google AI Studio (aistudio.google.com/apikey) to unlock Gemini 3.5 Flash-Lite.'}
           </p>
-          <div className="row">
+          <div className="row ai-key-row">
             <input
               className="input mono"
               type="password"
@@ -376,25 +376,28 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
               onChange={(e) => setApiKey(e.target.value)}
               placeholder="AIza..."
             />
-            <button className="btn btn-primary btn-sm" onClick={saveApiKey}>
-              {keySaved ? <Check size={14} /> : isPtUi ? 'Salvar' : 'Save'}
+            <button className="btn btn-primary btn-sm ai-key-save" onClick={saveApiKey}>
+              {keySaved ? <Check size={15} /> : isPtUi ? 'Salvar' : 'Save'}
             </button>
           </div>
         </div>
       )}
 
-      <div className="tabs">
+      <div className="tabs ai-mode-tabs">
         <button className={`tab-btn ${tab === 'chat' ? 'active' : ''}`} onClick={() => setTab('chat')}>
-          <MessageCircle size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-          {isPtUi ? 'Conversar (Temas Aleatórios)' : 'Random Topic Chat'}
+          <MessageCircle size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+          <span className="desktop-only">{isPtUi ? 'Conversar (Temas Aleatórios)' : 'Random Topic Chat'}</span>
+          <span className="mobile-only">{isPtUi ? 'Chat' : 'Chat'}</span>
         </button>
         <button className={`tab-btn ${tab === 'coach' ? 'active' : ''}`} onClick={() => setTab('coach')}>
-          <PenTool size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-          {isPtUi ? 'Corrigir Texto' : 'Writing Coach'}
+          <PenTool size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+          <span className="desktop-only">{isPtUi ? 'Corrigir Texto' : 'Writing Coach'}</span>
+          <span className="mobile-only">{isPtUi ? 'Corrigir' : 'Coach'}</span>
         </button>
         <button className={`tab-btn ${tab === 'story' ? 'active' : ''}`} onClick={() => setTab('story')}>
-          <BookPlus size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-          {isPtUi ? 'Gerar História & Cards' : 'Story & Card Generator'}
+          <BookPlus size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+          <span className="desktop-only">{isPtUi ? 'Gerar História & Cards' : 'Story & Card Generator'}</span>
+          <span className="mobile-only">{isPtUi ? 'Gerar' : 'Create'}</span>
         </button>
       </div>
 
@@ -407,19 +410,19 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
       {/* TAB 1: RANDOM ROLEPLAY CONVERSATION */}
       {tab === 'chat' && (
         <div className="card stack-md">
-          <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
-            <div className="row-wrap" style={{ flex: 1, minWidth: 240 }}>
+          <div className="row-between ai-chat-toolbar" style={{ flexWrap: 'wrap', gap: 10 }}>
+            <div className="row-wrap ai-chat-controls" style={{ flex: 1, minWidth: 240 }}>
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                className="btn btn-primary btn-sm ai-random-btn"
                 onClick={() => rollRandomScenario()}
                 title="Sortear um novo assunto surpresa!"
               >
-                <Dices size={14} /> {isPtUi ? 'Sortear Tema' : 'Random Topic'}
+                <Dices size={15} /> {isPtUi ? 'Sortear Tema' : 'Random Topic'}
               </button>
 
               <select
-                className="select"
+                className="select ai-scenario-select"
                 style={{ maxWidth: 310, padding: '6px 10px', fontSize: 13 }}
                 value={activeScenario.id}
                 onChange={(e) => {
@@ -435,7 +438,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
               </select>
 
               <select
-                className="select"
+                className="select ai-level-select"
                 style={{ width: 82, padding: '6px 8px', fontSize: 13 }}
                 value={chatLevel}
                 onChange={(e) => setChatLevel(e.target.value as CefrLevel)}
@@ -448,25 +451,25 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
               </select>
             </div>
 
-            <div className="row-wrap" style={{ gap: 6 }}>
-              <label className="row xs" style={{ gap: 5, cursor: 'pointer', padding: '4px 8px', borderRadius: 999, background: 'var(--surface-subtle)', border: '1px solid var(--border)' }}>
+            <div className="row-wrap ai-chat-meta" style={{ gap: 6 }}>
+              <label className="row xs ai-autovoice-toggle" style={{ gap: 6, cursor: 'pointer', padding: '4px 10px', borderRadius: 999, background: 'var(--surface-subtle)', border: '1px solid var(--border)' }}>
                 <input
                   type="checkbox"
                   checked={autoSpeakAi}
                   onChange={(e) => setAutoSpeakAi(e.target.checked)}
                 />
-                <Volume2 size={12} /> {isPtUi ? 'Auto-voz' : 'Auto-voice'}
+                <Volume2 size={14} /> {isPtUi ? 'Auto-voz' : 'Auto-voice'}
               </label>
               <span className="pill pill-coop">{activeScenario.vibe}</span>
               <span className={`pill ${lang === 'en-CA' ? 'pill-ca' : 'pill-br'}`}>
-                <Bot size={12} /> {hasGemini ? 'Gemini 3.5' : 'Smart Local'}
+                <Bot size={13} /> {hasGemini ? 'Gemini 3.5' : 'Smart Local'}
               </span>
             </div>
           </div>
 
           <div
             ref={chatScrollRef}
-            className="stack-sm"
+            className="stack-sm ai-chat-feed"
             style={{
               maxHeight: 390,
               overflowY: 'auto',
@@ -476,6 +479,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
             {messages.map((m, idx) => (
               <div
                 key={idx}
+                className="ai-chat-bubble"
                 style={{
                   alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
                   maxWidth: '85%',
@@ -491,17 +495,17 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
                   {m.role === 'assistant' && (
                     <button
                       className="btn btn-icon btn-ghost"
-                      style={{ width: 26, height: 26, flexShrink: 0 }}
                       onClick={() => speakText(m.content, lang)}
                       title="Listen"
+                      aria-label="Ouvir mensagem"
                     >
-                      <Volume2 size={13} />
+                      <Volume2 size={15} />
                     </button>
                   )}
                 </div>
                 {m.tip && (
                   <div className="xs muted" style={{ marginTop: 6, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
-                    <Sparkles size={11} style={{ verticalAlign: '-1px', marginRight: 4 }} />
+                    <Sparkles size={12} style={{ verticalAlign: '-1px', marginRight: 4 }} />
                     {m.tip}
                   </div>
                 )}
@@ -509,7 +513,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
             ))}
           </div>
 
-          <form className="row" style={{ gap: 8 }} onSubmit={handleSendChat}>
+          <form className="row ai-send-bar" style={{ gap: 8 }} onSubmit={handleSendChat}>
             <button
               type="button"
               className={`btn btn-icon ${chatMicOn ? 'btn-ca' : ''}`}
@@ -517,7 +521,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
               title={isPtUi ? 'Falar sua resposta no microfone' : 'Speak your reply with microphone'}
               aria-label="Speak reply"
             >
-              {chatMicOn ? <Square size={14} /> : <Mic size={15} />}
+              {chatMicOn ? <Square size={16} /> : <Mic size={18} />}
             </button>
             <input
               className="input"
@@ -525,14 +529,19 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
               onChange={(e) => setChatInput(e.target.value)}
               placeholder={
                 chatMicOn
-                  ? isPtUi ? 'Ouvindo você falar... clique em Parar quando terminar' : 'Listening... click Stop when done'
+                  ? isPtUi ? 'Ouvindo você falar... clique em Parar' : 'Listening... click Stop'
                   : lang === 'en-CA'
-                    ? 'Write or speak a reply in Canadian English...'
-                    : 'Escreva ou fale uma mensagem em português...'
+                    ? 'Message or tap mic...'
+                    : 'Mensagem ou toque no mic...'
               }
             />
-            <button type="submit" className="btn btn-primary" disabled={chatLoading || !chatInput.trim()}>
-              <Send size={14} /> {chatLoading ? '...' : isPtUi ? 'Enviar' : 'Send'}
+            <button
+              type="submit"
+              className="btn btn-primary ai-send-btn"
+              disabled={chatLoading || !chatInput.trim()}
+              aria-label={isPtUi ? 'Enviar' : 'Send'}
+            >
+              <Send size={16} /> <span className="desktop-only">{chatLoading ? '...' : isPtUi ? 'Enviar' : 'Send'}</span>
             </button>
           </form>
         </div>
@@ -575,7 +584,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
               }
             />
             <div>
-              <button type="submit" className="btn btn-primary" disabled={coachLoading || !coachText.trim()}>
+              <button type="submit" className="btn btn-primary ai-full-btn" disabled={coachLoading || !coachText.trim()}>
                 <Sparkles size={14} />{' '}
                 {coachLoading
                   ? isPtUi
@@ -688,9 +697,9 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
               </div>
             </div>
 
-            <div className="row-wrap">
-              <button type="submit" className="btn btn-primary" disabled={storyLoading || !storyTopic.trim()}>
-                <Sparkles size={14} />{' '}
+            <div className="row-wrap ai-gen-actions" style={{ gap: 10 }}>
+              <button type="submit" className="btn btn-primary ai-full-btn" disabled={storyLoading || !storyTopic.trim()}>
+                <Sparkles size={15} />{' '}
                 {storyLoading
                   ? isPtUi
                     ? 'Escrevendo história...'
@@ -701,11 +710,11 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
               </button>
               <button
                 type="button"
-                className="btn"
+                className="btn ai-full-btn"
                 disabled={cardsLoading || !storyTopic.trim()}
                 onClick={handleGenerateCards}
               >
-                <Sparkles size={14} />{' '}
+                <Sparkles size={15} />{' '}
                 {cardsLoading
                   ? isPtUi
                     ? 'Criando cards...'

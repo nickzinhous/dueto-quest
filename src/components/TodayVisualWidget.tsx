@@ -113,9 +113,9 @@ export const TodayVisualWidget: React.FC<TodayVisualWidgetProps> = ({
             {pct}%
           </text>
         </svg>
-        <div style={{ textAlign: 'center', lineHeight: 1.15 }}>
+        <div style={{ textAlign: 'center', lineHeight: 1.2 }}>
           <div className="xs" style={{ fontWeight: 700 }}>{label}</div>
-          <div style={{ fontSize: 10, color: 'var(--ink-soft)' }}>{sub}</div>
+          <div className="today-arc-sub">{sub}</div>
         </div>
       </div>
     );
@@ -201,7 +201,7 @@ export const TodayVisualWidget: React.FC<TodayVisualWidgetProps> = ({
           </div>
 
           {/* 3 Mini Goal Arcs */}
-          <div className="row" style={{ gap: 14 }}>
+          <div className="row today-mini-arcs" style={{ gap: 14 }}>
             {miniArc(prog.percentToB2, '#34d399', 'Meta B2', '1600 pts')}
             {miniArc(prog.percentToC1, '#b794ff', 'Meta C1', '2000 pts')}
             {miniArc(
@@ -289,10 +289,13 @@ export const TodayVisualWidget: React.FC<TodayVisualWidgetProps> = ({
             {days7.map((d, idx) => {
               const isHot = hoverDay === idx || (hoverDay === null && d.isToday);
               return (
-                <div
+                <button
                   key={d.key}
+                  type="button"
+                  onClick={() => setHoverDay(idx)}
                   onMouseEnter={() => setHoverDay(idx)}
                   onMouseLeave={() => setHoverDay(null)}
+                  className="today-bar-col"
                   style={{
                     display: 'flex',
                     flexDirection: 'column',
@@ -301,6 +304,9 @@ export const TodayVisualWidget: React.FC<TodayVisualWidgetProps> = ({
                     height: '100%',
                     justifyContent: 'flex-end',
                     cursor: 'pointer',
+                    background: 'transparent',
+                    border: 'none',
+                    padding: 0,
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 76, width: '100%', justifyContent: 'center' }}>
@@ -330,16 +336,15 @@ export const TodayVisualWidget: React.FC<TodayVisualWidgetProps> = ({
                     )}
                   </div>
                   <span
-                    className="mono"
+                    className="mono today-bar-day"
                     style={{
-                      fontSize: 10.5,
                       color: isHot ? 'var(--coop)' : 'var(--ink-soft)',
                       fontWeight: isHot ? 800 : 600,
                     }}
                   >
                     {d.isToday ? (isPt ? 'Hoje' : 'Now') : d.day}
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>

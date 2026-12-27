@@ -1,12 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BookOpen,
   Calendar,
+  ChevronRight,
   CloudRain,
   Compass,
   Flame,
+  Globe,
   Home,
   Layers,
+  LayoutGrid,
   LogOut,
   Mic,
   Moon,
@@ -16,6 +19,7 @@ import {
   Sun,
   Volume2,
   VolumeX,
+  X,
   Zap,
 } from 'lucide-react';
 import { NavTab, PlayerId, RoomState } from '../types';
@@ -43,6 +47,8 @@ interface LayoutProps {
   children: React.ReactNode;
 }
 
+const MORE_TABS: NavTab[] = ['stories', 'voice', 'calendar', 'ai'];
+
 export const Layout: React.FC<LayoutProps> = ({
   room,
   activePlayer,
@@ -59,8 +65,11 @@ export const Layout: React.FC<LayoutProps> = ({
   children,
 }) => {
   const t = UI_TEXT[uiLang];
+  const isPt = uiLang === 'pt';
   const [sfxMuted, setSfxMuted] = useState(isSfxMuted);
   const [rainOn, setRainOn] = useState(isCozyRainOn);
+  const [moreOpen, setMoreOpen] = useState(false);
+
   const me = room.players[activePlayer];
   const myRating = getDefaultRating(me);
   const myRank = getRankInfo(myRating);
@@ -74,6 +83,15 @@ export const Layout: React.FC<LayoutProps> = ({
     (vn) => vn.authorId !== activePlayer && vn.feedback.length === 0
   ).length;
 
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [moreOpen]);
+
   const navItems: { id: NavTab; label: string; icon: React.ReactNode; badge?: string | number }[] = [
     { id: 'today', label: t.navToday, icon: <Home size={17} /> },
     { id: 'trail', label: t.navTrail, icon: <Compass size={17} /> },
@@ -85,8 +103,101 @@ export const Layout: React.FC<LayoutProps> = ({
     { id: 'ai', label: t.navAi, icon: <Sparkles size={17} /> },
   ];
 
+  // Primary 5-slot mobile bottom navigation (Hoje, Ranqueada, Boss, Cards, Mais)
+  const primaryMobileNav: {
+    id: NavTab | 'more';
+    label: string;
+    icon: React.ReactNode;
+    badge?: string | number;
+    active: boolean;
+  }[] = [
+    {
+      id: 'today',
+      label: isPt ? 'Hoje' : 'Today',
+      icon: <Home size={20} />,
+      active: activeTab === 'today' && !moreOpen,
+    },
+    {
+      id: 'trail',
+      label: isPt ? 'Ranqueada' : 'Ranked',
+      icon: <Compass size={20} />,
+      active: activeTab === 'trail' && !moreOpen,
+    },
+    {
+      id: 'boss',
+      label: 'Boss',
+      icon: <Skull size={20} />,
+      badge: `${bossHpPct}%`,
+      active: activeTab === 'boss' && !moreOpen,
+    },
+    {
+      id: 'flashcards',
+      label: 'Cards',
+      icon: <Layers size={20} />,
+      badge: dueCount > 99 ? '99+' : dueCount || undefined,
+      active: activeTab === 'flashcards' && !moreOpen,
+    },
+    {
+      id: 'more',
+      label: isPt ? 'Mais' : 'More',
+      icon: <LayoutGrid size={20} />,
+      badge: partnerNotesCount || undefined,
+      active: moreOpen || MORE_TABS.includes(activeTab),
+    },
+  ];
+
+  const moreStudyItems: {
+    id: NavTab;
+    label: string;
+    desc: string;
+    icon: React.ReactNode;
+    accent: string;
+    badge?: number;
+  }[] = [
+    {
+      id: 'stories',
+      label: t.navStories,
+      desc: isPt ? 'Leitura imersiva, bilíngue e áudio' : 'Immersion, bilingual & audio stories',
+      icon: <BookOpen size={20} />,
+      accent: 'var(--sky)',
+    },
+    {
+      id: 'voice',
+      label: t.navVoice,
+      desc: isPt ? 'Podcasts, ditado, fala 4/3/2 e áudios' : 'Podcasts, dictation, speaking & voice notes',
+      icon: <Mic size={20} />,
+      accent: 'var(--voice)',
+      badge: partnerNotesCount || undefined,
+    },
+    {
+      id: 'calendar',
+      label: t.navCalendar,
+      desc: isPt ? 'Mapa 2027, ritmo semanal e cronômetro' : '2027 heatmap, weekly rhythm & timer',
+      icon: <Calendar size={20} />,
+      accent: 'var(--br)',
+    },
+    {
+      id: 'ai',
+      label: t.navAi,
+      desc: isPt ? 'Chat por voz, correção e gerador' : 'Voice roleplay, writing coach & generator',
+      icon: <Sparkles size={20} />,
+      accent: 'var(--coop)',
+    },
+  ];
+
+  const handleMobileNavTap = (id: NavTab | 'more') => {
+    playSfx('click');
+    if (id === 'more') {
+      setMoreOpen((v) => !v);
+      return;
+    }
+    setMoreOpen(false);
+    onSelectTab(id);
+  };
+
   return (
     <div className="app-shell">
+      {/* DESKTOP SIDEBAR (100% preserved) */}
       <aside className="sidebar">
         <button
           type="button"
@@ -100,12 +211,11 @@ export const Layout: React.FC<LayoutProps> = ({
           <div>
             <div className="brand-title">Dueto Quest</div>
             <div className="brand-sub">
-              {friendCount + 1} {uiLang === 'pt' ? 'amigos · Meta B2–C1' : 'friends · Goal B2–C1'}
+              {friendCount + 1} {isPt ? 'amigos · Meta B2–C1' : 'friends · Goal B2–C1'}
             </div>
           </div>
         </button>
 
-        {/* SEPARATED LOGGED-IN PROFILE CARD + SWITCH / LOGOUT BUTTON */}
         <div className="profile-switch">
           <div className="row-between" style={{ marginBottom: 4 }}>
             <span className="profile-switch-label" style={{ margin: 0 }}>{t.studyingAs}</span>
@@ -114,9 +224,9 @@ export const Layout: React.FC<LayoutProps> = ({
               className="btn btn-sm btn-ghost"
               style={{ padding: '2px 7px', fontSize: 11.5, gap: 4 }}
               onClick={onLogoutProfile}
-              title={uiLang === 'pt' ? 'Sair / trocar ou criar perfil' : 'Switch or create profile'}
+              title={isPt ? 'Sair / trocar ou criar perfil' : 'Switch or create profile'}
             >
-              <LogOut size={11} /> {uiLang === 'pt' ? 'Trocar' : 'Switch'}
+              <LogOut size={11} /> {isPt ? 'Trocar' : 'Switch'}
             </button>
           </div>
           <div
@@ -128,7 +238,7 @@ export const Layout: React.FC<LayoutProps> = ({
               <div style={{ minWidth: 0 }}>
                 <div className="profile-btn-name">{me.name}</div>
                 <div className="profile-btn-meta">
-                  {me.targetLang === 'en-CA' ? 'EN-CA' : 'PT-BR'} · {uiLang === 'pt' ? myRank.divisionLabelPt : myRank.divisionLabelEn}
+                  {me.targetLang === 'en-CA' ? 'EN-CA' : 'PT-BR'} · {isPt ? myRank.divisionLabelPt : myRank.divisionLabelEn}
                 </div>
               </div>
             </div>
@@ -169,7 +279,7 @@ export const Layout: React.FC<LayoutProps> = ({
 
           <div className="row-between">
             <button className="btn btn-sm btn-ghost" onClick={onToggleUiLang} title="Switch UI language">
-              {uiLang === 'pt' ? 'UI: PT' : 'UI: EN'}
+              {isPt ? 'UI: PT' : 'UI: EN'}
             </button>
             <div className="row" style={{ gap: 4 }}>
               <button
@@ -195,55 +305,56 @@ export const Layout: React.FC<LayoutProps> = ({
 
       <div className="main-area">
         <header className="topbar">
-          <div className="row-wrap" style={{ gap: 7 }}>
+          <div className="topbar-left">
             <button
               type="button"
-              className="hud-stat mobile-only"
+              className="hud-stat mobile-only topbar-profile-btn"
               onClick={onLogoutProfile}
-              title={uiLang === 'pt' ? 'Trocar ou criar perfil' : 'Switch or create profile'}
+              aria-label={isPt ? 'Trocar ou criar perfil' : 'Switch or create profile'}
+              title={isPt ? 'Trocar ou criar perfil' : 'Switch or create profile'}
             >
-              <LogOut size={12} /> <span>{me.name}</span>
+              <span className="topbar-avatar">
+                <img src="/dueto-logo.jpg" alt="" />
+              </span>
+              <span className="topbar-name">{me.name}</span>
             </button>
+
             <button
               type="button"
-              className="hud-stat"
+              className="hud-stat topbar-rank-btn"
               style={{ borderColor: myRank.tier.color, color: 'var(--ink)' }}
               onClick={onOpenLevelTest}
-              title={uiLang === 'pt' ? 'Clique para fazer o Exame A1–C1' : 'Click to take the A1–C1 Exam'}
+              title={isPt ? 'Clique para fazer o Exame A1–C1' : 'Click to take the A1–C1 Exam'}
             >
               <RankCrestSvg level={myRank.tier.level} division={myRank.division} size={18} />
               <span>
                 {activeTab === 'trail'
-                  ? uiLang === 'pt' ? myRank.divisionLabelPt : myRank.divisionLabelEn
-                  : `${myRating} · ${uiLang === 'pt' ? myRank.divisionLabelPt : myRank.divisionLabelEn}`}
+                  ? isPt ? myRank.divisionLabelPt : myRank.divisionLabelEn
+                  : `${myRating} · ${isPt ? myRank.divisionLabelPt : myRank.divisionLabelEn}`}
               </span>
             </button>
+
             <span className="hud-stat desktop-only">
               <Zap size={13} color="var(--coop)" /> Lv.{playerLevel} · {me.xp} XP
             </span>
           </div>
 
-          <div className="row" style={{ gap: 6 }}>
-            <span className="pill pill-coop" title={uiLang === 'pt' ? 'Sequência de dias juntos' : 'Shared streak'}>
-              <Flame size={13} /> {sharedStreak}d
+          <div className="topbar-right">
+            <span className="pill pill-coop topbar-streak" title={isPt ? 'Sequência de dias juntos' : 'Shared streak'}>
+              <Flame size={14} /> {sharedStreak}d
             </span>
+
             <button
               className={`btn btn-sm ${rainOn ? 'btn-primary' : 'btn-ghost'} desktop-only`}
               style={{ padding: '5px 10px' }}
               onClick={() => setRainOn(toggleCozyRain())}
-              title={uiLang === 'pt' ? 'Som aconchegante de chuva para focar' : 'Cozy rain ambience for focus'}
+              title={isPt ? 'Som aconchegante de chuva para focar' : 'Cozy rain ambience for focus'}
             >
-              <CloudRain size={14} /> {rainOn ? (uiLang === 'pt' ? 'Chuva ON' : 'Rain ON') : (uiLang === 'pt' ? 'Chuva' : 'Rain')}
+              <CloudRain size={14} /> {rainOn ? (isPt ? 'Chuva ON' : 'Rain ON') : (isPt ? 'Chuva' : 'Rain')}
             </button>
+
             <button
-              className="btn btn-icon btn-ghost mobile-only"
-              onClick={onOpenSettings}
-              aria-label="Settings"
-            >
-              <Settings size={15} />
-            </button>
-            <button
-              className="btn btn-icon btn-ghost"
+              className="btn btn-icon btn-ghost topbar-sfx-btn"
               onClick={() => {
                 const next = toggleSfxMute();
                 setSfxMuted(next);
@@ -252,7 +363,7 @@ export const Layout: React.FC<LayoutProps> = ({
               title={sfxMuted ? 'Unmute game SFX' : 'Mute game SFX'}
               aria-label="Toggle sound effects"
             >
-              {sfxMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+              {sfxMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
             </button>
           </div>
         </header>
@@ -260,18 +371,183 @@ export const Layout: React.FC<LayoutProps> = ({
         <main className="page-wrap">{children}</main>
       </div>
 
-      <nav className="mobile-nav" aria-label="Mobile navigation">
-        {navItems.map((item) => (
+      {/* MOBILE 5-SLOT FIXED BOTTOM NAV */}
+      <nav className="mobile-nav" aria-label={isPt ? 'Navegação principal' : 'Primary navigation'}>
+        {primaryMobileNav.map((item) => (
           <button
             key={item.id}
-            className={`mobile-nav-btn ${activeTab === item.id ? 'active' : ''}`}
-            onClick={() => onSelectTab(item.id)}
+            type="button"
+            className={`mobile-nav-btn ${item.active ? 'active' : ''}`}
+            aria-current={item.active && item.id !== 'more' ? 'page' : undefined}
+            aria-expanded={item.id === 'more' ? moreOpen : undefined}
+            onClick={() => handleMobileNavTap(item.id)}
           >
-            {item.icon}
-            <span>{item.label}</span>
+            {item.badge ? <span className="mobile-nav-badge">{item.badge}</span> : null}
+            <span className="mobile-nav-icon-wrap">{item.icon}</span>
+            <span className="mobile-nav-label">{item.label}</span>
           </button>
         ))}
       </nav>
+
+      {/* MOBILE "MAIS" BOTTOM SHEET DRAWER */}
+      {moreOpen && (
+        <div
+          className="mobile-sheet-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={isPt ? 'Mais opções e modos de estudo' : 'More study modes & settings'}
+          onClick={() => setMoreOpen(false)}
+        >
+          <div className="mobile-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="mobile-sheet-handle" aria-hidden="true" />
+
+            <div className="mobile-sheet-header">
+              <div className="row" style={{ gap: 10, minWidth: 0 }}>
+                <RankCrestSvg level={myRank.tier.level} division={myRank.division} size={34} />
+                <div style={{ minWidth: 0 }}>
+                  <strong className="mobile-sheet-title">{me.name}</strong>
+                  <div className="mobile-sheet-sub">
+                    {me.targetLang === 'en-CA' ? 'EN-CA' : 'PT-BR'} · Lv.{playerLevel} · {me.xp} XP
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn btn-icon btn-ghost"
+                onClick={() => setMoreOpen(false)}
+                aria-label={isPt ? 'Fechar menu' : 'Close menu'}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="mobile-sheet-section-label">
+              {isPt ? 'Modos de Estudo' : 'Study Modes'}
+            </div>
+
+            <div className="mobile-sheet-list">
+              {moreStudyItems.map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`mobile-sheet-item ${isActive ? 'active' : ''}`}
+                    onClick={() => {
+                      playSfx('click');
+                      setMoreOpen(false);
+                      onSelectTab(item.id);
+                    }}
+                  >
+                    <span
+                      className="mobile-sheet-item-icon"
+                      style={{
+                        color: item.accent,
+                        background: `color-mix(in srgb, ${item.accent} 16%, transparent)`,
+                      }}
+                    >
+                      {item.icon}
+                    </span>
+                    <span className="mobile-sheet-item-copy">
+                      <span className="mobile-sheet-item-title">{item.label}</span>
+                      <span className="mobile-sheet-item-desc">{item.desc}</span>
+                    </span>
+                    {item.badge ? (
+                      <span className="nav-badge">{item.badge}</span>
+                    ) : (
+                      <ChevronRight size={18} color="var(--ink-soft)" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mobile-sheet-section-label">
+              {isPt ? 'Preferências & Conta' : 'Preferences & Account'}
+            </div>
+
+            <div className="mobile-sheet-prefs">
+              <button
+                type="button"
+                className="btn mobile-sheet-pref-btn"
+                onClick={() => {
+                  playSfx('click');
+                  onToggleTheme();
+                }}
+              >
+                {theme === 'dark' ? <Sun size={18} color="var(--coop)" /> : <Moon size={18} color="var(--voice)" />}
+                <span>{theme === 'dark' ? (isPt ? 'Tema Claro' : 'Light Mode') : (isPt ? 'Tema Escuro' : 'Dark Mode')}</span>
+              </button>
+
+              <button
+                type="button"
+                className="btn mobile-sheet-pref-btn"
+                onClick={() => {
+                  playSfx('click');
+                  onToggleUiLang();
+                }}
+              >
+                <Globe size={18} color="var(--sky)" />
+                <span>{isPt ? 'Interface: PT' : 'Interface: EN'}</span>
+              </button>
+
+              <button
+                type="button"
+                className={`btn mobile-sheet-pref-btn ${rainOn ? 'btn-primary' : ''}`}
+                onClick={() => setRainOn(toggleCozyRain())}
+              >
+                <CloudRain size={18} />
+                <span>{rainOn ? (isPt ? 'Chuva: ON' : 'Rain: ON') : (isPt ? 'Chuva: OFF' : 'Rain: OFF')}</span>
+              </button>
+
+              <button
+                type="button"
+                className="btn mobile-sheet-pref-btn"
+                onClick={() => {
+                  setMoreOpen(false);
+                  onOpenSettings();
+                }}
+              >
+                <Settings size={18} color="var(--ink-muted)" />
+                <span>{isPt ? 'Configurações' : 'Settings'}</span>
+              </button>
+            </div>
+
+            <div className="mobile-sheet-footer">
+              <button
+                type="button"
+                className="sync-pill mobile-sheet-sync"
+                onClick={() => {
+                  setMoreOpen(false);
+                  onOpenSettings();
+                }}
+              >
+                <span className="row" style={{ gap: 8, minWidth: 0 }}>
+                  <span className={`sync-dot ${syncStatus}`} />
+                  <span className="mono" style={{ fontSize: 14, fontWeight: 700 }}>
+                    {room.roomCode}
+                  </span>
+                </span>
+                <span style={{ fontSize: 14, color: 'var(--ink-muted)' }}>
+                  {syncStatus === 'live' ? t.synced : t.local}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-ghost mobile-sheet-switch"
+                onClick={() => {
+                  setMoreOpen(false);
+                  onLogoutProfile();
+                }}
+              >
+                <LogOut size={18} />
+                <span>{isPt ? 'Trocar ou Criar Perfil' : 'Switch / Create Profile'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

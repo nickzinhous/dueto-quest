@@ -222,6 +222,7 @@ export const RatingAreaChart: React.FC<RatingAreaChartProps> = ({
             <g
               key={i}
               style={{ cursor: 'pointer' }}
+              onClick={() => setHoverIdx((cur) => (cur === i ? null : i))}
               onMouseEnter={() => setHoverIdx(i)}
               onMouseLeave={() => setHoverIdx(null)}
             >
@@ -242,15 +243,15 @@ export const RatingAreaChart: React.FC<RatingAreaChartProps> = ({
 
       {/* Win / Loss Ratio Bar */}
       <div className="stack-sm" style={{ gap: 5 }}>
-        <div className="row-between xs">
-          <span style={{ color: 'var(--success)', fontWeight: 700 }}>
-            {isPt ? `Aprovações: ${wins}` : `Passed: ${wins}`}
+        <div className="row-between xs" style={{ flexWrap: 'wrap', gap: 6 }}>
+          <span style={{ color: 'var(--success)', fontWeight: 700, whiteSpace: 'nowrap' }}>
+            {isPt ? `✓ ${wins} aprov.` : `✓ ${wins} pass`}
           </span>
-          <span className="mono muted">
-            {history.length ? `${winPct}% ${isPt ? 'aproveitamento' : 'win rate'}` : isPt ? 'Pronto p/ 1ª partida' : 'Ready for 1st match'}
+          <span className="mono muted" style={{ whiteSpace: 'nowrap' }}>
+            {history.length ? `${winPct}%` : isPt ? 'Pronto p/ 1ª' : 'Ready'}
           </span>
-          <span style={{ color: 'var(--danger)', fontWeight: 700 }}>
-            {isPt ? `Reprovações: ${losses}` : `Failed: ${losses}`}
+          <span style={{ color: 'var(--danger)', fontWeight: 700, whiteSpace: 'nowrap' }}>
+            {isPt ? `✕ ${losses} reprov.` : `✕ ${losses} fail`}
           </span>
         </div>
         <div className="progress-track" style={{ height: 7, display: 'flex' }}>
