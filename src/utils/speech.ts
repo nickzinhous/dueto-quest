@@ -492,7 +492,18 @@ export async function evaluateSpeakingAudioWithGemini(
   };
 }
 
+let serverAiConfigured = false;
+if (typeof window !== 'undefined' && typeof fetch === 'function') {
+  fetch('/api/health')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => {
+      if (d?.aiConfigured) serverAiConfigured = true;
+    })
+    .catch(() => {});
+}
+
 export function hasGeminiKeyConfigured(): boolean {
+  if (serverAiConfigured) return true;
   try {
     return Boolean(localStorage.getItem('dueto_gemini_api_key')?.trim());
   } catch {

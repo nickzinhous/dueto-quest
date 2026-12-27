@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "dev": "concurrently -n \"API,WEB\" -c \"green,cyan\" \"node server/index.js\" \"vite\"",
     "dev:client": "vite",

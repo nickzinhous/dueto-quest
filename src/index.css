@@ -16,10 +16,29 @@
   --border-strong: rgba(164, 186, 236, 0.28);
   --inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 
-  /* Warm cream-white text for long comfortable reading */
-  --ink: #f4f1ea;
-  --ink-muted: #a6b2ce;
-  --ink-soft: #7583a6;
+  /* Warm cream-white text for long comfortable reading — boosted contrast */
+  --ink: #f6f4ee;
+  --ink-muted: #b5c1dc;
+  --ink-soft: #8d9bc0;
+
+  /* Reusable Spacing & Typography Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 22px;
+  --space-6: 28px;
+  --text-xs: 12.5px;
+  --text-sm: 14px;
+  --text-base: 15px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 34px;
+
+  /* Soft low-noise border & glass tokens */
+  --border-subtle: rgba(148, 168, 214, 0.10);
+  --surface-glass: rgba(15, 20, 36, 0.72);
+  --shadow-glow-gold: 0 8px 26px rgba(246, 189, 65, 0.24);
 
   --ca: #f9705b;
   --ca-dark: #c94836;
@@ -73,9 +92,12 @@
   --border-strong: rgba(48, 42, 32, 0.22);
   --inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
 
-  --ink: #1e1b18;
-  --ink-muted: #5f5a52;
-  --ink-soft: #8e877c;
+  --ink: #1c1916;
+  --ink-muted: #4f4a43;
+  --ink-soft: #6f695f;
+  --border-subtle: rgba(48, 42, 32, 0.08);
+  --surface-glass: rgba(255, 253, 249, 0.84);
+  --shadow-glow-gold: 0 8px 22px rgba(214, 140, 8, 0.22);
 
   --ca: #df5440;
   --ca-dark: #b33826;
@@ -615,9 +637,9 @@ select:focus-visible {
 
 .page-wrap {
   width: 100%;
-  max-width: 1120px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 26px 30px 76px;
+  padding: 24px 32px 76px;
   animation: slideUpFade 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -649,7 +671,7 @@ select:focus-visible {
 
 .card {
   background: var(--surface);
-  border: 1.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 22px;
   box-shadow: var(--shadow-sm), var(--inner-glow);
@@ -658,9 +680,9 @@ select:focus-visible {
 
 .card-subtle {
   background: var(--surface-subtle);
-  border: 1.5px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 15px 17px;
+  padding: 14px 16px;
   transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
@@ -1368,11 +1390,192 @@ select:focus-visible {
 }
 
 .small {
-  font-size: 13.5px;
+  font-size: var(--text-sm, 14px);
 }
 
 .xs {
+  font-size: var(--text-xs, 12.5px);
+}
+
+/* =========================================
+   PREMIUM RANKED ARENA SYSTEM (REUSABLE)
+   ========================================= */
+@keyframes promoBeacon {
+  0%, 100% { box-shadow: 0 6px 20px rgba(246, 189, 65, 0.28), 0 0 0 0 rgba(246, 189, 65, 0.36); }
+  50% { box-shadow: 0 8px 28px rgba(246, 189, 65, 0.42), 0 0 0 7px rgba(246, 189, 65, 0); }
+}
+
+@keyframes ratingNumberPop {
+  0% { transform: scale(0.92); opacity: 0.7; }
+  60% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.promo-beacon {
+  animation: promoBeacon 2.8s ease-in-out infinite;
+}
+
+.rating-pop {
+  animation: ratingNumberPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ranked-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 24px 26px;
+  color: #f6f8ff;
+  border: 1px solid color-mix(in srgb, var(--tier-color, #67d4ff) 42%, transparent);
+  box-shadow:
+    0 18px 44px rgba(5, 9, 22, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background:
+    radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--tier-color, #67d4ff) 24%, transparent), transparent 46%),
+    linear-gradient(108deg, rgba(13, 18, 34, 0.96) 0%, rgba(17, 23, 42, 0.9) 55%, rgba(13, 18, 34, 0.78) 100%),
+    url('/arena-banner.jpg') center / cover no-repeat;
+}
+
+/* Unified Global Rank Progress Scale (400 -> 2000+) */
+.rank-scale-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rank-scale-track {
+  position: relative;
+  height: 11px;
+  border-radius: 999px;
+  background: rgba(8, 12, 24, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  overflow: visible;
+}
+
+.rank-scale-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rank-scale-thumb {
+  position: absolute;
+  right: -5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid var(--tier-color, #67d4ff);
+  box-shadow: 0 0 14px var(--tier-color, #67d4ff);
+}
+
+.rank-scale-tick {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.24);
+  pointer-events: none;
+}
+
+.rank-scale-labels {
+  position: relative;
+  height: 20px;
+}
+
+.rank-scale-label {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
   font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: rgba(244, 247, 255, 0.65);
+}
+
+.rank-scale-label.first {
+  transform: translateX(0);
+}
+
+.rank-scale-label.last {
+  transform: translateX(-100%);
+}
+
+.rank-scale-label.is-current {
+  font-weight: 800;
+}
+
+/* Interactive Skill Cards with Icon + Mini Progress Bar */
+.skill-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  text-align: left;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.2s ease, background-color 0.18s ease;
+}
+
+.skill-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.skill-tile:active {
+  transform: translateY(0);
+}
+
+.skill-tile.is-weakest {
+  border-color: rgba(246, 189, 65, 0.58);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--coop) 11%, var(--surface)), var(--surface));
+}
+
+.skill-tile.is-selected {
+  border-color: var(--voice);
+  box-shadow: 0 0 0 2px var(--voice-soft), var(--shadow-md);
+}
+
+.skill-icon-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.skill-mini-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.skill-mini-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Respect OS "Reduce Motion" Accessibility Setting */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @media (max-width: 960px) {

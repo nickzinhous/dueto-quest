@@ -24,7 +24,6 @@ import { computeSharedStreak } from '../utils/progress';
 import { getDefaultRating, getRankInfo } from '../utils/rating';
 import { createInitialBossRaidState } from '../data/bosses';
 import { RankCrestSvg } from './RankCrestSvg';
-import { daysUntilEndOf2027 } from '../data/curriculum';
 import { UI_TEXT, UiLang } from '../utils/i18n';
 import { isCozyRainOn, isSfxMuted, playSfx, toggleCozyRain, toggleSfxMute } from '../utils/gameFx';
 
@@ -68,7 +67,6 @@ export const Layout: React.FC<LayoutProps> = ({
   const playerLevel = Math.max(1, Math.floor((me.xp || 0) / 100) + 1);
   const dueCount = (room.cards[activePlayer] || []).filter((c) => isCardDue(c.srs)).length;
   const sharedStreak = computeSharedStreak(room);
-  const daysLeft = daysUntilEndOf2027();
   const friendCount = Math.max(0, Object.keys(room.players).length - 1);
   const raid = room.bossRaid || createInitialBossRaidState();
   const bossHpPct = Math.max(0, Math.min(100, Math.round((raid.hp / Math.max(1, raid.maxHp)) * 100)));
@@ -102,7 +100,7 @@ export const Layout: React.FC<LayoutProps> = ({
           <div>
             <div className="brand-title">Dueto Quest</div>
             <div className="brand-sub">
-              {friendCount + 1} {uiLang === 'pt' ? 'amigos' : 'friends'} · B2→C1
+              {friendCount + 1} {uiLang === 'pt' ? 'amigos · Meta B2–C1' : 'friends · Goal B2–C1'}
             </div>
           </div>
         </button>
@@ -114,7 +112,7 @@ export const Layout: React.FC<LayoutProps> = ({
             <button
               type="button"
               className="btn btn-sm btn-ghost"
-              style={{ padding: '2px 7px', fontSize: 11, gap: 4 }}
+              style={{ padding: '2px 7px', fontSize: 11.5, gap: 4 }}
               onClick={onLogoutProfile}
               title={uiLang === 'pt' ? 'Sair / trocar ou criar perfil' : 'Switch or create profile'}
             >
@@ -126,11 +124,11 @@ export const Layout: React.FC<LayoutProps> = ({
             style={{ cursor: 'default', alignItems: 'center' }}
           >
             <div className="row" style={{ gap: 9, minWidth: 0 }}>
-              <RankCrestSvg level={myRank.tier.level} division={myRank.division} size={30} />
+              <RankCrestSvg level={myRank.tier.level} division={myRank.division} size={32} />
               <div style={{ minWidth: 0 }}>
                 <div className="profile-btn-name">{me.name}</div>
                 <div className="profile-btn-meta">
-                  {me.targetLang === 'en-CA' ? 'EN-CA' : 'PT-BR'} · {me.verifiedBandLabel || myRank.shortBand} · {myRating}
+                  {me.targetLang === 'en-CA' ? 'EN-CA' : 'PT-BR'} · {uiLang === 'pt' ? myRank.divisionLabelPt : myRank.divisionLabelEn}
                 </div>
               </div>
             </div>
@@ -214,7 +212,11 @@ export const Layout: React.FC<LayoutProps> = ({
               title={uiLang === 'pt' ? 'Clique para fazer o Exame A1–C1' : 'Click to take the A1–C1 Exam'}
             >
               <RankCrestSvg level={myRank.tier.level} division={myRank.division} size={18} />
-              <span>{myRating} · {uiLang === 'pt' ? myRank.divisionLabelPt : myRank.divisionLabelEn}</span>
+              <span>
+                {activeTab === 'trail'
+                  ? uiLang === 'pt' ? myRank.divisionLabelPt : myRank.divisionLabelEn
+                  : `${myRating} · ${uiLang === 'pt' ? myRank.divisionLabelPt : myRank.divisionLabelEn}`}
+              </span>
             </button>
             <span className="hud-stat desktop-only">
               <Zap size={13} color="var(--coop)" /> Lv.{playerLevel} · {me.xp} XP
@@ -222,10 +224,7 @@ export const Layout: React.FC<LayoutProps> = ({
           </div>
 
           <div className="row" style={{ gap: 6 }}>
-            <span className="hud-stat desktop-only" title="Target date: December 31, 2027">
-              <Calendar size={12} color="var(--sky)" /> {daysLeft}d
-            </span>
-            <span className="pill pill-coop">
+            <span className="pill pill-coop" title={uiLang === 'pt' ? 'Sequência de dias juntos' : 'Shared streak'}>
               <Flame size={13} /> {sharedStreak}d
             </span>
             <button
