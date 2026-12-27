@@ -63,6 +63,7 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
   const [showRules, setShowRules] = useState(false);
   const [bottomTab, setBottomTab] = useState<'squad' | 'log' | 'bestiary' | 'trophies'>('squad');
   const [heroHitSeq, setHeroHitSeq] = useState(0);
+  const [heroMissSeq, setHeroMissSeq] = useState(0);
   const [previewDmgPct, setPreviewDmgPct] = useState<number | null>(null);
   const [previewBossIdx, setPreviewBossIdx] = useState<number | null>(null);
   const [savedCardQIds, setSavedCardQIds] = useState<Record<string, boolean>>({});
@@ -338,16 +339,17 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
           </div>
         </div>
 
-        {/* GIANT 3D VOXEL BOSS CANVAS (DRAG TO ROTATE 3D · CLICK TO SLASH + BLOOD FX!) */}
+        {/* GIANT 3D VOXEL BOSS CANVAS (THREE.JS INSTANCEDMESH · DRAG 360° · CLICK TO SLASH!) */}
         <div style={{ position: 'relative' }}>
           <Boss3DCanvas
             variant={stageBossDef.artVariant}
             accent={stageBossDef.accent}
             hpPct={displayHeroHpPct}
             hitSeq={heroHitSeq}
-            damageText={heroHitSeq > 0 ? '⚡ SLASH!' : null}
+            missSeq={heroMissSeq}
+            damageText={heroHitSeq > 0 ? '⚡ CRIT -48k' : null}
             isCrit={heroHitSeq % 2 === 0}
-            height={290}
+            height={365}
             onPoke={() => {
               playSfx(heroHitSeq % 2 === 0 ? 'bossCrit' : 'bossSlash');
               setHeroHitSeq((s) => s + 1);
@@ -369,7 +371,7 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
               }}
             >
               <span className="xs" style={{ color: stageBossDef.accent, fontWeight: 700 }}>
-                Prévia 3D: {stageBossDef.namePt.split(' (')[0]}
+                Prévia: {stageBossDef.namePt.split(' (')[0]}
               </span>
               <button
                 type="button"
@@ -377,12 +379,12 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
                 style={{ padding: '1px 6px', fontSize: 11, color: '#fff' }}
                 onClick={() => setPreviewBossIdx(null)}
               >
-                Voltar ao Boss Ativo
+                Voltar ao Nessie 3D
               </button>
             </div>
           )}
 
-          {/* Compact interactive phase-preview controls in bottom-right of 3D stage */}
+          {/* Compact interactive phase & animation showcase bar in bottom-right of 3D stage */}
           <div
             className="row-wrap"
             style={{
@@ -390,28 +392,27 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
               right: 10,
               bottom: 10,
               gap: 4,
-              background: 'rgba(9, 13, 26, 0.78)',
-              padding: '4px 6px',
-              borderRadius: 10,
+              background: 'rgba(9, 13, 26, 0.82)',
+              padding: '5px 7px',
+              borderRadius: 11,
               border: '1px solid rgba(255,255,255,0.14)',
+              backdropFilter: 'blur(6px)',
             }}
           >
-            <span className="mono" style={{ fontSize: 10, color: 'rgba(244,247,255,0.7)', padding: '0 4px' }}>
-              {isPt ? 'Arraste 3D / Clique:' : 'Drag 3D / Click:'}
-            </span>
             {[
-              { label: 'Real', val: null },
+              { label: 'Intacto', val: null },
               { label: 'Ferido', val: 65 },
               { label: 'Sangue', val: 38 },
               { label: 'Fúria', val: 15 },
+              { label: 'Derrota', val: 0 },
             ].map((p) => (
               <button
                 key={p.label}
                 type="button"
                 className="btn btn-sm"
                 style={{
-                  padding: '2px 7px',
-                  fontSize: 10.5,
+                  padding: '3px 8px',
+                  fontSize: 11,
                   borderBottomWidth: 1.5,
                   background: previewDmgPct === p.val ? 'var(--voice)' : 'rgba(255,255,255,0.08)',
                   color: '#fff',
@@ -419,15 +420,36 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
                 }}
                 onClick={() => {
                   setPreviewDmgPct(p.val);
-                  if (p.val !== null) {
-                    playSfx('click');
+                  if (p.val !== null && p.val > 0) {
+                    playSfx('bossSlash');
                     setHeroHitSeq((s) => s + 1);
+                  } else if (p.val === 0) {
+                    playSfx('victory');
                   }
                 }}
               >
                 {p.label}
               </button>
             ))}
+            <button
+              type="button"
+              className="btn btn-sm"
+              style={{
+                padding: '3px 8px',
+                fontSize: 11,
+                borderBottomWidth: 1.5,
+                background: 'rgba(249, 112, 91, 0.22)',
+                color: '#ffb4a6',
+                borderColor: 'rgba(249, 112, 91, 0.5)',
+              }}
+              onClick={() => {
+                if (previewDmgPct === 0) setPreviewDmgPct(null);
+                playSfx('bossRoar');
+                setHeroMissSeq((s) => s + 1);
+              }}
+            >
+              Ataque
+            </button>
           </div>
         </div>
 
