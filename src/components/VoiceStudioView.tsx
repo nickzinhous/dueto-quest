@@ -511,7 +511,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
 
   return (
     <div className="stack-lg">
-      <div className="page-header">
+      <div className="page-header pa" style={{ '--pic': "url('/scenes/camp.webp')", '--pos': '78%' } as React.CSSProperties}>
         <div>
           <h1 className="page-title">{pt ? 'Fala' : 'Speaking'}</h1>
           <p className="page-subtitle">{pt ? 'Solte a fala, treine a pronúncia e troque áudios com os amigos.' : 'Loosen up, work on pronunciation, and swap voice notes with friends.'}</p>
@@ -615,7 +615,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
               <Check size={15} /> Corrigir Ditado
             </button>
             <button className="btn btn-sm" onClick={() => rollNextDictation(dictLevel)}>
-              <Dices size={14} /> Próxima Frase →
+              <Dices size={14} /> Próxima frase
             </button>
           </div>
 
@@ -825,7 +825,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
                 <button
                   key={p}
                   className="btn btn-sm"
-                  style={{ padding: '3px 9px', fontSize: 12 }}
+                  style={{ padding: '3px 9px', fontSize: 13 }}
                   onClick={() => speakText(p, me.targetLang)}
                 >
                   <Volume2 size={11} /> {p}
@@ -886,7 +886,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
           <div className="row-wrap" style={{ justifyContent: 'center' }}>
             {!fDone ? (
               <>
-                <button className="btn btn-primary" onClick={() => setFRunning((v) => !v)}>
+                <button className="btn btn-gold" onClick={() => setFRunning((v) => !v)}>
                   {fRunning ? <Pause size={15} /> : <Play size={15} />}
                   {fRunning ? 'Pausar' : `Começar Rodada ${fRound + 1}`}
                 </button>
@@ -911,7 +911,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
                     }
                   }}
                 >
-                  {fRound < 2 ? 'Avançar p/ Próxima Rodada →' : 'Concluir Sessão (+45 XP)'}
+                  {fRound < 2 ? 'Próxima rodada' : 'Concluir Sessão (+45 XP)'}
                 </button>
               </>
             ) : (
@@ -1128,7 +1128,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
                     <button
                       key={lvl}
                       className={`btn btn-sm ${shadowLevel === lvl ? 'btn-primary' : ''}`}
-                      style={{ padding: '2px 7px', fontSize: 11 }}
+                      style={{ padding: '2px 7px', fontSize: 13 }}
                       onClick={() => {
                         setShadowLevel(lvl);
                         setSelectedPromptIdx(0);
@@ -1391,7 +1391,7 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
           <div className="row voice-picker-row" style={{ gap: 8, flex: 1, maxWidth: 420 }}>
             <select
               className="select"
-              style={{ padding: '5px 10px', fontSize: 12.5 }}
+              style={{ padding: '5px 10px', fontSize: 13 }}
               value={selectedVoice}
               onChange={(e) => {
                 setSelectedVoice(e.target.value);

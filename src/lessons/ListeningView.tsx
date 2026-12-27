@@ -31,7 +31,7 @@ export const ListeningView: React.FC<{ me: PlayerProfile; pt: boolean; onOpen: (
         <p className="page-subtitle">{pt ? `Seu nível de escuta é ${mine}. ${done.length} de ${all.length} lições concluídas.` : `Your listening level is ${mine}. ${done.length} of ${all.length} lessons done.`}</p>
       </header>
 
-      <section className="ls-next">
+      <section className="ls-next" style={{ '--pic': "url('/scenes/radio.webp')" } as React.CSSProperties}>
         <div>
           <p>{done.length ? (pt ? 'Sua próxima lição' : 'Your next lesson') : pt ? 'Comece por aqui' : 'Start here'}</p>
           <h2>{next.title}</h2>

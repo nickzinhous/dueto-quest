@@ -185,7 +185,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
 
   return (
     <div className="stack-lg">
-      <div className="page-header">
+      <div className="page-header pa" style={{ '--pic': "url('/scenes/library.webp')" } as React.CSSProperties}>
         <div>
           <h1 className="page-title">Flashcards</h1>
           <p className="page-subtitle">{isPt ? 'Escreva o que você acha que significa. O site avalia e escolhe quando a palavra volta.' : 'Write what you think it means. We check it and pick when the word comes back.'}</p>
@@ -241,7 +241,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
               <button
                 key={lvl}
                 className={`btn btn-sm ${levelFilter === lvl ? 'btn-primary' : ''}`}
-                style={{ padding: '5px 11px', fontSize: 12 }}
+                style={{ padding: '5px 11px', fontSize: 13 }}
                 onClick={() => {
                   setLevelFilter(lvl);
                 }}
@@ -382,7 +382,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
               {giftToPartner && friends.length > 1 && (
                 <select
                   className="select"
-                  style={{ width: 'auto', padding: '5px 10px', fontSize: 12.5 }}
+                  style={{ width: 'auto', padding: '5px 10px', fontSize: 13 }}
                   value={partner.id}
                   onChange={(e) => setSelectedFriendId(e.target.value)}
                 >
@@ -493,7 +493,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
             </p>
             <textarea
               className="textarea mono"
-              style={{ fontSize: 12.5 }}
+              style={{ fontSize: 13 }}
               rows={4}
               value={bulkText}
               onChange={(e) => setBulkText(e.target.value)}

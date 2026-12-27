@@ -7,7 +7,7 @@ const here = (f: string) => path.resolve(__dirname, f);
 const relativeArt: Plugin = {
   name: 'relative-art',
   enforce: 'pre',
-  transform: (code, id) => (/\/src\/.*\.(tsx?|css)$/.test(id) ? code.replace(/(["'`(])\/(bosses|faces|arena-banner|cozy-hero|dueto-logo)/g, '$1./$2') : null),
+  transform: (code, id) => (/\/src\/.*\.(tsx?|css)$/.test(id) ? code.replace(/(["'`(])\/(bosses|scenes|voices|dueto-logo)/g, '$1./$2') : null),
 };
 export default defineConfig({
   root: __dirname, base: './', publicDir: here('../public'), plugins: [relativeArt, react()],

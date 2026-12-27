@@ -63,7 +63,7 @@ export const BossArtSvg: React.FC<BossArtSvgProps> = ({
     }
   }, [hitSeq]);
 
-  const spriteSrc = `/bosses/${variant}.jpg`;
+  const spriteSrc = `/bosses/${variant}.webp`;
   const frameRadius = size >= 90 ? 20 : size >= 54 ? 14 : 10;
 
   return (

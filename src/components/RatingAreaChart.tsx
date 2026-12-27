@@ -115,7 +115,7 @@ export const RatingAreaChart: React.FC<RatingAreaChartProps> = ({
                   ? 'var(--danger)'
                   : accentColor,
             borderColor: accentColor,
-            fontSize: 12,
+            fontSize: 13,
           }}
         >
           {activePoint.rating} pts
@@ -158,7 +158,7 @@ export const RatingAreaChart: React.FC<RatingAreaChartProps> = ({
                 y={y + 3}
                 textAnchor="end"
                 fill={t.color}
-                fontSize="9.5"
+                fontSize="12.5"
                 fontFamily="var(--font-mono)"
                 fontWeight="800"
               >
@@ -180,10 +180,10 @@ export const RatingAreaChart: React.FC<RatingAreaChartProps> = ({
         />
 
         {/* Min/Max labels */}
-        <text x={padL - 6} y={padT + 4} textAnchor="end" fill="var(--ink-soft)" fontSize="8.5" fontFamily="var(--font-mono)">
+        <text x={padL - 6} y={padT + 4} textAnchor="end" fill="var(--ink-soft)" fontSize="12.5" fontFamily="var(--font-mono)">
           {maxVal}
         </text>
-        <text x={padL - 6} y={padT + plotH + 3} textAnchor="end" fill="var(--ink-soft)" fontSize="8.5" fontFamily="var(--font-mono)">
+        <text x={padL - 6} y={padT + plotH + 3} textAnchor="end" fill="var(--ink-soft)" fontSize="12.5" fontFamily="var(--font-mono)">
           {minVal}
         </text>
 

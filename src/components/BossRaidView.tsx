@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   Check,
   Crown,
   Flame,
@@ -28,10 +29,16 @@ import { getDefaultRating, getRankInfo, getSkillLabel } from '../utils/rating';
 import { scorePronunciation, speakText, stopSpeaking } from '../utils/speech';
 import { playSfx, triggerRewardFx } from '../utils/gameFx';
 import { timeAgo } from '../utils/progress';
-import { Boss3DCanvas } from './Boss3DCanvas';
+import { bossSays, stopBossVoice } from '../utils/bossVoice';
+import { BossStage } from './BossStage';
 import { BossArtSvg } from './BossArtSvg';
 import { RankCrestSvg } from './RankCrestSvg';
 import { UiLang } from '../utils/i18n';
+
+const Boss3DCanvas = lazy(() => import('./Boss3DCanvas').then((m) => ({ default: m.Boss3DCanvas })));
+
+/** "🇧🇷 Folclore BR" without the flag, which some systems draw as two letters. */
+const originName = (badge: string) => badge.replace(/^\S+\s/, '');
 
 interface BossRaidViewProps {
   room: RoomState;
@@ -61,10 +68,12 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
   const myLangLabel = me.targetLang === 'en-CA' ? '🇨🇦 Inglês (EN-CA)' : '🇧🇷 Português (PT-BR)';
 
   const [showRules, setShowRules] = useState(false);
-  const [bottomTab, setBottomTab] = useState<'squad' | 'log' | 'bestiary' | 'trophies'>('squad');
+  const [bottomTab, setBottomTab] = useState<'squad' | 'log' | 'trophies'>('squad');
   const [heroHitSeq, setHeroHitSeq] = useState(0);
-  const [heroMissSeq, setHeroMissSeq] = useState(0);
-  const [previewDmgPct, setPreviewDmgPct] = useState<number | null>(null);
+  const [show3d, setShow3d] = useState(false);
+  /** What the boss is saying now, in the language this player studies. */
+  const [line, setLine] = useState('');
+  const missedIds = useRef<string[]>([]);
   const [previewBossIdx, setPreviewBossIdx] = useState<number | null>(null);
   const [savedCardQIds, setSavedCardQIds] = useState<Record<string, boolean>>({});
 
@@ -99,6 +108,9 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
 
   // STRICTLY player's own target language! (Nic = 100% EN-CA, Struam = 100% PT-BR!)
   const startBossAttack = () => {
+    missedIds.current = [];
+    setPreviewBossIdx(null);
+    setLine(bossSays(bossMeta.def.key, me.targetLang, 'intro'));
     playSfx('click');
     const myRankLvl: CefrLevel = getRankInfo(getDefaultRating(me)).tier.level;
     const batch = generateRankedMatch(me.targetLang, myRankLvl, 'overall', 12)
@@ -151,9 +163,13 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
       setHitSeq((s) => s + 1);
       playSfx(calc.isCrit ? 'bossCrit' : 'bossSlash');
       if (nextHp <= 0) setBossKilledInRun(true);
+      // it reacts to a strong hit, not to every one, so the player can keep the pace
+      setLine(nextHp <= 0 ? bossSays(bossMeta.def.key, me.targetLang, 'end') : calc.isCrit || nextCombo === 2 ? bossSays(bossMeta.def.key, me.targetLang, 'hit') : '');
     } else {
       setCombo(0);
       setMissSeq((s) => s + 1);
+      missedIds.current.push(currentQ.id);
+      setLine(bossSays(bossMeta.def.key, me.targetLang, 'miss'));
       playSfx('bossRoar');
     }
     setAnswered({
@@ -175,6 +191,7 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
       maxCombo: finalMaxCombo,
       langMode: me.targetLang,
     });
+    if (missedIds.current.length) await onAction('UPDATE_MISTAKES', { playerId: activePlayer, missed: missedIds.current });
     setSavingRun(false);
     const bp = Math.round(finalDmg / 1000) + (killed ? 400 : 0);
     if (killed) {
@@ -186,6 +203,8 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
 
   const handleNextTurn = () => {
     stopSpeaking();
+    stopBossVoice();
+    if (localBossHp > 0) setLine('');
     const killedNow = localBossHp <= 0;
     if (killedNow || idx + 1 >= questions.length) {
       commitAndFinish(totalDmg, hits, maxCombo, killedNow);
@@ -227,9 +246,23 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
       });
   }, [squadDamageEntries]);
 
-  const displayHeroHpPct = previewDmgPct !== null ? previewDmgPct : hpPct;
   const stageBossDef =
     previewBossIdx !== null ? BOSS_ROSTER[previewBossIdx % BOSS_ROSTER.length] : bossMeta.def;
+  const currentSlot = raid.bossIndex % BOSS_ROSTER.length;
+  const isPreview = previewBossIdx !== null && previewBossIdx !== currentSlot;
+  const stageNumber = (previewBossIdx ?? currentSlot) + 1;
+
+  const speak = () => {
+    setHeroHitSeq((n) => n + 1);
+    setLine(bossSays(stageBossDef.key, me.targetLang, 'intro'));
+  };
+  const preview = (i: number) => {
+    setShow3d(false);
+    setPreviewBossIdx(i === currentSlot ? null : i);
+    setLine(bossSays(BOSS_ROSTER[i].key, me.targetLang, 'intro'));
+    document.querySelector('.bs-page')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  useEffect(() => stopBossVoice, []);
 
   const handleSaveMistakeCard = async (q: LevelTestQuestion) => {
     const correctAns = q.dictationTarget || q.options[q.answerIndex] || '';
@@ -280,240 +313,47 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
   }, [battleOpen, battleDone, currentQ, answered, idx, localBossHp, totalDmg, hits, maxCombo]);
 
   return (
-    <div className="stack-md boss-raid-page">
-      {/* GIANT REAL-TIME 3D INTERACTIVE BOSS STAGE */}
-      <section
-        className="card stack-md boss-stage-card"
-        style={{
-          padding: 20,
-          borderColor: isEnraged ? '#ff4d6d' : `${bossMeta.def.accent}88`,
-        }}
-      >
-        {/* Top Row: Boss Identity + Desktop Attack CTA */}
-        <div className="row-between boss-hero-header" style={{ flexWrap: 'wrap', gap: 12 }}>
-          <div className="stack-sm boss-hero-identity" style={{ gap: 4, minWidth: 0, flex: 1 }}>
-            <div className="row-between boss-hero-pills-row" style={{ gap: 8 }}>
-              <div className="row-wrap" style={{ gap: 6, minWidth: 0 }}>
-                <span
-                  className="pill"
-                  style={{
-                    color: bossMeta.def.accent,
-                    borderColor: bossMeta.def.accent,
-                    fontWeight: 800,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  <Skull size={13} /> BOSS #{bossMeta.bossNumber} · {bossMeta.def.originBadge}
-                </span>
-                {bossMeta.prestige > 1 && (
-                  <span className="pill pill-coop">
-                    <Crown size={13} /> Prestígio {bossMeta.prestige}
-                  </span>
-                )}
-                {tagTeamActive && lastAttacker && (
-                  <span className="pill pill-success">
-                    <Zap size={13} /> Tag-Team +35%
-                  </span>
-                )}
-              </div>
-
-              {/* Mobile-only compact Help/BP icon right on row 1 so title gets full width! */}
-              <button
-                type="button"
-                className="btn btn-icon btn-ghost mobile-only"
-                onClick={() => setShowRules((v) => !v)}
-                title={isPt ? 'Como funcionam os Pontos (BP)?' : 'How Boss Points work'}
-                aria-label={isPt ? 'Como funcionam os Pontos (BP)?' : 'How Boss Points work'}
-              >
-                <HelpCircle size={18} />
-              </button>
+    <div className="bs-page">
+      <section className="bs-page-top">
+        {show3d && stageBossDef.key === 'nessie' ? (
+          <Suspense fallback={<div className="bs" />}>
+            <Boss3DCanvas variant="nessie" accent={stageBossDef.accent} hpPct={hpPct} hitSeq={heroHitSeq} height={500} onPoke={speak} />
+          </Suspense>
+        ) : (
+          <BossStage boss={stageBossDef} hpPct={isPreview ? 100 : hpPct} pt={isPt} line={line} onPoke={speak}>
+            <div className="bs-info">
+              <p>{isPt ? `Boss ${stageNumber} de ${BOSS_ROSTER.length}, ${originName(stageBossDef.originBadge)}` : `Boss ${stageNumber} of ${BOSS_ROSTER.length}, ${originName(stageBossDef.originBadge)}`}</p>
+              <h1>{isPt ? stageBossDef.namePt : stageBossDef.nameEn}</h1>
+              {isPreview ? (
+                <>
+                  <p>{isPt ? stageBossDef.titlePt : stageBossDef.titleEn}. {(stageBossDef.baseHp / 1_000_000).toLocaleString(isPt ? 'pt-BR' : 'en-CA')} {isPt ? 'milhões de vida.' : 'million HP.'}</p>
+                  <div className="th-row">
+                    <button type="button" className="th-alt" onClick={() => { stopBossVoice(); setLine(''); setPreviewBossIdx(null); }}><ArrowLeft size={18} /> {isPt ? 'Boss atual' : 'Current boss'}</button>
+                    <button type="button" className="th-alt" onClick={speak}><Volume2 size={18} /> {isPt ? 'Ouvir' : 'Hear it'}</button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="bs-hp" role="img" aria-label={`${hpPct}% HP`}>
+                    <div><b>{raid.hp.toLocaleString(isPt ? 'pt-BR' : 'en-CA')} HP</b><span>{hpPct}%</span></div>
+                    <i><i style={{ width: `${hpPct}%` }} /></i>
+                  </div>
+                  <p>{tagTeamActive && lastAttacker
+                    ? isPt ? `${lastAttacker.name} atacou por último. Ataque agora e ganhe 35% de dano extra.` : `${lastAttacker.name} attacked last. Strike now for 35% extra damage.`
+                    : isPt ? 'São seis perguntas. Cada acerto tira vida, e acertos seguidos batem mais forte.' : 'Six questions. Every right answer deals damage, and streaks hit harder.'}</p>
+                  <div className="th-row">
+                    <button type="button" className="th-go" onClick={startBossAttack}><Swords size={20} /> {isPt ? 'Atacar' : 'Attack'}</button>
+                    <button type="button" className="th-alt" onClick={speak}><Volume2 size={18} /> {isPt ? 'Ouvir' : 'Hear it'}</button>
+                  </div>
+                </>
+              )}
             </div>
-            <h1 className="page-title boss-hero-title" style={{ fontSize: 24 }}>
-              {isPt ? bossMeta.displayNamePt : bossMeta.displayNameEn}
-            </h1>
-            <div className="xs muted desktop-only">
-              {isPt
-                ? `Suas perguntas: ${myLangLabel} · Cada amigo ataca no próprio idioma!`
-                : `Your questions: ${myLangLabel} · Each friend strikes in their own language!`}
-            </div>
-          </div>
-
-          <div className="row-wrap boss-hero-actions desktop-only" style={{ gap: 8 }}>
-            <button className="btn btn-gold" onClick={startBossAttack}>
-              <Swords size={16} /> {isPt ? 'Atacar Boss (6 turnos)' : 'Attack Boss (6 turns)'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-ghost"
-              onClick={() => setShowRules((v) => !v)}
-              title={isPt ? 'Como funcionam os Pontos (BP)?' : 'How Boss Points work'}
-            >
-              <HelpCircle size={16} /> {isPt ? 'Pontos (BP)' : 'Points'}
-            </button>
-          </div>
+          </BossStage>
+        )}
+        <div className="bs-links">
+          <button type="button" className="pr-link" aria-expanded={showRules} onClick={() => setShowRules((v) => !v)}>{isPt ? 'Como funciona o dano' : 'How damage works'}</button>
+          {stageBossDef.key === 'nessie' && <button type="button" className="pr-link" onClick={() => setShow3d((v) => !v)}>{show3d ? (isPt ? 'Ver a pintura' : 'See the painting') : isPt ? 'Ver em 3D' : 'See it in 3D'}</button>}
         </div>
-
-        {/* GIANT 3D VOXEL BOSS CANVAS (THREE.JS INSTANCEDMESH · DRAG 360° · CLICK TO SLASH!) */}
-        <div className="boss-canvas-wrap" style={{ position: 'relative' }}>
-          <Boss3DCanvas
-            variant={stageBossDef.artVariant}
-            accent={stageBossDef.accent}
-            hpPct={displayHeroHpPct}
-            hitSeq={heroHitSeq}
-            missSeq={heroMissSeq}
-            damageText={heroHitSeq > 0 ? '⚡ CRIT -48k' : null}
-            isCrit={heroHitSeq % 2 === 0}
-            height={365}
-            onPoke={() => {
-              playSfx(heroHitSeq % 2 === 0 ? 'bossCrit' : 'bossSlash');
-              setHeroHitSeq((s) => s + 1);
-            }}
-          />
-
-          {previewBossIdx !== null && (
-            <div
-              className="row"
-              style={{
-                position: 'absolute',
-                right: 10,
-                top: 10,
-                gap: 6,
-                background: 'rgba(9, 13, 26, 0.85)',
-                padding: '4px 10px',
-                borderRadius: 10,
-                border: `1px solid ${stageBossDef.accent}`,
-              }}
-            >
-              <span className="xs" style={{ color: stageBossDef.accent, fontWeight: 700 }}>
-                Prévia: {stageBossDef.namePt.split(' (')[0]}
-              </span>
-              <button
-                type="button"
-                className="btn btn-sm btn-ghost"
-                style={{ padding: '1px 6px', fontSize: 11, color: '#fff' }}
-                onClick={() => setPreviewBossIdx(null)}
-              >
-                Voltar ao Nessie 3D
-              </button>
-            </div>
-          )}
-
-          {/* Phase test showcase bar — DESKTOP ONLY (hidden on mobile!) */}
-          <div
-            className="row-wrap desktop-only"
-            style={{
-              position: 'absolute',
-              right: 10,
-              bottom: 10,
-              gap: 4,
-              background: 'rgba(9, 13, 26, 0.82)',
-              padding: '5px 7px',
-              borderRadius: 11,
-              border: '1px solid rgba(255,255,255,0.14)',
-              backdropFilter: 'blur(6px)',
-            }}
-          >
-            {[
-              { label: 'Intacto', val: null },
-              { label: 'Ferido', val: 65 },
-              { label: 'Sangue', val: 38 },
-              { label: 'Fúria', val: 15 },
-              { label: 'Derrota', val: 0 },
-            ].map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                className="btn btn-sm"
-                style={{
-                  padding: '3px 8px',
-                  fontSize: 11,
-                  borderBottomWidth: 1.5,
-                  background: previewDmgPct === p.val ? 'var(--voice)' : 'rgba(255,255,255,0.08)',
-                  color: '#fff',
-                  borderColor: previewDmgPct === p.val ? 'var(--voice)' : 'rgba(255,255,255,0.14)',
-                }}
-                onClick={() => {
-                  setPreviewDmgPct(p.val);
-                  if (p.val !== null && p.val > 0) {
-                    playSfx('bossSlash');
-                    setHeroHitSeq((s) => s + 1);
-                  } else if (p.val === 0) {
-                    playSfx('victory');
-                  }
-                }}
-              >
-                {p.label}
-              </button>
-            ))}
-            <button
-              type="button"
-              className="btn btn-sm"
-              style={{
-                padding: '3px 8px',
-                fontSize: 11,
-                borderBottomWidth: 1.5,
-                background: 'rgba(249, 112, 91, 0.22)',
-                color: '#ffb4a6',
-                borderColor: 'rgba(249, 112, 91, 0.5)',
-              }}
-              onClick={() => {
-                if (previewDmgPct === 0) setPreviewDmgPct(null);
-                playSfx('bossRoar');
-                setHeroMissSeq((s) => s + 1);
-              }}
-            >
-              Ataque
-            </button>
-          </div>
-        </div>
-
-        {/* BOSS HP BAR WITH PHASE MARKERS (moves cleanly to TOP on mobile via CSS order!) */}
-        <div className="stack-sm boss-hp-panel" style={{ gap: 6 }}>
-          <div className="row-between xs" style={{ flexWrap: 'wrap', gap: 6 }}>
-            <span className="mono" style={{ fontWeight: 800 }}>
-              HP: {raid.hp.toLocaleString('pt-BR')} / {raid.maxHp.toLocaleString('pt-BR')}
-            </span>
-            <span className="mono" style={{ fontWeight: 800, color: isEnraged ? '#ff6b81' : bossMeta.def.accent }}>
-              {hpPct}% · {raid.defeatedBosses?.length || 0} {isPt ? 'derrotados' : 'slain'}
-            </span>
-          </div>
-          <div
-            style={{
-              position: 'relative',
-              height: 14,
-              borderRadius: 999,
-              background: 'var(--surface-subtle)',
-              border: '1px solid var(--border-strong)',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                width: `${hpPct}%`,
-                height: '100%',
-                borderRadius: 999,
-                background: isEnraged
-                  ? 'linear-gradient(90deg, #ef4444, #ff6b81, #fbbf24)'
-                  : `linear-gradient(90deg, ${bossMeta.def.accent}, #ff6b81, #f6bd41)`,
-                transition: 'width 0.65s cubic-bezier(0.22, 1, 0.36, 1)',
-              }}
-            />
-            {[25, 50, 75].map((mark) => (
-              <span
-                key={mark}
-                style={{
-                  position: 'absolute',
-                  left: `${mark}%`,
-                  top: 0,
-                  bottom: 0,
-                  width: 1.5,
-                  background: 'rgba(255,255,255,0.32)',
-                }}
-              />
-            ))}
-          </div>
-        </div>
-
         {showRules && (
           <div className="grid-4 boss-rules-panel" style={{ gap: 10 }}>
             <div className="card-subtle xs">
@@ -536,6 +376,22 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
         )}
       </section>
 
+      <section>
+        <div className="dash-head"><h2 className="dash-h2">{isPt ? `Os ${BOSS_ROSTER.length} bosses` : `All ${BOSS_ROSTER.length} bosses`}</h2><span className="muted small">{isPt ? 'Toque em um para ouvir a voz dele' : 'Pick one to hear its voice'}</span></div>
+        <div className="bs-all">
+          {BOSS_ROSTER.map((b, i) => {
+            const current = i === currentSlot;
+            const beaten = i < currentSlot || bossMeta.prestige > 1;
+            return (
+              <button key={b.key} type="button" className={`${stageNumber === i + 1 ? 'on' : ''} ${beaten && !current ? 'beaten' : ''}`} aria-pressed={stageNumber === i + 1} onClick={() => preview(i)}>
+                <img src={`/bosses/${b.artVariant}.webp`} alt="" loading="lazy" />
+                <span><b>{(isPt ? b.namePt : b.nameEn).split(/ \(|, /)[0]}</b><small>{current ? (isPt ? 'Lutando agora' : 'Fighting now') : beaten ? (isPt ? 'Derrotado' : 'Defeated') : originName(b.originBadge)}</small></span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* ONE CLEAN TABBED CARD BELOW THE 3D BOSS (ZERO CLUTTER!) */}
       <section className="card stack-md">
         <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
@@ -547,10 +403,6 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
             <button className={`tab-btn ${bottomTab === 'log' ? 'active' : ''}`} onClick={() => setBottomTab('log')}>
               <Swords size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
               {isPt ? 'Combate' : 'Combat Log'}
-            </button>
-            <button className={`tab-btn ${bottomTab === 'bestiary' ? 'active' : ''}`} onClick={() => setBottomTab('bestiary')}>
-              <Skull size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-              {isPt ? '8 Bosses' : '8 Bosses'}
             </button>
             <button className={`tab-btn ${bottomTab === 'trophies' ? 'active' : ''}`} onClick={() => setBottomTab('trophies')}>
               <Crown size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
@@ -582,7 +434,7 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
               <text x="56" y="53" textAnchor="middle" fill="var(--ink)" fontSize="15" fontWeight="800" fontFamily="var(--font-mono)">
                 {100 - hpPct}%
               </text>
-              <text x="56" y="66" textAnchor="middle" fill="var(--ink-soft)" fontSize="9" fontWeight="700">
+              <text x="56" y="66" textAnchor="middle" fill="var(--ink-soft)" fontSize="12.5" fontWeight="700">
                 {isPt ? 'DANO' : 'DEALT'}
               </text>
             </svg>
@@ -648,7 +500,7 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
                       <span className="mono" style={{ color: 'var(--ca)', fontWeight: 800 }}>
                         -{formatHpCompact(entry.damage)} HP
                       </span>
-                      <span className="pill pill-coop" style={{ padding: '1px 7px', fontSize: 10.5 }}>
+                      <span className="pill pill-coop" style={{ padding: '1px 7px', fontSize: 13 }}>
                         +{entry.bossPoints} BP
                       </span>
                       {entry.killedBoss && <span className="pill pill-success">🏆 GOLPE FINAL</span>}
@@ -662,51 +514,6 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
               ))}
             </div>
           )
-        )}
-
-        {/* TAB 3: FOLKLORE BESTIARY (ALL 8 BOSSES — CLICK ANY TO PREVIEW LIVE IN 3D!) */}
-        {bottomTab === 'bestiary' && (
-          <div className="grid-4" style={{ gap: 10 }}>
-            {BOSS_ROSTER.map((b, i) => {
-              const currentSlot = raid.bossIndex % BOSS_ROSTER.length;
-              const isCurrent = i === currentSlot;
-              const isPreview = previewBossIdx === i;
-              const isSlain = i < currentSlot || bossMeta.prestige > 1;
-              const hpForCycle = Math.round(b.baseHp * (1 + (bossMeta.prestige - 1) * 0.65));
-              return (
-                <button
-                  key={b.key}
-                  type="button"
-                  className="card-subtle stack-sm"
-                  style={{
-                    padding: 10,
-                    alignItems: 'center',
-                    textAlign: 'center',
-                    borderColor: isPreview ? 'var(--coop)' : isCurrent ? b.accent : undefined,
-                    opacity: isPreview || isCurrent || isSlain ? 1 : 0.78,
-                    cursor: 'pointer',
-                    gap: 6,
-                  }}
-                  onClick={() => {
-                    playSfx('click');
-                    setPreviewBossIdx(isCurrent ? null : i);
-                    setHeroHitSeq((s) => s + 1);
-                  }}
-                  title={isPt ? 'Clique para visualizar este Boss em 3D lá em cima!' : 'Click to preview in 3D above!'}
-                >
-                  <BossArtSvg variant={b.artVariant} accent={b.accent} size={62} />
-                  <div className="boss-bestiary-meta" style={{ lineHeight: 1.25 }}>
-                    <div className="xs" style={{ fontWeight: 800, color: isCurrent || isPreview ? b.accent : 'var(--ink)' }}>
-                      #{i + 1} {isPt ? b.namePt.split(' (')[0] : b.nameEn.split(' (')[0]}
-                    </div>
-                    <div className="boss-bestiary-sub">
-                      {b.originBadge} · {formatHpCompact(hpForCycle)} HP
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
         )}
 
         {/* TAB 4: DEFEATED BOSS TROPHIES */}
@@ -742,21 +549,14 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
       </section>
 
       {/* FIXED MOBILE ATTACK DOCK ABOVE BOTTOM NAV (Hidden on desktop & during active combat!) */}
-      {!battleOpen && (
-        <div className="boss-mobile-attack-dock">
-          <button type="button" className="btn btn-gold boss-mobile-attack-btn" onClick={startBossAttack}>
-            <Swords size={19} />
-            <span>
-              {isPt ? 'Atacar Boss (6 turnos)' : 'Attack Boss (6 turns)'}
-            </span>
-          </button>
-        </div>
+      {!battleOpen && !isPreview && (
+        <div className="bs-dock"><button type="button" className="th-go" onClick={startBossAttack}><Swords size={20} /> {isPt ? 'Atacar' : 'Attack'}</button></div>
       )}
 
       {/* LIVE 3D BOSS COMBAT MODAL (Full-screen native mobile shell!) */}
       {battleOpen && (
         <div className="modal-backdrop">
-          <div className="modal-card quiz-modal-card" style={{ maxWidth: 660 }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-card quiz-modal-card bs-fight" onClick={(e) => e.stopPropagation()}>
             <div className="row-between quiz-modal-header">
               <div className="row-wrap" style={{ gap: 6, minWidth: 0, flex: 1 }}>
                 <strong style={{ fontSize: 16 }}>
@@ -775,6 +575,7 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
                 aria-label="Close"
                 onClick={() => {
                   stopSpeaking();
+                  stopBossVoice();
                   setBattleOpen(false);
                 }}
               >
@@ -784,29 +585,19 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
 
             <div className="quiz-modal-body">
               {/* LIVE 3D ANIMATED BOSS INSIDE COMBAT MODAL */}
-              <Boss3DCanvas
-                variant={bossMeta.def.artVariant}
-                accent={bossMeta.def.accent}
-                hpPct={modalHpPct}
-                hitSeq={hitSeq}
-                missSeq={missSeq}
-                damageText={lastHitPop?.text || null}
-                isCrit={Boolean(lastHitPop?.isCrit)}
-                height={180}
-                interactive={false}
-              />
+              <div className="bs-small"><BossStage boss={bossMeta.def} hpPct={modalHpPct} pt={isPt} line={line} hitSeq={hitSeq} missSeq={missSeq} damageText={lastHitPop?.text} isCrit={lastHitPop?.isCrit} /></div>
 
               <div className="stack-sm" style={{ gap: 4 }}>
                 <div className="row-between xs mono" style={{ flexWrap: 'wrap', gap: 6 }}>
                   <span>HP: {localBossHp.toLocaleString('pt-BR')} / {raid.maxHp.toLocaleString('pt-BR')}</span>
-                  <span style={{ color: '#ffd866', fontWeight: 800 }}>⚔️ -{totalDmg.toLocaleString('pt-BR')} HP</span>
+                  <span style={{ color: '#ffd866', fontWeight: 800 }}>{totalDmg ? `-${totalDmg.toLocaleString('pt-BR')}` : ''}</span>
                 </div>
                 <div className="progress-track" style={{ height: 10 }}>
                   <div
                     style={{
                       width: `${modalHpPct}%`,
                       height: '100%',
-                      background: `linear-gradient(90deg, ${bossMeta.def.accent}, #ff6b81)`,
+                      background: '#ff6b6b',
                       transition: 'width 0.35s ease',
                     }}
                   />
@@ -835,10 +626,10 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
                         {currentQ.dictationTarget ? 'Ouça e digite (Crítico ×1.5):' : 'Ouça o áudio:'}
                       </span>
                       <div className="row-wrap" style={{ gap: 8 }}>
-                        <button className="btn btn-sm btn-primary" onClick={() => speakText(currentQ.audioText!, me.targetLang)}>
+                        <button className="btn btn-sm btn-primary" onClick={() => { stopBossVoice(); speakText(currentQ.audioText!, me.targetLang); }}>
                           <Volume2 size={14} /> Ouvir 1.0x
                         </button>
-                        <button className="btn btn-sm" onClick={() => speakText(currentQ.audioText!, me.targetLang, { rate: 0.78 })}>
+                        <button className="btn btn-sm" onClick={() => { stopBossVoice(); speakText(currentQ.audioText!, me.targetLang, { rate: 0.78 }); }}>
                           Devagar 0.8x
                         </button>
                       </div>
@@ -976,10 +767,10 @@ export const BossRaidView: React.FC<BossRaidViewProps> = ({
               <div className="quiz-modal-footer">
                 <button className="btn btn-gold quiz-primary-next" onClick={handleNextTurn}>
                   {localBossHp <= 0
-                    ? '🏆 Finalizar Boss!'
+                    ? 'Finalizar o boss'
                     : idx + 1 >= questions.length
-                      ? 'Ver Resumo →'
-                      : 'Próximo Golpe →'}
+                      ? 'Ver resumo'
+                      : 'Próximo golpe'}
                 </button>
               </div>
             )}

@@ -55,6 +55,9 @@ const PAPER_STYLES: Record<PaperTheme, React.CSSProperties> = {
   },
 };
 
+/** "U4 · A Saturday Walk" without the unit code. */
+const plainTitle = (title: string) => title.replace(/^U\d+ · /, '');
+
 export const StoriesView: React.FC<StoriesViewProps> = ({
   room,
   activePlayer,
@@ -384,7 +387,7 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
             <div className="tabs story-mode-tabs">
               <button
                 className={`tab-btn ${readMode === 'immersion' ? 'active' : ''}`}
-                style={{ padding: '4px 10px', fontSize: 12 }}
+                style={{ padding: '4px 10px', fontSize: 13 }}
                 onClick={() => setReadMode('immersion')}
                 title={isPt ? 'Texto limpo — clique no parágrafo para espiar tradução' : 'Clean text — click paragraph to peek translation'}
               >
@@ -393,7 +396,7 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
               </button>
               <button
                 className={`tab-btn ${readMode === 'bilingual' ? 'active' : ''}`}
-                style={{ padding: '4px 10px', fontSize: 12 }}
+                style={{ padding: '4px 10px', fontSize: 13 }}
                 onClick={() => setReadMode('bilingual')}
                 title={isPt ? 'Original + tradução lado a lado' : 'Original + paired translation'}
               >
@@ -402,7 +405,7 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
               </button>
               <button
                 className={`tab-btn ${readMode === 'focus' ? 'active' : ''}`}
-                style={{ padding: '4px 10px', fontSize: 12 }}
+                style={{ padding: '4px 10px', fontSize: 13 }}
                 onClick={() => setReadMode('focus')}
                 title={isPt ? 'Modo Zen: um parágrafo focado por vez (← → Espaço)' : 'Zen Mode: one focused paragraph at a time'}
               >
@@ -425,7 +428,7 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
 
             <select
               className="select story-rate-select"
-              style={{ width: 'auto', padding: '5px 8px', fontSize: 12 }}
+              style={{ width: 'auto', padding: '5px 8px', fontSize: 13 }}
               value={audioRate}
               onChange={(e) => setAudioRate(Number(e.target.value))}
               aria-label="Narration speed"
@@ -793,7 +796,7 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
                     </span>
                     <button
                       className="btn btn-sm btn-ghost"
-                      style={{ padding: '2px 7px', fontSize: 11 }}
+                      style={{ padding: '2px 7px', fontSize: 13 }}
                       disabled={savingAllTerms || glossList.every((g) => savedTerms[g.term])}
                       onClick={() => handleSaveAllGlossary(activeStory)}
                     >
@@ -805,7 +808,7 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
                       <button
                         key={g.term}
                         className={`btn btn-sm ${selectedGloss?.term === g.term ? 'btn-primary' : ''}`}
-                        style={{ padding: '3px 8px', fontSize: 11.5 }}
+                        style={{ padding: '3px 8px', fontSize: 13 }}
                         onClick={() => setSelectedGloss(g)}
                       >
                         {g.term}
@@ -960,7 +963,7 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
       {nextUnreadStory && (
         <section className="next-up">
           <p>{isPt ? `Escolhida para o seu nível, ${nextUnreadStory.level}. ${nextUnreadStory.readMinutes} minutos.` : `Picked for your level, ${nextUnreadStory.level}. ${nextUnreadStory.readMinutes} minutes.`}</p>
-          <h2>{nextUnreadStory.title}</h2>
+          <h2>{plainTitle(nextUnreadStory.title)}</h2>
           <p>{nextUnreadStory.subtitle}</p>
           <button type="button" className="th-go" onClick={() => setSelectedStoryId(nextUnreadStory.id)}><BookOpen size={20} /> {isPt ? 'Ler agora' : 'Read now'}</button>
         </section>
@@ -976,7 +979,7 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
       <h2 className="dash-h2">{isPt ? 'Mais histórias para você' : 'More stories for you'}</h2>
       <div className="dash-more">
         {moreStories.map((s) => (
-          <button key={s.id} type="button" onClick={() => setSelectedStoryId(s.id)}><BookOpen size={24} /><span><b>{s.title}</b><small>{s.level}, {s.readMinutes} min</small></span></button>
+          <button key={s.id} type="button" onClick={() => setSelectedStoryId(s.id)}><BookOpen size={24} /><span><b>{plainTitle(s.title)}</b><small>{s.level}, {s.readMinutes} min</small></span></button>
         ))}
       </div>
 
@@ -1018,7 +1021,7 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
             <button
               key={lvl}
               className={`btn btn-sm ${levelFilter === lvl ? 'btn-primary' : ''}`}
-              style={{ padding: '4px 9px', fontSize: 12 }}
+              style={{ padding: '4px 9px', fontSize: 13 }}
               onClick={() => setLevelFilter(lvl)}
             >
               {lvl === 'ALL' ? (isPt ? 'Todos' : 'All') : lvl === 'CLASSIC' ? '★ Clássicos' : lvl}

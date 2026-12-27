@@ -449,7 +449,7 @@ select:focus-visible {
 }
 
 .brand-sub {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink-muted);
   margin-top: 2px;
@@ -467,7 +467,7 @@ select:focus-visible {
 }
 
 .profile-switch-label {
-  font-size: 10.5px;
+  font-size: 13px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -508,7 +508,7 @@ select:focus-visible {
 }
 
 .profile-btn-meta {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink-muted);
 }
 
@@ -556,7 +556,7 @@ select:focus-visible {
 }
 
 .nav-badge {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   padding: 2px 8px;
   border-radius: 999px;
@@ -581,7 +581,7 @@ select:focus-visible {
   border-radius: var(--radius-sm);
   background: var(--surface-subtle);
   border: 1.5px solid var(--border);
-  font-size: 12px;
+  font-size: 13px;
   transition: border-color 0.2s ease;
 }
 
@@ -669,7 +669,7 @@ select:focus-visible {
   border-radius: 999px;
   background: var(--surface-subtle);
   border: 1.5px solid var(--border);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   box-shadow: var(--inner-glow);
 }
@@ -810,7 +810,7 @@ select:focus-visible {
   gap: 5px;
   padding: 4px 11px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   background: var(--surface-subtle);
   color: var(--ink-muted);
@@ -1069,7 +1069,7 @@ select:focus-visible {
 
 .btn-sm {
   padding: 6px 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   border-radius: 10px;
 }
 
@@ -1082,16 +1082,16 @@ select:focus-visible {
 }
 
 .cal-rhythm-day {
-  font-size: 9.5px;
+  font-size: 13px;
 }
 
 .today-arc-sub {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--ink-soft);
 }
 
 .today-bar-day {
-  font-size: 10.5px;
+  font-size: 13px;
 }
 
 .boss-mobile-attack-dock {
@@ -1099,7 +1099,7 @@ select:focus-visible {
 }
 
 .boss-bestiary-sub {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--ink-soft);
 }
 
@@ -1140,7 +1140,7 @@ select:focus-visible {
 
 .label {
   display: block;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--ink-muted);
   margin-bottom: 5px;
@@ -1384,7 +1384,7 @@ select:focus-visible {
   gap: 5px;
   padding: 3px 9px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   animation: floatBob 2.8s ease-in-out infinite;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
@@ -1449,7 +1449,7 @@ select:focus-visible {
   width: 24px;
   height: 22px;
   border-radius: 7px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   padding: 0;
 }
@@ -1503,7 +1503,7 @@ select:focus-visible {
 
 .skill-tile-tag {
   padding: 2px 8px;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .mono {
@@ -1557,7 +1557,7 @@ select:focus-visible {
   background:
     radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--tier-color, #67d4ff) 24%, transparent), transparent 46%),
     linear-gradient(108deg, rgba(13, 18, 34, 0.96) 0%, rgba(17, 23, 42, 0.9) 55%, rgba(13, 18, 34, 0.78) 100%),
-    url('/arena-banner.jpg') center / cover no-repeat;
+    url('/scenes/arena.webp') center / cover no-repeat;
 }
 
 /* Unified Global Rank Progress Scale (400 -> 2000+) */
@@ -1615,7 +1615,7 @@ select:focus-visible {
   top: 0;
   transform: translateX(-50%);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   color: rgba(244, 247, 255, 0.65);
@@ -1840,7 +1840,7 @@ select:focus-visible {
   }
 
   .rank-scale-num {
-    font-size: 12px;
+    font-size: 13px;
     opacity: 0.86;
   }
 
@@ -2097,7 +2097,7 @@ select:focus-visible {
   }
 
   .boss-stage-badge {
-    font-size: 12.5px !important;
+    font-size: 13px !important;
     padding: 5px 11px !important;
   }
 
@@ -2179,7 +2179,7 @@ select:focus-visible {
   }
 
   .today-bar-day {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .dash-tip-form {
@@ -2417,7 +2417,7 @@ select:focus-visible {
   }
 
   .cal-rhythm-day {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .cal-timer-head {
@@ -2744,7 +2744,7 @@ select:focus-visible {
     background: var(--coop);
     color: #1c1504;
     font-family: var(--font-mono);
-    font-size: 9.5px;
+    font-size: 13px;
     font-weight: 800;
     line-height: 16px;
     text-align: center;
@@ -2753,7 +2753,7 @@ select:focus-visible {
   }
 
   .mobile-nav-label {
-    font-size: 11.5px;
+    font-size: 13px;
     line-height: 1.1;
     white-space: nowrap;
     overflow: hidden;

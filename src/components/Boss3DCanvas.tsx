@@ -870,45 +870,6 @@ export const Boss3DCanvas: React.FC<Boss3DCanvasProps> = ({
           ? '#ffd866'
           : '#5ef0c1';
 
-  // Clean preview placeholder for bosses #2–#8 until Nic approves Boss #1 (Nessie) quality benchmark!
-  if (variant !== 'nessie') {
-    return (
-      <div
-        style={{
-          position: 'relative',
-          width: '100%',
-          height,
-          borderRadius: 18,
-          background: 'radial-gradient(circle at center, rgba(30, 42, 74, 0.9), #090e1c)',
-          border: `1.5px solid ${accent}66`,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 12,
-          padding: 20,
-          textAlign: 'center',
-        }}
-      >
-        <img
-          src={`/bosses/${variant}.jpg`}
-          alt={variant}
-          style={{
-            width: Math.min(190, height - 90),
-            height: Math.min(190, height - 90),
-            borderRadius: 18,
-            objectFit: 'cover',
-            border: `2px solid ${accent}`,
-            boxShadow: `0 12px 32px ${accent}44`,
-          }}
-        />
-        <span className="pill pill-voice">
-          Arte conceito · Escultura 3D Voxel em produção após aprovação do Nessie
-        </span>
-      </div>
-    );
-  }
-
   return (
     <div
       className={interactive ? 'boss-canvas-shell' : undefined}
@@ -951,7 +912,7 @@ export const Boss3DCanvas: React.FC<Boss3DCanvasProps> = ({
           background: 'rgba(7, 15, 26, 0.78)',
           border: `1px solid ${stageColor}66`,
           color: stageColor,
-          fontSize: 11.5,
+          fontSize: 13,
           fontWeight: 800,
           pointerEvents: 'none',
           backdropFilter: 'blur(6px)',

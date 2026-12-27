@@ -38,7 +38,7 @@
 
 /* Listening page and lesson lists */
 .ls { display: grid; gap: 28px; } .ls section > h2, .dash-h2 { margin: 0 0 14px; font: 600 22px/1.2 var(--font-display); } .ls header p { margin: 6px 0 0; }
-.ls-next { position: relative; overflow: hidden; min-height: 300px; padding: clamp(22px, 4vw, 40px); display: flex; align-items: flex-end; border-radius: 24px; color: #fdf8ec; background: linear-gradient(90deg, #0b1120f0 0%, #0b1120c2 48%, #0b112014 88%), var(--pic, url('/cozy-hero.jpg')) 72% 40% / cover; }
+.ls-next { position: relative; overflow: hidden; min-height: 300px; padding: clamp(22px, 4vw, 40px); display: flex; align-items: flex-end; border-radius: 24px; color: #fdf8ec; background: linear-gradient(90deg, #0b1120f0 0%, #0b1120c2 48%, #0b112014 88%), var(--pic, url('/scenes/cozy.webp')) 72% 40% / cover; }
 .ls-next > div { max-width: 460px; display: grid; gap: 8px; justify-items: start; } .ls-next p { margin: 0; color: #dfe5f2; font-size: 15.5px; } .ls-next h2 { margin: 0 !important; font: 700 clamp(28px, 4.2vw, 40px)/1.08 var(--font-display) !important; text-wrap: balance; } .ls-next .ls-goal { font-size: 18px; color: #fdf8ec; } .ls-next .btn { margin-top: 12px; min-height: 54px; padding-inline: 26px; }
 .ls-ear { width: 100%; padding: 18px 20px; display: flex; align-items: center; gap: 16px; text-align: left; border: 0; border-radius: 20px; background: var(--surface); color: var(--ink); } .ls-ear:hover { background: var(--surface-hover); } .ls-ear svg { flex: none; color: var(--ink-muted); } .ls-ear span { flex: 1; } .ls-ear b { display: block; font: 600 18px var(--font-display); } .ls-ear small { font-size: 15px; color: var(--ink-muted); }
 .ls-levels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
@@ -65,7 +65,7 @@
 .ms-months { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; } .ms-months li { padding: 10px 2px; display: grid; justify-items: center; gap: 2px; border-radius: 12px; background: var(--surface-subtle); } .ms-months span, .ms-months small { font-size: 13.5px; color: var(--ink-muted); } .ms-months b { font: 600 16px var(--font-display); font-variant-numeric: tabular-nums; } .ms-months .done { background: var(--success-soft); } .ms-path .ms-note { font-size: 14.5px; max-width: 70ch; }
 @media (max-width: 900px) {
   .ls { gap: 24px; } .ms-week { grid-template-columns: 1fr 1fr; } .ms-months { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ls-levels { gap: 6px; } .ls-levels button { padding: 10px; grid-template-columns: 1fr; gap: 4px; } .ls-levels em { right: 4px; }
-  .ls-next { min-height: 360px; background: linear-gradient(0deg, #0b1120f7 38%, #0b1120b0 62%, #0b112010), var(--pic, url('/cozy-hero.jpg')) 72% 30% / cover; } .ls-next .btn { width: 100%; }
+  .ls-next { min-height: 360px; background: linear-gradient(0deg, #0b1120f7 38%, #0b1120b0 62%, #0b112010), var(--pic, url('/scenes/cozy.webp')) 72% 30% / cover; } .ls-next .btn { width: 100%; }
   .ls-row, .ms-list button { padding: 12px 14px; gap: 12px; } .ls-meta { font-size: 13.5px; } .ms-path { padding: 20px 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .pr *, .pr > footer { animation: none !important; transition: none !important; } }

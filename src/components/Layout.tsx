@@ -100,7 +100,7 @@ export const Layout: React.FC<LayoutProps> = ({
     { id: 'today', label: t.navToday, icon: <Home size={17} /> },
     { id: 'missions', label: t.navMissions, icon: <Target size={17} />, badge: missionsLeft || undefined },
     { id: 'trail', label: t.navTrail, icon: <Compass size={17} /> },
-    { id: 'boss', label: t.navBoss, icon: <Skull size={17} />, badge: `${bossHpPct}%` },
+    { id: 'boss', label: t.navBoss, icon: <Skull size={17} /> },
     { id: 'listening', label: t.navListening, icon: <Headphones size={17} /> },
     { id: 'flashcards', label: t.navCards, icon: <Layers size={17} />, badge: dueCount ? Math.min(12, dueCount) : undefined },
     { id: 'stories', label: t.navStories, icon: <BookOpen size={17} /> },
@@ -139,7 +139,6 @@ export const Layout: React.FC<LayoutProps> = ({
       id: 'boss',
       label: 'Boss',
       icon: <Skull size={20} />,
-      badge: `${bossHpPct}%`,
       active: activeTab === 'boss' && !moreOpen,
     },
     {
@@ -226,7 +225,7 @@ export const Layout: React.FC<LayoutProps> = ({
           title="Dueto Quest"
         >
           <div className="brand-mark">
-            <img src="/dueto-logo.jpg" alt="Dueto Quest logo" />
+            <img src="/dueto-logo.webp" alt="Dueto Quest logo" />
           </div>
           <div>
             <div className="brand-title">Dueto Quest</div>
@@ -242,7 +241,7 @@ export const Layout: React.FC<LayoutProps> = ({
             <button
               type="button"
               className="btn btn-sm btn-ghost"
-              style={{ padding: '2px 7px', fontSize: 11.5, gap: 4 }}
+              style={{ padding: '2px 7px', fontSize: 13, gap: 4 }}
               onClick={onLogoutProfile}
               title={isPt ? 'Sair / trocar ou criar perfil' : 'Switch or create profile'}
             >
@@ -336,7 +335,7 @@ export const Layout: React.FC<LayoutProps> = ({
               title={isPt ? 'Trocar ou criar perfil' : 'Switch or create profile'}
             >
               <span className="topbar-avatar">
-                <img src="/dueto-logo.jpg" alt="" />
+                <img src="/dueto-logo.webp" alt="" />
               </span>
               <span className="topbar-name">{me.name}</span>
             </button>

@@ -24,6 +24,10 @@ const BOSS_LIST = [
   { namePt: 'Wendigo das Nevascas', nameEn: 'Canadian Blizzard Wendigo', baseHp: 2600000 },
   { namePt: 'Saci-Pererê do Redemoinho', nameEn: 'Saci-Pererê of the Whirlwind', baseHp: 3200000 },
   { namePt: 'Mula Sem Cabeça Flamejante', nameEn: 'Headless Flame Mule', baseHp: 4000000 },
+  { namePt: 'Mapinguari, a Boca da Mata', nameEn: 'Mapinguari, Mouth of the Jungle', baseHp: 4600000 },
+  { namePt: 'Fear Liath, o Homem Cinzento', nameEn: 'Fear Liath, the Big Grey Man', baseHp: 5200000 },
+  { namePt: 'Loup-garou, o Lobo do Quebec', nameEn: 'Loup-garou, the Quebec Werewolf', baseHp: 5900000 },
+  { namePt: 'Corpo-Seco, o que a Terra Recusou', nameEn: 'Corpo-Seco, Refused by the Earth', baseHp: 6800000 },
 ];
 
 const PORT = Number(process.env.PORT || 3001);

@@ -133,7 +133,7 @@ export const ProfileGate: React.FC<ProfileGateProps> = ({
         <div className="row-between profile-gate-header" style={{ flexWrap: 'wrap', gap: 14 }}>
           <div className="row" style={{ gap: 14 }}>
             <div className="brand-mark" style={{ width: 52, height: 52 }}>
-              <img src="/dueto-logo.jpg" alt="Dueto Quest" />
+              <img src="/dueto-logo.webp" alt="Dueto Quest" />
             </div>
             <div>
               <h1 className="page-title" style={{ fontSize: 26 }}>Dueto Quest</h1>

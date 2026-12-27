@@ -280,7 +280,7 @@ export const CoopView: React.FC<CoopViewProps> = ({ room, activePlayer, onAction
                       key={w}
                       type="button"
                       className="btn btn-sm"
-                      style={{ padding: '3px 9px', fontSize: 12 }}
+                      style={{ padding: '3px 9px', fontSize: 13 }}
                       onClick={() =>
                         setDraft((prev) => (prev ? `${prev} ${w}` : w))
                       }

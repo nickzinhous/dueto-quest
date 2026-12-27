@@ -94,7 +94,7 @@ export const TodayVisualWidget: React.FC<TodayVisualWidgetProps> = ({
             {friends.length > 1 && (
               <select
                 className="select"
-                style={{ padding: '3px 8px', fontSize: 11.5, width: 'auto' }}
+                style={{ padding: '3px 8px', fontSize: 13, width: 'auto' }}
                 value={friend?.id || ''}
                 onChange={(e) => setCompareId(e.target.value)}
                 aria-label="Comparar amigo"
@@ -104,8 +104,8 @@ export const TodayVisualWidget: React.FC<TodayVisualWidgetProps> = ({
                 ))}
               </select>
             )}
-            <button className="btn btn-sm btn-ghost" style={{ padding: '3px 8px', fontSize: 11.5 }} onClick={onOpenCalendar}>
-              {isPt ? 'Calendário →' : 'Calendar →'}
+            <button className="btn btn-sm btn-ghost" style={{ padding: '3px 8px', fontSize: 13 }} onClick={onOpenCalendar}>
+              {isPt ? 'Calendário' : 'Calendar'}
             </button>
           </div>
         </div>
@@ -126,9 +126,9 @@ export const TodayVisualWidget: React.FC<TodayVisualWidgetProps> = ({
               className="mono"
               style={{
                 position: 'absolute',
-                right: 0,
-                top: -13,
-                fontSize: 9.5,
+                left: 0,
+                top: -20,
+                fontSize: 13,
                 color: 'var(--coop)',
                 fontWeight: 700,
               }}

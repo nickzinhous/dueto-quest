@@ -272,18 +272,18 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
   return (
     <div className="stack-lg">
-      <div className="page-header">
+      <div className="page-header pa" style={{ '--pic': "url('/scenes/autumn.webp')" } as React.CSSProperties}>
         <div>
           <h1 className="page-title">{isPt ? 'Calendário 2027' : '2027 Study Calendar'}</h1>
           <p className="page-subtitle">
             {isPt
-              ? `Meta de 30–60 min por dia rumo ao B2→C1 até Dezembro de 2027 · ${daysLeft} dias restantes.`
-              : `Your 30–60 min daily study tracker toward B2→C1 by December 2027 · ${daysLeft} days left.`}
+              ? `De 30 a 60 minutos por dia, até o C1 em dezembro de 2027. Faltam ${daysLeft} dias.`
+              : `30 to 60 minutes a day, up to C1 in December 2027. ${daysLeft} days left.`}
           </p>
         </div>
 
         <span className="pill pill-coop">
-          <Flame size={14} /> {sharedStreak}d {isPt ? 'juntos' : 'together'}
+          <Flame size={14} /> {sharedStreak} {isPt ? (sharedStreak === 1 ? 'dia juntos' : 'dias seguidos juntos') : sharedStreak === 1 ? 'day together' : 'days in a row together'}
         </span>
       </div>
 
@@ -310,7 +310,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               <span className="xs muted">{p.name} ({p.targetLang})</span>
               <strong style={{ fontSize: 22 }}>{totals.hours}h</strong>
               <span className="xs muted">
-                {p.activeDays.length} {isPt ? 'dias ativos' : 'active days'} · {computeStreak(p.activeDays)}d streak
+                {p.activeDays.length} {isPt ? (p.activeDays.length === 1 ? 'dia ativo' : 'dias ativos') : p.activeDays.length === 1 ? 'active day' : 'active days'}, {isPt ? 'sequência de' : 'streak of'} {computeStreak(p.activeDays)}
               </span>
             </div>
           );
@@ -339,7 +339,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             {friends.length > 1 && (
               <select
                 className="select"
-                style={{ width: 'auto', padding: '4px 9px', fontSize: 12 }}
+                style={{ width: 'auto', padding: '4px 9px', fontSize: 13 }}
                 value={compareFriend?.id || ''}
                 onChange={(e) => setCompareFriendId(e.target.value)}
               >
@@ -479,7 +479,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 gap: 3,
                 marginBottom: 5,
                 marginLeft: 28,
-                fontSize: 11,
+                fontSize: 13,
                 color: 'var(--ink-soft)',
               }}
             >
@@ -495,7 +495,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   display: 'grid',
                   gridTemplateRows: 'repeat(7, 13px)',
                   gap: 3,
-                  fontSize: 10,
+                  fontSize: 13,
                   color: 'var(--ink-soft)',
                   width: 22,
                   alignItems: 'center',
@@ -631,7 +631,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 <button
                   key={m}
                   className={`btn btn-sm ${targetMins === m ? 'btn-primary' : ''}`}
-                  style={{ padding: '4px 9px', fontSize: 12 }}
+                  style={{ padding: '4px 9px', fontSize: 13 }}
                   onClick={() => pickPreset(m)}
                 >
                   {m}m

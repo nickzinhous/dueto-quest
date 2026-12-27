@@ -91,7 +91,7 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
           <button
             type="button"
             className="btn btn-sm btn-ghost"
-            style={{ padding: '3px 9px', fontSize: 11.5 }}
+            style={{ padding: '3px 9px', fontSize: 13 }}
             onClick={() => setShowPartner((v) => !v)}
           >
             <span
@@ -144,7 +144,7 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
                 x={cx + 12}
                 y={cy - ((ring.val - minVal) / (maxVal - minVal)) * maxR + 5}
                 fill={ring.color}
-                fontSize="8.5"
+                fontSize="9.5"
                 fontFamily="var(--font-mono)"
                 fontWeight="800"
                 opacity="0.88"
@@ -183,7 +183,7 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
                 textAnchor="middle"
                 dominantBaseline="middle"
                 fill={isHot ? myColor : 'var(--ink)'}
-                fontSize="11.5"
+                fontSize="12.5"
                 fontWeight={isHot ? '800' : '700'}
                 fontFamily="var(--font-sans)"
               >

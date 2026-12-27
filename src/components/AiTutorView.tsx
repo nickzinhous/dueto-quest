@@ -342,7 +342,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
 
   return (
     <div className="stack-lg">
-      <div className="page-header">
+      <div className="page-header pa" style={{ '--pic': "url('/scenes/light.webp')" } as React.CSSProperties}>
         <div>
           <h1 className="page-title">{isPtUi ? 'IA Tutor' : 'AI Tutor'}</h1>
           <p className="page-subtitle">
@@ -472,7 +472,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
               </label>
               <span className="pill pill-coop">{activeScenario.vibe}</span>
               <span className={`pill ${lang === 'en-CA' ? 'pill-ca' : 'pill-br'}`}>
-                <Bot size={13} /> {hasGemini ? 'Gemini 3.5' : 'Smart Local'}
+                <Bot size={13} /> {hasGemini ? 'Gemini 3.5' : (isPtUi ? 'Modo simples' : 'Basic mode')}
               </span>
             </div>
           </div>
@@ -541,7 +541,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
                 chatMicOn
                   ? isPtUi ? 'Ouvindo você falar... clique em Parar' : 'Listening... click Stop'
                   : lang === 'en-CA'
-                    ? 'Message or tap mic...'
+                    ? 'Write in English, or use the microphone'
                     : 'Mensagem ou toque no mic...'
               }
             />

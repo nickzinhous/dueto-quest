@@ -1,0 +1,56 @@
+/* The boss paintings share one night blue, so the stage uses it too and the picture has no edges. */
+.bs { position: relative; overflow: hidden; height: clamp(300px, 46vw, 500px); border-radius: 24px; background: radial-gradient(ellipse at 66% 54%, color-mix(in srgb, var(--accent) 24%, #0d1424), #0d1424 62%); isolation: isolate; color: #fdf8ec; }
+.bs-boss { position: absolute; z-index: 1; right: 2%; top: 0; height: 100%; aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; } .bs-boss:disabled { cursor: default; }
+.bs-boss img { width: 100%; height: 100%; object-fit: cover; display: block; animation: bs-breathe 5s ease-in-out infinite; transform-origin: 50% 90%; mask-image: radial-gradient(closest-side, #000 82%, transparent); -webkit-mask-image: radial-gradient(closest-side, #000 82%, transparent); transition: filter .5s; }
+.bs.hurt .bs-boss img { filter: saturate(.85) contrast(1.1); } .bs.fury .bs-boss img { filter: saturate(1.35) contrast(1.15) drop-shadow(0 0 26px #ff3b3b88); animation-duration: 1.7s; } .bs.dead .bs-boss img { filter: grayscale(1) brightness(.45); animation: none; }
+.bs.fury::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 90px #ff2f4a66; animation: bs-pulse 1.7s ease-in-out infinite; }
+.bs.hit .bs-boss { animation: bs-hit .46s; } .bs.hit .bs-boss img { filter: brightness(2) saturate(.4); transition: none; } .bs.lunge .bs-boss { animation: bs-lunge .6s cubic-bezier(.3, 0, .2, 1); z-index: 3; }
+.bs-embers i { position: absolute; bottom: -10px; border-radius: 1px; background: var(--accent); opacity: 0; animation: bs-rise 8s linear infinite; }
+.bs-phase { position: absolute; z-index: 3; right: 16px; top: 16px; padding: 6px 14px; border-radius: 12px; background: #0b1120cc; font: 600 15px var(--font-display); } .bs.fury .bs-phase { background: #b3202f; }
+.bs-slash { position: absolute; z-index: 4; right: 6%; top: 50%; width: min(420px, 80%); height: 7px; border-radius: 9px; background: linear-gradient(90deg, transparent, #fff, #ffe7a0, transparent); animation: bs-slash .4s ease-out forwards; }
+.bs-dmg { position: absolute; z-index: 5; right: 22%; top: 24%; font: 700 clamp(28px, 4vw, 46px) var(--font-display); color: #fff; text-shadow: 0 3px 0 #0b1120, 0 0 18px #0b1120; animation: bs-pop .9s ease-out forwards; } .bs-dmg.crit { color: #ffcf4d; font-size: clamp(34px, 5vw, 58px); }
+.bs-says { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; pointer-events: none; }
+.bs-says p { margin: 0; padding: 46px clamp(16px, 3vw, 30px) clamp(14px, 2vw, 22px); font-size: clamp(17px, 1.7vw, 20px); line-height: 1.4; text-wrap: balance; background: linear-gradient(0deg, #0b1120f5 25%, #0b1120b8 65%, transparent); animation: bs-in .3s ease-out; }
+.bs-says b { display: block; margin-bottom: 2px; color: color-mix(in srgb, var(--accent) 75%, #fff); font: 600 15px var(--font-display); }
+.bs-page { scroll-margin-top: 84px; } .bs-page .bs-small .bs { height: 240px; padding: 0; } .bs-small .bs-boss { right: 50%; transform: translateX(50%); }
+
+.bs-info { position: absolute; z-index: 3; left: clamp(18px, 3.4vw, 40px); top: clamp(18px, 3vw, 36px); width: min(46%, 440px); display: grid; gap: 14px; justify-items: start; }
+.bs-info h1 { margin: 0; font: 700 clamp(30px, 3.9vw, 50px)/1.04 var(--font-display); text-wrap: balance; } .bs-info p { margin: 0; font-size: 16.5px; color: #cfd9ec; }
+.bs-hp { width: 100%; display: grid; gap: 7px; } .bs-hp div { display: flex; justify-content: space-between; gap: 10px; font-size: 15.5px; font-variant-numeric: tabular-nums; } .bs-hp > i { display: block; height: 14px; border-radius: 9px; background: #ffffff24; overflow: hidden; } .bs-hp > i i { display: block; height: 100%; border-radius: 9px; background: #ff6b6b; transition: width .6s; }
+.bs-page { display: grid; gap: 20px; } .bs-page .bs { height: clamp(430px, 46vw, 540px); }
+
+.bs-all { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+.bs-all button { position: relative; overflow: hidden; aspect-ratio: 3 / 4; padding: 0; border: 0; border-radius: 20px; background: #0d1424; color: #fdf8ec; text-align: left; transition: transform .2s; } .bs-all button:hover { transform: translateY(-4px); }
+.bs-all img { position: absolute; left: 50%; top: -4%; height: 88%; aspect-ratio: 1; transform: translateX(-50%); object-fit: cover; }
+.bs-all button > span { position: absolute; inset: auto 0 0; padding: 44px 13px 12px; background: linear-gradient(0deg, #0b1120 45%, transparent); display: grid; gap: 1px; } .bs-all b { font: 600 17px/1.15 var(--font-display); } .bs-all small { font-size: 14px; color: #b9c6df; }
+.bs-all button.on { box-shadow: 0 0 0 3px #ffcf4d; } .bs-all button.beaten img { filter: grayscale(.9) brightness(.6); }
+.bs-dock { display: none; } .bs-links { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 8px; }
+
+@media (max-width: 1100px) { .bs-all { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .bs-boss { right: 50%; transform: translateX(50%); }
+  .bs-page .bs { height: auto; padding-top: min(88vw, 400px); display: flow-root; }
+  .bs-page .bs-boss { height: min(92vw, 420px); top: -8px; } .bs-page .bs-says { position: static; } .bs-page .bs-says p { padding: 0 18px 18px; background: none; }
+  .bs-info { position: relative; left: 0; top: 0; width: auto; padding: 0 18px 16px; gap: 11px; } .bs-info .th-row .th-go { display: none; } .bs-page .bs::before { content: ''; position: absolute; z-index: 2; left: 0; right: 0; top: calc(min(88vw, 400px) - 90px); bottom: 0; background: linear-gradient(0deg, #0d1424 78%, transparent); pointer-events: none; }
+  .bs-page .bs-says { position: relative; z-index: 3; } .bs-all { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+  .bs-page { padding-bottom: 84px; } .bs-dock { display: block; position: fixed; left: 0; right: 0; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); z-index: 44; padding: 12px 14px; background: linear-gradient(0deg, var(--bg) 70%, transparent); } .bs-dock .th-go { width: 100%; justify-content: center; min-height: 54px; }
+  .bs-page .bs-small .bs { height: 190px; } .bs-page .bs-small .bs::before { display: none; } .bs-page .bs-small .bs-boss { height: 100%; top: 0; } .bs-page .bs-small .bs-says { position: absolute; } .bs-page .bs-small .bs-says p { padding: 40px 14px 10px; font-size: 16px; background: linear-gradient(0deg, #0b1120f5 25%, #0b1120b8 65%, transparent); }
+}
+@keyframes bs-breathe { 50% { transform: scale(1.025) translateY(-5px); } }
+@keyframes bs-pulse { 50% { opacity: .35; } }
+@keyframes bs-hit { 20% { translate: 16px -4px; } 45% { translate: -11px 3px; } 70% { translate: 6px 0; } }
+@keyframes bs-lunge { 45% { scale: 1.28; translate: -2% 4%; } }
+@keyframes bs-rise { 12% { opacity: .85; } 100% { transform: translate(24px, -540px); opacity: 0; } }
+@keyframes bs-slash { 0% { transform: rotate(-28deg) scaleX(.1); opacity: 0; } 40% { transform: rotate(-28deg) scaleX(1); opacity: 1; } 100% { transform: rotate(-28deg) scaleX(1.05); opacity: 0; } }
+@keyframes bs-pop { 0% { transform: scale(.6); opacity: 0; } 20% { transform: scale(1.12); opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-44px); opacity: 0; } }
+@keyframes bs-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .bs *, .bs::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; } .bs-embers { display: none; } }
+
+/* Battle: boss on the left, question on the right; stacked on a phone */
+.modal-card.bs-fight { max-width: 680px; }
+@media (min-width: 900px) {
+  .modal-card.bs-fight { max-width: 1080px; } .bs-fight .quiz-modal-footer { justify-content: flex-end; }
+  .bs-fight .quiz-modal-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); grid-template-rows: auto 1fr; gap: 14px 28px; align-items: start; }
+  .bs-fight .quiz-modal-body > :nth-child(n+3) { grid-column: 2; grid-row: 1 / 3; } .bs-page .bs-fight .bs-small .bs { height: min(460px, 56vh); }
+}
+.quiz-option-btn:disabled { opacity: 1 !important; color: var(--ink); }

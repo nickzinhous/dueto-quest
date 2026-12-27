@@ -615,7 +615,7 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
                     </button>
                   );
                 })}
-                <span className="xs muted desktop-only" style={{ marginLeft: 'auto', fontSize: 11 }}>
+                <span className="xs muted desktop-only" style={{ marginLeft: 'auto', fontSize: 13 }}>
                   {isPt ? 'Atalhos: 1–4 responder · Enter avançar' : 'Keys: 1–4 answer · Enter next'}
                 </span>
               </div>
@@ -633,7 +633,7 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
                       <button
                         type="button"
                         className={`tab-btn ${speechEngine === 'live' ? 'active' : ''}`}
-                        style={{ padding: '4px 10px', fontSize: 11.5 }}
+                        style={{ padding: '4px 10px', fontSize: 13 }}
                         onClick={() => {
                           stopAllMicCapture();
                           setSpeechEngine('live');
@@ -645,7 +645,7 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
                       <button
                         type="button"
                         className={`tab-btn ${speechEngine === 'ai' ? 'active' : ''}`}
-                        style={{ padding: '4px 10px', fontSize: 11.5 }}
+                        style={{ padding: '4px 10px', fontSize: 13 }}
                         onClick={() => {
                           stopAllMicCapture();
                           setSpeechEngine('ai');
@@ -1140,7 +1140,7 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
                       key={sk}
                       className="pill"
                       style={{
-                        fontSize: 11.5,
+                        fontSize: 13,
                         background:
                           d > 0 ? 'var(--success-soft)' : d < 0 ? 'var(--danger-soft)' : 'var(--surface-elevated)',
                         color: d > 0 ? 'var(--success)' : d < 0 ? 'var(--danger)' : 'var(--ink-muted)',
@@ -1204,7 +1204,7 @@ export const RankedTrialModal: React.FC<RankedTrialModalProps> = ({
                         <button
                           type="button"
                           className="btn btn-sm quiz-save-card-btn"
-                          style={{ padding: '4px 10px', fontSize: 12 }}
+                          style={{ padding: '4px 10px', fontSize: 13 }}
                           disabled={Boolean(savedMistakeIds[q.id])}
                           onClick={() => handleSaveMistakeToCards(q)}
                         >

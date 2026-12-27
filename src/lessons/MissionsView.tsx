@@ -58,11 +58,13 @@ export const MissionsView: React.FC<{ me: PlayerProfile; cards: Flashcard[]; pt:
   const { months, goal } = pathToGoal(me);
   return (
     <div className="ls">
-      <header>
+      <header className="page-header pa" style={{ '--pic': "url('/scenes/summit.webp')" } as React.CSSProperties}>
+        <div>
         <h1 className="page-title">{pt ? 'Missões' : 'Missions'}</h1>
         <p className="page-subtitle">{left.length
           ? pt ? `${missions.length - left.length} de ${missions.length} feitas hoje. Faltam uns ${left.reduce((n, m) => n + m.minutes, 0)} minutos.` : `${missions.length - left.length} of ${missions.length} done today. About ${left.reduce((n, m) => n + m.minutes, 0)} minutes left.`
           : pt ? 'Tudo feito hoje. O resto é bônus.' : 'All done for today. The rest is a bonus.'}</p>
+        </div>
       </header>
       <MissionList missions={missions} pt={pt} onStart={onStart} />
       <section>

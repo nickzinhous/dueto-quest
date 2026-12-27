@@ -150,7 +150,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <div className="bar"><i style={{ width: `${Math.max(4, myRank.pctInTier)}%`, background: myRank.tier.color }} /></div>
           </button>
           <button type="button" className="dash-tile" onClick={() => onNavigate('boss')}>
-            <img className="art" src={`/bosses/${bossMeta.def.artVariant}.jpg`} alt="" />
+            <img className="art" src={`/bosses/${bossMeta.def.artVariant}.webp`} alt="" />
             <strong>Boss Raid</strong>
             <span>{isPt ? bossMeta.def.namePt : bossMeta.def.nameEn}</span>
             <div className="bar" aria-label={`${bossHpPct}% HP`}><i style={{ width: `${bossHpPct}%`, background: '#ff6b6b' }} /></div>
@@ -215,7 +215,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             {p.name} {p.id === activePlayer ? (isPt ? '(você)' : '(you)') : ''}
                           </strong>
                           {checkedIn && (
-                            <span className="pill pill-success" style={{ padding: '1px 7px', fontSize: 10.5 }}>
+                            <span className="pill pill-success" style={{ padding: '1px 7px', fontSize: 13 }}>
                               <CheckCircle2 size={10} /> {isPt ? 'Hoje' : 'Today'}
                             </span>
                           )}
