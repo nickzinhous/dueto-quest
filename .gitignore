@@ -19,3 +19,4 @@ Thumbs.db
 
 # Shared preview build
 /preview-dist/
+__pycache__/
