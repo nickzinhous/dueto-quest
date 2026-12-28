@@ -11,6 +11,7 @@ import {
   saveAudioBlob,
   resolveAudioPath,
 } from './store.js';
+import { audioFromDatabase, databaseStatus, roomFromDatabase } from './remote.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, '..', 'dist');
@@ -57,10 +58,13 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'dueto-sync',
+    database: databaseStatus(),
     aiConfigured: Boolean(process.env.GEMINI_API_KEY),
     time: new Date().toISOString(),
   });
 });
+
+app.use('/api/rooms/:code', roomFromDatabase);
 
 // Get or initialize a room
 app.get('/api/rooms/:code', (req, res) => {
@@ -1084,7 +1088,7 @@ app.post('/api/audio', (req, res) => {
 });
 
 // Stream saved voice note audio
-app.get('/api/audio/:filename', (req, res) => {
+app.get('/api/audio/:filename', audioFromDatabase, (req, res) => {
   const fullPath = resolveAudioPath(req.params.filename);
   if (!fullPath) {
     return res.status(404).json({ error: 'Audio not found' });

@@ -11,3 +11,6 @@ services:
         value: production
       - key: GEMINI_API_KEY
         sync: false
+      # Address of a Postgres database. Without it, the progress is lost whenever the free host restarts.
+      - key: DATABASE_URL
+        sync: false

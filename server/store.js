@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(__dirname, '..', 'data');
 const ROOMS_DIR = path.join(DATA_DIR, 'rooms');
-const AUDIO_DIR = path.join(DATA_DIR, 'audio');
+export const AUDIO_DIR = path.join(DATA_DIR, 'audio');
 
 function ensureDirs() {
   fs.mkdirSync(ROOMS_DIR, { recursive: true });
@@ -136,18 +136,29 @@ export function loadRoom(roomCode) {
   }
 }
 
-export function saveRoom(roomCode, state) {
+// server/remote.js listens here when there is a database.
+let roomSaved = () => {};
+let audioSaved = () => {};
+export const onRoomSaved = (fn) => { roomSaved = fn; };
+export const onAudioSaved = (fn) => { audioSaved = fn; };
+
+export function writeRoomFile(code, state) {
   ensureDirs();
-  const code = sanitizeRoomCode(roomCode);
   const file = getRoomFile(code);
+  const tmpFile = `${file}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(state, null, 2), 'utf-8');
+  fs.renameSync(tmpFile, file);
+}
+
+export function saveRoom(roomCode, state) {
+  const code = sanitizeRoomCode(roomCode);
   const nextState = {
     ...state,
     roomCode: code,
     updatedAt: new Date().toISOString(),
   };
-  const tmpFile = `${file}.${crypto.randomBytes(4).toString('hex')}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(nextState, null, 2), 'utf-8');
-  fs.renameSync(tmpFile, file);
+  writeRoomFile(code, nextState);
+  roomSaved(code, nextState);
   return nextState;
 }
 
@@ -167,6 +178,7 @@ export function saveAudioBlob(base64Data, mimeType = 'audio/webm') {
     : base64Data;
   const buf = Buffer.from(cleanBase64, 'base64');
   fs.writeFileSync(path.join(AUDIO_DIR, filename), buf);
+  audioSaved(filename, buf);
   return { filename, url: `/api/audio/${filename}` };
 }
 
