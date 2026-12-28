@@ -10,7 +10,7 @@
   - **Matchmaking automático** (o jogo define a dificuldade), teto anti-inflação por nível, **Prova de Promoção MD10 (`>= 80%`)**, escudo pós-promoção e **Exame Completo A1–C1 (20 questões)**.
   - **5 Habilidades independentes** (`Listening`, `Speaking`, `Leitura`, `Vocabulário`, `Gramática`) com **Ditado Real (Ouça e Digite)** e **Avaliação de Fala cega em 2 etapas com Gemini**.
 - **Boss Raid Cooperativo**:
-  - 12 chefes do **folclore brasileiro, escocês e canadense**, cada um com pintura e voz próprias, em inglês e em português (168 falas gravadas com `tools/boss-voices.py`, modelo Kokoro, Apache 2.0). As artes novas foram feitas no Blender (`tools/art`).
+  - 12 chefes do **folclore brasileiro, escocês e canadense**, cada um com corpo em voxel, animações e voz próprias, em inglês e em português (168 falas gravadas com `tools/boss-voices.py`, modelo Kokoro, Apache 2.0). Os personagens são modelados e articulados em `tools/art/bosses.py`, e os movimentos ficam em `src/boss3d/moves.ts`.
   - Cada jogador ataca o chefe usando **exclusivamente o idioma que está aprendendo**, acumulando combos, **Bônus Tag-Team (+35% DMG)** ao revezar com amigos e **Boss Points (BP)**.
 - **Modo Livre Sem Pressão no Rating**:
   - **Flashcards SRS (SM-2)** com pronúncia, completar frases e presente para amigos.

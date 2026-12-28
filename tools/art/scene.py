@@ -1,10 +1,9 @@
-"""Puts each voxel sculpture on its own piece of land, lights it with bake.c and writes public/voxels/<boss>.vox (gzip).
+"""Builds the piece of land under each boss, lights it with bake.c and writes public/voxels/<boss>.vox (gzip).
 File: uint16 X, Y, Z, boss centre x, z, ground height; float32 glow colour (3); uint32 faces; then 11 planes of one byte per face:
 x y z side, lit r g b, glow, light received from the glow, material (1 body, 2 land, 3 water, 4 small lights), reflectance."""
 import gzip, os, struct, subprocess, sys
 import numpy as np
-from PIL import Image
-SRC, BAKE, OUT = sys.argv[1:4]
+BAKE, OUT = sys.argv[1:3]
 X, Y, Z = 184, 168, 132
 CX, CZ, GY = X // 2, 62, 16
 def noise(seed, s, shape):
@@ -102,26 +101,9 @@ class Scene:
         for x in range(int(x0), int(x1) + 1):
             for y in range(int(y0), int(y1) + 1):
                 for z in range(int(z0), int(z1) + 1): s.put(x, y, z, c, 2, 0, True, var)
-    def boss(s, name, sink, zc=None):
-        im = np.asarray(Image.open(f'{SRC}/{name}.webp').convert('RGB')).astype(int); w = im.shape[1] // 2; h = im.shape[0]; col = im[:, :w].astype(np.float32); f = im[:, w:, 0] // 2; b = im[:, w:, 1] // 2; gl = im[:, w:, 2]; mask = f > 0
-        mid = int(np.median(((f + b) / 2)[mask])); z0 = (zc or CZ) - mid; x0 = CX - w // 2
-        def bl(q, k):
-            for ax in (0, 1):
-                q = np.apply_along_axis(lambda v: np.convolve(v, np.ones(k) / k, 'same'), ax, q)
-            return q
-        mm = bl(mask.astype(float), 7); soft = np.dstack([bl(col[..., q] * mask, 7) for q in range(3)]) / np.maximum(mm, .02)[..., None]
-        for yy, xx in zip(*np.where(mask)):
-            y = GY - sink + h - 1 - yy; x = x0 + xx
-            if not (0 <= x < X and 0 <= y < Y): continue
-            F, B = f[yy, xx], b[yy, xx]
-            for z in range(B, F):
-                k = F - 1 - z; q = z0 + z
-                if not 0 <= q < Z: continue
-                t = min(1, max(0, (k - 1) / 7)); c = col[yy, xx] * (1 - t) + soft[yy, xx] * t
-                s.c[x, y, q] = c * (1 + (s.r.random() - .5) * (.08 + .16 * t)); s.m[x, y, q] = 1; s.g[x, y, q] = gl[yy, xx] if k < 6 or gl[yy, xx] > 90 else gl[yy, xx] * .4
 GREEN = [(52, 82, 40), (66, 98, 46), (46, 72, 40), (80, 104, 52)]
 def nessie(s):
-    s.land([(74, 84, 62), (86, 92, 70), (96, 96, 88)], (82, 82, 88), 7, (26, 74, 86), level=GY); s.boss('nessie', 3)
+    s.land([(74, 84, 62), (86, 92, 70), (96, 96, 88)], (82, 82, 88), 7, (26, 74, 86), level=GY)
     for _ in range(9): x, y, z = s.spot(.7, .92); s.pine(x, y, z, s.r.integers(12, 22), (36, 70, 52))
     for _ in range(12): x, y, z = s.spot(.4, .92, True); s.rock(x, y, z, s.r.uniform(2.5, 6), (104, 106, 112), (72, 92, 56))
     # a ruined tower and a small boat with a lantern, for scale
@@ -139,7 +121,7 @@ def nessie(s):
             if abs(abs(b) - wd) < .8: s.put(bx + a, GY + 2, bz + b, (128, 84, 50))
     s.lamp(bx + 4, GY + 1, bz, (255, 196, 96), 5)
 def boitata(s):
-    s.land([(58, 44, 36), (70, 52, 40), (46, 38, 34), (62, 66, 38)], (72, 54, 46), 4); s.boss('boitata', 2)
+    s.land([(58, 44, 36), (70, 52, 40), (46, 38, 34), (62, 66, 38)], (72, 54, 46), 4)
     for _ in range(9): x, y, z = s.spot(.66, .92); s.dead(x, y, z, s.r.integers(16, 26), (44, 36, 34))
     for _ in range(9): x, y, z = s.spot(.4, .92, True); s.rock(x, y, z, s.r.uniform(2, 5), (62, 54, 52))
     for _ in range(70):
@@ -147,27 +129,27 @@ def boitata(s):
         if s.r.random() < .4: s.put(x, y + 1, z, (255, 170, 60), 4, 230, True)
     s.grass(120, [(92, 78, 42), (70, 82, 40)], 4)
 def curupira(s):
-    s.land(GREEN, (88, 66, 48), 4); s.boss('curupira', 3)
+    s.land(GREEN, (88, 66, 48), 4)
     for _ in range(9): x, y, z = s.spot(.68, .92); s.tree(x, y, z, s.r.integers(26, 44), (50, 96, 44))
     for _ in range(9): x, y, z = s.spot(.4, .9, True); s.shroom(x, y, z, s.r.integers(3, 8), (178, 58, 44))
     for _ in range(7): x, y, z = s.spot(.45, .92, True); s.rock(x, y, z, s.r.uniform(2, 5), (92, 92, 88), (78, 118, 52))
     s.grass(420, [(82, 130, 58), (104, 146, 66), (60, 104, 52)], 5)
 def kelpie(s):
-    s.land([(70, 84, 72), (84, 94, 84)], (70, 78, 90), 7, (20, 92, 104), level=GY); s.boss('kelpie', 4)
+    s.land([(70, 84, 72), (84, 94, 84)], (70, 78, 90), 7, (20, 92, 104), level=GY)
     for _ in range(12): x, y, z = s.spot(.55, .93, True); s.rock(x, y, z, s.r.uniform(2.5, 6), (84, 94, 106), (62, 98, 84))
     for _ in range(26):
         x, y, z = s.spot(.6, .93); 
         for _ in range(4): a, b = s.r.integers(-2, 3, 2); s.line((x + a, y, z + b), (x + a + s.r.integers(-1, 2), y + s.r.integers(7, 14), z + b), .4, .4, (84, 122, 82))
     for _ in range(5): x, y, z = s.spot(.75, .92); s.dead(x, y, z, 20, (66, 74, 84))
 def cuca(s):
-    s.land([(50, 58, 42), (62, 66, 46), (44, 48, 40)], (64, 54, 56), 6, (48, 66, 46), level=GY - 1); s.boss('cuca', 6)
+    s.land([(50, 58, 42), (62, 66, 46), (44, 48, 40)], (64, 54, 56), 6, (48, 66, 46), level=GY - 1)
     for _ in range(8): x, y, z = s.spot(.7, .92); s.dead(x, y, z, s.r.integers(18, 30), (58, 48, 56))
     for _ in range(12): x, y, z = s.spot(.42, .92, True); s.shroom(x, y, z, s.r.integers(3, 7), (150, 80, 210), 150)
     for _ in range(16): x, y, z = s.spot(.45, .9, True); [s.put(x + a, y + 1, z + b, (70, 118, 60)) for a in range(-2, 3) for b in range(-2, 3) if a * a + b * b < 6]
     for x in (CX - 66, CX + 64, CX - 48): s.lamp(x, GY, CZ + (22 if x != CX - 48 else -34), (190, 110, 255), 8)
     s.grass(160, [(76, 92, 52), (90, 84, 60)], 5)
 def wendigo(s):
-    s.land([(206, 218, 232), (222, 231, 242), (190, 204, 222)], (96, 104, 122), 5); s.boss('wendigo', 6)
+    s.land([(206, 218, 232), (222, 231, 242), (190, 204, 222)], (96, 104, 122), 5)
     for _ in range(11): x, y, z = s.spot(.68, .93); s.pine(x, y, z, s.r.integers(20, 38), (40, 66, 66), .85)
     for _ in range(4): x, y, z = s.spot(.6, .9); s.dead(x, y, z, 22, (90, 88, 98))
     for _ in range(9):
@@ -175,7 +157,7 @@ def wendigo(s):
     for _ in range(12):
         x, y, z = s.spot(.42, .9, True); h = s.r.integers(4, 11); s.line((x, y, z), (x + s.r.integers(-3, 4), y + h, z + s.r.integers(-2, 3)), 1.5, .3, (150, 214, 240), .06)
 def saci(s):
-    s.land([(126, 82, 50), (142, 96, 58), (108, 72, 46), (98, 98, 50)], (104, 66, 44), 3); s.boss('saci', 1)
+    s.land([(126, 82, 50), (142, 96, 58), (108, 72, 46), (98, 98, 50)], (104, 66, 44), 3)
     for _ in range(6): x, y, z = s.spot(.72, .92); s.tree(x, y, z, s.r.integers(24, 36), (150, 116, 44))
     for i in range(9):
         a = 3.5 + i * .3; x, z = CX + np.cos(a) * 74, CZ + np.sin(a) * 52; s.line((x, GY - 2, z), (x, GY + 10, z), .9, .9, (112, 84, 58)); a2 = a + .3; x2, z2 = CX + np.cos(a2) * 74, CZ + np.sin(a2) * 52
@@ -183,7 +165,7 @@ def saci(s):
     for _ in range(130): x, y, z = s.spot(.15, .92, True); s.put(x, y + 1, z, [(210, 120, 40), (196, 76, 36), (222, 168, 62)][s.r.integers(3)])
     s.grass(240, [(150, 138, 66), (120, 126, 58)], 5)
 def mula(s):
-    s.land([(104, 92, 82), (92, 82, 76), (116, 102, 88), (76, 84, 54)], (84, 70, 66), 3); s.boss('mula', 2)
+    s.land([(104, 92, 82), (92, 82, 76), (116, 102, 88), (76, 84, 54)], (84, 70, 66), 3)
     # the village chapel, small and lit from inside
     x0, z0, y0 = CX + 46, CZ - 34, GY - 2; s.box(x0, x0 + 18, y0, y0 + 16, z0, z0 + 20, (206, 198, 186), .05); s.box(x0 + 5, x0 + 13, y0 + 16, y0 + 32, z0 + 12, z0 + 20, (212, 204, 192), .05)
     for i in range(11): s.box(x0 - 1 + i, x0 + 19 - i, y0 + 16 + i * .9, y0 + 16 + i * .9, z0 - 1, z0 + 20, (142, 66, 48), .14)
@@ -196,7 +178,7 @@ def mula(s):
     for _ in range(5): x, y, z = s.spot(.72, .92); (x < CX + 30) and s.tree(x, y, z, 26, (58, 78, 46))
     s.grass(190, [(92, 100, 58), (112, 108, 70)], 4)
 def mapinguari(s):
-    s.land(GREEN, (92, 64, 46), 5); s.boss('mapinguari', 3)
+    s.land(GREEN, (92, 64, 46), 5)
     for _ in range(10): x, y, z = s.spot(.68, .92); s.tree(x, y, z, s.r.integers(30, 50), (44, 88, 44), 12)
     for _ in range(8): x, y, z = s.spot(.42, .9, True); s.rock(x, y, z, s.r.uniform(2.5, 6), (88, 88, 82), (76, 116, 50))
     for _ in range(26):
@@ -204,14 +186,14 @@ def mapinguari(s):
         for k in range(6): a = k * 1.05; s.line((x, y, z), (x + np.cos(a) * 5, y + 5, z + np.sin(a) * 5), .4, .4, (70, 124, 56)); s.line((x + np.cos(a) * 5, y + 5, z + np.sin(a) * 5), (x + np.cos(a) * 8, y + 3, z + np.sin(a) * 8), .4, .4, (88, 146, 64))
     s.grass(260, [(74, 122, 54), (96, 138, 62)], 5)
 def fearliath(s):
-    s.land([(104, 108, 112), (120, 124, 128), (84, 94, 78), (196, 206, 216)], (86, 90, 98), 8); s.boss('fearliath', 5)
+    s.land([(104, 108, 112), (120, 124, 128), (84, 94, 78), (196, 206, 216)], (86, 90, 98), 8)
     for _ in range(16): x, y, z = s.spot(.5, .93); s.rock(x, y, z, s.r.uniform(4, 11), (102, 106, 114), (206, 216, 226))
     for x, z in ((CX - 64, CZ + 20), (CX + 64, CZ + 14)):   # cairns that mark the trail
         y = s.h[x, z]
         for i, r in enumerate((5, 4, 3.2, 2.4, 1.6)): s.ball(x, y + i * 3 + 1, z, r, 2, r, (128, 130, 134), .1, .1)
     s.grass(170, [(110, 106, 74), (92, 96, 70)], 4)
 def loupgarou(s):
-    s.land([(98, 70, 44), (112, 78, 46), (84, 66, 44), (72, 78, 44)], (78, 60, 52), 4); s.boss('loupgarou', 5)
+    s.land([(98, 70, 44), (112, 78, 46), (84, 66, 44), (72, 78, 44)], (78, 60, 52), 4)
     cs = [(188, 84, 34), (206, 128, 42), (160, 54, 34)]
     for i in range(10): x, y, z = s.spot(.68, .92); s.tree(x, y, z, s.r.integers(26, 44), cs[i % 3])
     for _ in range(4): x, y, z = s.spot(.7, .9); s.pine(x, y, z, 34, (38, 60, 48))
@@ -219,7 +201,7 @@ def loupgarou(s):
     for _ in range(5): x, y, z = s.spot(.45, .85, True); s.line((x, y, z), (x, y + 4, z), 2.6, 2.4, (96, 68, 46)); s.line((x, y + 5, z), (x, y + 5, z), 2, 2, (190, 156, 110))
     s.grass(170, [(130, 112, 58), (98, 98, 52)], 4)
 def corposeco(s):
-    s.land([(72, 62, 60), (84, 72, 66), (60, 54, 56)], (70, 58, 60), 4); s.boss('corposeco', 6)
+    s.land([(72, 62, 60), (84, 72, 66), (60, 54, 56)], (70, 58, 60), 4)
     for _ in range(8): x, y, z = s.spot(.7, .92); s.dead(x, y, z, s.r.integers(20, 32), (62, 54, 58))
     for _ in range(13):
         x, y, z = s.spot(.46, .9, True); h = s.r.integers(7, 12); lean = s.r.normal() * .12
@@ -235,7 +217,7 @@ LIGHT = {'nessie': ((2.5, 2.65, 2.7), (.62, .85, 1.0), (.18, .3, .3), (.25, 1.0,
  'fearliath': ((2.5, 2.6, 2.8), (.62, .75, .98), (.26, .3, .36), (.6, .85, 1.0)), 'loupgarou': ((2.8, 2.4, 2.1), (.52, .58, .9), (.26, .18, .14), (1.0, .6, .2)), 'corposeco': ((2.4, 2.2, 2.4), (.55, .5, .85), (.22, .17, .28), (.7, .45, 1.0))}
 if __name__ == '__main__':
     for seed, n in enumerate(LIGHT):
-        if len(sys.argv) > 4 and n not in sys.argv[4:]: continue
+        if len(sys.argv) > 3 and n not in sys.argv[3:]: continue
         s = Scene(40 + seed); globals()[n](s); sun, sky, low, glow = LIGHT[n]; d = np.array([-.46, .66, .60]); d /= np.linalg.norm(d)
         t = f'/tmp/vx/{n}'; A = lambda q: q.transpose(2, 1, 0, *range(3, q.ndim)).tobytes()
         open(t + '.in', 'wb').write(struct.pack('<3i', X, Y, Z) + struct.pack('<18f', *d, *sun, *sky, *low, *(np.array([.72, .3, -.63])), *(np.array(glow) * 2.2 + .35)) + A(np.clip(s.c, 0, 255).astype(np.uint8)) + A(s.g) + A(s.m))
