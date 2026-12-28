@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { NavTab, PlayerId, RoomState } from '../types';
 import { planToday } from '../utils/cardPlan';
-import { computeSharedStreak } from '../utils/progress';
+import { computeStreak } from '../utils/progress';
 import { getDefaultRating, getRankInfo } from '../utils/rating';
 import { createInitialBossRaidState } from '../data/bosses';
 import { RankCrestSvg } from './RankCrestSvg';
@@ -79,7 +79,7 @@ export const Layout: React.FC<LayoutProps> = ({
   const playerLevel = Math.max(1, Math.floor((me.xp || 0) / 100) + 1);
   const dueCount = ((p) => p.due.length + p.fresh.length)(planToday(room.cards[activePlayer] || [], me));
   const missionsLeft = todaysMissions(me, room.cards[activePlayer] || [], isPt).filter((m) => !m.done).length;
-  const sharedStreak = computeSharedStreak(room);
+  const streak = computeStreak(room.players[activePlayer]?.activeDays || []);
   const friendCount = Math.max(0, Object.keys(room.players).length - 1);
   const raid = room.bossRaid || createInitialBossRaidState();
   const bossHpPct = Math.max(0, Math.min(100, Math.round((raid.hp / Math.max(1, raid.maxHp)) * 100)));
@@ -190,7 +190,7 @@ export const Layout: React.FC<LayoutProps> = ({
     {
       id: 'voice',
       label: t.navVoice,
-      desc: isPt ? 'Fala em três rodadas, pronúncia, ditado e áudios' : 'Timed speaking, pronunciation, dictation & voice notes',
+      desc: isPt ? 'Responda, veja a correção e faça uma versão melhor' : 'Answer, see the correction, then do it better',
       icon: <Mic size={20} />,
       accent: 'var(--voice)',
       badge: partnerNotesCount || undefined,
@@ -205,7 +205,7 @@ export const Layout: React.FC<LayoutProps> = ({
     {
       id: 'ai',
       label: t.navAi,
-      desc: isPt ? 'Conversa, correção de texto e histórias sob medida' : 'Conversation, writing coach & custom stories',
+      desc: isPt ? 'Conversa livre, histórias e cards sob medida' : 'Free conversation, custom stories and cards',
       icon: <Sparkles size={20} />,
       accent: 'var(--coop)',
     },
@@ -304,8 +304,8 @@ export const Layout: React.FC<LayoutProps> = ({
           </div>
 
           <div className="topbar-right">
-            <span className="topbar-streak" title={isPt ? 'Sequência de dias juntos' : 'Shared streak'}>
-              <Flame size={14} /> {sharedStreak}d
+            <span className="topbar-streak" title={isPt ? 'Seus dias seguidos de estudo' : 'Your study streak'}>
+              <Flame size={14} /> {streak}d
             </span>
 
             <button

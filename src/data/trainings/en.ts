@@ -44,6 +44,33 @@ C1 | No sooner had we sat down than the phone rang. | Mal nos sentamos, o telefo
 C1 | She is said to have written it in a week. | Dizem que ela escreveu isso em uma semana.
 C1 | However hard I try, I can't remember his name. | Por mais que eu tente, não lembro o nome dele.
 C1 | Under no circumstances should you open this door. | Em hipótese alguma você deve abrir esta porta.
+A1 | I don't have any brothers or sisters. | Não tenho irmãos nem irmãs.
+A1 | Is there a bank near here? | Tem um banco aqui perto?
+A1 | We are going to the park on Sunday. | A gente vai ao parque no domingo.
+A2 | I forgot to bring my umbrella. | Esqueci de trazer meu guarda-chuva.
+A2 | She has already finished her homework. | Ela já terminou a lição.
+A2 | How often do you go to the gym? | Com que frequência você vai à academia?
+A2 | He was too tired to cook dinner. | Ele estava cansado demais para fazer o jantar.
+A2 | There weren't any seats on the train. | Não tinha lugar no trem.
+B1 | Could you tell me where the exit is? | Você poderia me dizer onde fica a saída?
+B1 | I'm not used to getting up so early. | Não estou acostumado a acordar tão cedo.
+B1 | It's the first time I've tried this. | É a primeira vez que experimento isto.
+B1 | She asked me whether I had seen her keys. | Ela me perguntou se eu tinha visto as chaves dela.
+B1 | We ran out of milk this morning. | Acabou o leite hoje de manhã.
+B1 | He's been working here since he was twenty. | Ele trabalha aqui desde os vinte anos.
+B1 | You'd better leave now or you'll be late. | É melhor você sair agora, senão vai se atrasar.
+B2 | You should have told me earlier. | Você deveria ter me contado antes.
+B2 | I can't help thinking about it. | Não consigo parar de pensar nisso.
+B2 | Despite being tired, she kept working. | Apesar de cansada, ela continuou trabalhando.
+B2 | He's getting his car fixed tomorrow. | Ele vai mandar consertar o carro amanhã.
+B2 | It turned out to be easier than I expected. | Acabou sendo mais fácil do que eu esperava.
+B2 | By next month I will have saved enough. | Até o mês que vem eu já terei juntado o bastante.
+C1 | Little did they know what was coming. | Mal sabiam eles o que estava por vir.
+C1 | Should you need anything, please let me know. | Se precisar de alguma coisa, me avise.
+C1 | It was only then that I understood the joke. | Foi só então que entendi a piada.
+C1 | Much as I'd like to stay, I have to go. | Por mais que eu queira ficar, preciso ir.
+C1 | Were it not for you, I'd have given up. | Se não fosse por você, eu teria desistido.
+C1 | I'd appreciate it if you kept this between us. | Eu agradeceria se isto ficasse entre nós.
 `;
 
 export const REWRITE = `
@@ -87,6 +114,25 @@ C1 | They will probably cancel the flight. | LIKELY | The flight ___ cancelled. 
 C1 | I can't tolerate his attitude any longer. | PUT | I can't ___ his attitude any longer. | put up with
 C1 | We didn't realize the problem until later. | LATER | Only ___ realize the problem. | later did we
 C1 | He pretended that he hadn't seen me. | HAVING | He denied ___ me. | having seen
+A2 | My sister is older than me. | YOUNGER | I am ___ my sister. | younger than
+A2 | It's a good idea to book early. | SHOULD | You ___ early. | should book
+A2 | There aren't many shops here. | FEW | There are ___ here. | few shops;only a few shops;very few shops
+B1 | It isn't warm enough to swim. | COLD | It's ___ swim. | too cold to
+B1 | "Do you like jazz?" she asked me. | IF | She asked me ___ jazz. | if I liked
+B1 | I prefer tea to coffee. | RATHER | I'd ___ tea than coffee. | rather have;rather drink
+B1 | Someone stole my bike last night. | WAS | My bike ___ last night. | was stolen
+B1 | I started learning English in 2020. | BEEN | I have ___ English since 2020. | been learning;been studying
+B2 | It was a mistake to sell the house. | SOLD | We shouldn't ___ the house. | have sold
+B2 | I'm sorry I didn't call you. | WISH | I ___ called you. | wish I had;wish I'd
+B2 | It's possible that he missed the train. | MAY | He ___ the train. | may have missed
+B2 | They made us wait outside. | WERE | We ___ outside. | were made to wait
+B2 | Although it was raining, we went out. | SPITE | We went out ___ the rain. | in spite of
+B2 | I haven't eaten sushi before. | FIRST | This is the ___ eaten sushi. | first time I have;first time I've;first time that I have
+C1 | We only realized the problem later. | ONLY | ___ realize the problem. | only later did we
+C1 | If you need help, call this number. | SHOULD | ___ help, call this number. | should you need
+C1 | He never apologized at any point. | NO | At ___ apologize. | no point did he
+C1 | I didn't know that he was ill. | UNAWARE | I ___ his illness. | was unaware of
+C1 | Everyone thinks the plan failed. | REGARDED | The plan is ___ a failure. | regarded as;widely regarded as;generally regarded as
 `;
 
 export const WORDS = `
@@ -130,6 +176,28 @@ C1 | The city has ___ a lot in ten years. | MODERN | modernized;modernised
 C1 | We should not ___ the problem. | SIMPLE | oversimplify;simplify
 C1 | The rules are open to ___. | ABUSIVE | abuse
 C1 | Costs rose ___ after the change. | SIGNIFICANCE | significantly
+A2 | My uncle is a ___. He drives a truck. | DRIVE | driver
+A2 | It's a very ___ city, full of parks. | BEAUTY | beautiful
+A2 | She looked at me and smiled ___. | HAPPY | happily
+A2 | The film was so ___ that I fell asleep. | BORE | boring
+B1 | Thank you for your ___. | KIND | kindness
+B1 | He gave a clear ___ of the problem. | EXPLAIN | explanation
+B1 | I was ___ with the food. It was cold. | DISAPPOINT | disappointed
+B1 | This road is ___ in winter. | DANGER | dangerous
+B1 | We had to make a quick ___. | CHOOSE | choice
+B1 | He was ___ and couldn't find a job for months. | LUCK | unlucky
+B2 | The new law was met with ___. | CRITIC | criticism
+B2 | She spoke with great ___. | CONFIDENT | confidence
+B2 | The price ___ breakfast. | INCLUSION | includes;included
+B2 | It is ___ to smoke here. | LEGAL | illegal
+B2 | There is a ___ of clean water in the region. | SHORT | shortage
+B2 | Your work has improved ___. | NOTICE | noticeably
+C1 | The two reports are ___ different. | FUNDAMENT | fundamentally
+C1 | His ___ to compromise cost him the deal. | WILLING | unwillingness
+C1 | The data is ___, so be careful. | RELY | unreliable
+C1 | She was praised for her ___. | THOROUGH | thoroughness
+C1 | The changes are largely ___. Nobody will see them. | COSMETICS | cosmetic
+C1 | We must ___ that everyone is safe. | SURE | ensure
 `;
 
 export const PAIRS = `
@@ -188,6 +256,30 @@ C1 | The law comes into ___ in May. | force | power | action | validity of | Ent
 C1 | It ___ without saying that we'll help. | goes | comes | stays | runs | Nem precisa dizer: it goes without saying.
 C1 | The talks ended in ___. | deadlock | dead line | stopping | dead stop | Impasse: deadlock.
 C1 | He has a ___ interest in the outcome. | vested | dressed | invested | covered | Interesse próprio: a vested interest.
+A1 | I ___ a shower every morning. | take | make | do | wash | Banho: take a shower ou have a shower.
+A1 | He ___ to bed at eleven. | goes | makes | takes | puts | Ir dormir: go to bed.
+A2 | I need to ___ my homework tonight. | do | make | write out of | take | Lição de casa: do homework.
+A2 | Can you ___ the dishes? | do | make | clean up of | take | Lavar a louça: do the dishes.
+A2 | Please ___ attention to the sign. | pay | give out | make | put | Prestar atenção: pay attention.
+A2 | We ___ lost in the old town. | got | made | stayed at | went | Perder-se: get lost.
+A2 | She ___ her bed every morning. | makes | does | takes | fixes at | Arrumar a cama: make the bed.
+A2 | He ___ me the truth. | told | said | spoke | talked | Dizer a verdade: tell the truth.
+B1 | It ___ sense to leave early. | makes | does | has | gives | Fazer sentido: make sense.
+B1 | I ___ the bus by two minutes. | missed | lost | dropped | failed | Perder o ônibus: miss the bus.
+B1 | She ___ a deep breath and jumped. | took | made | did | gave in | Respirar fundo: take a deep breath.
+B1 | He's a heavy ___. | smoker | cigar | smoke | smoking | Fuma muito: a heavy smoker.
+B1 | We ___ a great time at the lake. | had | passed | made | spent on | Divertir-se: have a great time.
+B2 | The company went ___ last year. | bankrupt | broken | failed | bankruptcy | Falir: go bankrupt.
+B2 | They finally ___ an agreement. | reached | arrived | got to at | touched | Chegar a um acordo: reach an agreement.
+B2 | He has a ___ sense of humour. | dry | wet | sharp on | thin | Humor seco: a dry sense of humour.
+B2 | I ___ doubt he'll come. | highly | heavily | deep | strong | Duvidar muito: I highly doubt it.
+B2 | It's a ___ kept secret. | closely | nearly | tightly up | near | Bem guardado: a closely kept secret.
+B2 | You need to ___ the consequences. | face | front | confront with | head | Encarar as consequências: face the consequences.
+C1 | She ___ an exception for us. | made | did | opened | gave | Abrir uma exceção: make an exception.
+C1 | The two events are ___ linked. | closely | nearly | tightly to | thickly | Fortemente ligados: closely linked.
+C1 | He ___ a blind eye to the problem. | turned | gave | closed | made | Fazer vista grossa: turn a blind eye.
+C1 | It's a ___ conclusion that they will win. | foregone | foregoing | beforehand | foreseen of | Resultado certo: a foregone conclusion.
+C1 | We're ___ aware of the risks. | acutely | sharply of | heavily | strongly | Bem conscientes: acutely aware.
 `;
 
 export const CLOZE = `
@@ -203,6 +295,12 @@ B2 | Dormir | Most adults need at {least} seven hours of sleep, yet many get far
 C1 | Cidades | It is often taken {for} granted that cities are bad for nature. {Yet/But/However} some species do better there than {in} the countryside. Foxes, {for} instance, have learned to cross roads at night, when there is hardly {any} traffic. {Not} only do they find food easily, but they also have {few/fewer/no} enemies to worry {about}.
 C1 | Uma carta | I am writing with regard {to} your article on public libraries. {While/Although/Though/Whereas} I agree that budgets are tight, I take issue {with} the claim that nobody uses them. Far {from} being empty, my local branch is full every evening. {Were} it to close, students would have nowhere {to} study. It is a price not worth {paying}.
 C1 | Memória | {What} we remember is rarely {what} happened. Each time a memory is brought {back/up}, it is slightly rewritten, {so} that the version we trust most may be the {least} accurate. This does not mean we are lying; {rather/instead}, it is simply how the brain {makes} sense of the past.
+A1 | Meu dia | I get {up} at seven and I have breakfast {with} my wife. Then I go {to} work {by} bus. I {don't} work on Saturdays. In the evening I watch TV or read {a/my} book.
+A2 | Um restaurante novo | Yesterday we tried a new restaurant. It was {more} expensive than the old one, but the food was much {better}. The waiter was very kind and gave {us} a table {near/by} the window. We {didn't} have dessert because we were full. I'd like {to} go again.
+B1 | Aprender a nadar | I learned to swim {when} I was thirty. I {had} always been afraid of water, so the first lessons were hard. My teacher told {me} not to look down. {After} two months I could cross the pool {without} stopping. If I {could} start again, I would do it sooner.
+B2 | Mudar de carreira | She had been a lawyer {for} fifteen years before she decided to give it {up}. Nobody understood {why}. She could {have} become a partner, but she would {rather} bake bread. {Although/Though/While} she earns less now, she says she has never slept so well.
+B2 | O barulho da cidade | Not {only} is noise annoying, but it can also make us ill. People {who/that} live near airports tend {to} sleep less. The problem is that we get used to it, {which} makes it easy to ignore. It is time something {was} done {about} it.
+C1 | Memória | Memory is {less} a recording than a story we keep rewriting. Each time we call something {to} mind, we may alter it slightly, {without} being aware of {doing} so. {Hence/Therefore/So/Thus}, two honest witnesses can disagree. This is {not} to say that memory is useless, merely that it should be handled {with} care.
 `;
 
 export const SOUNDS = `

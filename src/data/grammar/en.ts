@@ -415,4 +415,134 @@ g Formal version of "get in touch with": | contact | hit up | reach out at | tal
 g I would be ___ if you could reply by Friday. | grateful | thankful you | nice | gratefully | Pedido formal: I would be grateful if.
 t Could you please ___ further details? (dar, formal) | provide;supply;send;give | Provide é a escolha formal.
 t I look forward to ___ from you. (hear) | hearing | Fecho clássico de e-mail formal.
+
+# A2 | Advérbios de frequência | Dizer com que frequência algo acontece
+. Always, usually, often, sometimes, rarely e never ficam antes do verbo principal: I always lock the door.
+. Com o verbo be eles vêm depois: she is never late. Expressões longas, como "twice a week", vão para o fim da frase.
++ I usually take the bus to work. | Normalmente pego o ônibus para o trabalho.
++ She is never late. | Ela nunca se atrasa.
++ We go to the gym twice a week. | A gente vai à academia duas vezes por semana.
+x I go always to the same café. | I always go to the same café. | O advérbio fica antes do verbo, não depois.
+g He ___ his phone at dinner. | never checks | checks never | never check | is never check | Advérbio + verbo, e o S do he.
+g They ___ at home on Sundays. | are usually | usually are being | usually is | be usually | Com be, o advérbio vem depois.
+g I see my parents ___. | once a month | a month once | one time in month | once the month | Uma vez por mês: once a month.
+t How ___ do you cook? | often | Com que frequência: how often.
+t We go swimming ___ a week. (2 vezes) | twice | Duas vezes: twice.
+
+# B1 | Perguntas indiretas | Perguntar com mais educação
+. Quando a pergunta começa com "Do you know" ou "Could you tell me", a parte de dentro perde a cara de pergunta: o verbo volta para depois da pessoa.
+. Do, does e did somem. Para perguntas de sim ou não, use if ou whether.
++ Could you tell me where the station is? | Você poderia me dizer onde fica a estação?
++ Do you know what time it opens? | Você sabe que horas abre?
++ I wonder if they have a table for two. | Será que eles têm uma mesa para dois?
+x Do you know where is the bathroom? | Do you know where the bathroom is? | Dentro da frase, o verbo vem depois do sujeito.
+g Can you tell me how much ___? | it costs | does it cost | costs it | it does cost | Sem does e na ordem normal.
+g Do you know ___ she is coming? | if | that if | do | what | Pergunta de sim ou não: if ou whether.
+g I'd like to know when ___. | the train leaves | leaves the train | does the train leave | the train does leave | Ordem de afirmação.
+t Could you tell me where ___? (he, live) | he lives | Sem does: o S volta para o verbo.
+t I wonder ___ it will rain. | if;whether | Será que: I wonder if.
+
+# B1 | So, such, too e enough | Falar de quantidade e intensidade
+. So vem antes de adjetivo: so tired. Such vem antes de um substantivo, com ou sem adjetivo: such a long day.
+. Too quer dizer demais, e é um problema. Enough vem depois do adjetivo e antes do substantivo: old enough, enough time.
++ It was such a good movie that I watched it twice. | O filme era tão bom que vi duas vezes.
++ This coffee is too hot to drink. | Este café está quente demais para beber.
++ She isn't old enough to drive. | Ela não tem idade para dirigir.
+x It was a so beautiful day. | It was such a beautiful day. | Antes de substantivo use such, com o artigo depois.
+g I'm ___ tired that I can't think. | so | such | too much | enough | Só adjetivo: so.
+g We don't have ___ chairs for everyone. | enough | too | so | such | Enough antes do substantivo.
+g He's ___ to reach the shelf. | too short | short too | so short | enough short | Baixo demais para: too short to.
+t They are ___ nice people. | such | Nice people: tem substantivo, então such.
+t Is the water warm ___ to swim? | enough | Enough depois do adjetivo.
+
+# B1 | Present perfect contínuo | Falar do que começou e ainda continua
+. Have been + -ing destaca a duração: há quanto tempo algo vem acontecendo.
+. Verbos de estado, como know, like e be, não entram nessa forma: I've known her for years.
++ I've been waiting for an hour. | Estou esperando há uma hora.
++ How long have you been studying English? | Há quanto tempo você estuda inglês?
++ It's been raining all day. | Está chovendo o dia todo.
+x I'm living here since 2020. | I've been living here since 2020. | Começou no passado e continua: have been + -ing.
+g She ___ for this company for ten years. | has been working | is working | works | was working | For ten years e ainda trabalha lá.
+g I ___ him since we were kids. | have known | have been knowing | know | am knowing | Know é estado: sem -ing.
+g ___ long have you been driving? | How | What | How much | Since | Há quanto tempo: how long.
+t Your eyes are red. Have you been ___? (cry) | crying | Been + -ing.
+t We've ___ looking for you all morning. | been | Have been + -ing.
+
+# B2 | Verbos com -ing ou to que mudam de sentido | Escolher a forma pelo que você quer dizer
+. Remember, forget, stop, try e regret aceitam as duas formas, com sentidos diferentes.
+. Em geral, -ing olha para trás ou para a ação em si. To olha para a frente, para o que se vai fazer: I stopped smoking, I stopped to smoke.
++ I remember locking the door. | Eu lembro de ter trancado a porta.
++ Remember to lock the door. | Lembre-se de trancar a porta.
++ Try turning it off and on again. | Experimente desligar e ligar de novo.
+x I stopped to smoke last year. | I stopped smoking last year. | Parou de fumar é stopped smoking. Stopped to smoke é parou para fumar.
+g I'll never forget ___ her for the first time. | meeting | to meet | meet | of meeting | A lembrança de algo que já aconteceu: -ing.
+g Don't forget ___ the lights. | to turn off | turning off | turn off | turned off | Algo que ainda vai ser feito: to.
+g We regret ___ you that the flight is cancelled. | to inform | informing | inform | informed | Lamentamos informar: regret to inform.
+t He stopped ___ a photo and then drove on. (take) | to take | Parou para tirar uma foto.
+t I tried ___ less coffee, but it didn't help. (drink) | drinking | Experimentar para ver se ajuda: -ing.
+
+# B2 | Futuro perfeito e contínuo | Falar de um ponto no futuro
+. Will be + -ing mostra algo em andamento em certo momento: this time tomorrow I'll be flying.
+. Will have + particípio mostra algo já terminado até lá, quase sempre com by: by Friday I'll have finished.
++ This time tomorrow I'll be flying to Toronto. | Amanhã a esta hora estarei voando para Toronto.
++ By June I will have finished the course. | Até junho eu já terei terminado o curso.
++ Will you be using the car tonight? | Você vai usar o carro hoje à noite?
+x By 2030 I will finish my degree already. | By 2030 I will have finished my degree. | Com by + data, o que já vai estar pronto pede will have.
+g Don't call at eight. We ___ dinner. | will be having | will have had | have | will have been | No meio da ação às oito.
+g By the time you arrive, they ___. | will have left | will be leaving | leave | will left | Já terão saído até lá.
+g In May we ___ married for ten years. | will have been | will be | are | have been | Duração completa num ponto do futuro.
+t This time next week I'll be ___ on a beach. (lie) | lying | Lie vira lying.
+t She will have ___ the report by noon. (write) | written | Will have + particípio.
+
+# B2 | Orações reduzidas com -ing e -ed | Encurtar frases como um texto bem escrito
+. "People who live here" pode virar "people living here". "The car that was stolen" vira "the car stolen".
+. Use -ing quando o substantivo faz a ação e o particípio quando ele sofre a ação.
++ The man sitting by the door is my boss. | O homem sentado perto da porta é meu chefe.
++ The bridge built in 1900 is still open. | A ponte construída em 1900 ainda está aberta.
++ Not knowing what to say, I smiled. | Sem saber o que dizer, sorri.
+x The people lived here are friendly. | The people living here are friendly. | As pessoas fazem a ação de morar: living.
+g Anyone ___ for a taxi can wait inside. | looking | looked | looks | to looking | A pessoa faz a ação: -ing.
+g The emails ___ yesterday never arrived. | sent | sending | send | were sent | Os e-mails sofrem a ação: sent.
+g ___ from a distance, it looks like a castle. | Seen | Seeing | Saw | To see | O castelo é visto: seen.
+t The girl ___ the red hat is my niece. (wear) | wearing | Ela usa o chapéu: wearing.
+t ___ tired, he went to bed early. (feel) | Feeling | Como estava cansado: feeling tired.
+
+# B2 | So do I, neither do I | Concordar e discordar em poucas palavras
+. Para dizer "eu também" depois de uma afirmação: so + auxiliar + pessoa. Depois de uma negativa: neither + auxiliar + pessoa.
+. O auxiliar copia o tempo da frase que você ouviu: I went, so did she. Na fala informal, me too e me neither também servem.
++ I love this song. So do I. | Eu amo esta música. Eu também.
++ I can't swim. Neither can I. | Eu não sei nadar. Eu também não.
++ She has been to Peru, and so has her brother. | Ela já foi ao Peru, e o irmão também.
+x I'm tired. So do I. | I'm tired. So am I. | O verbo da frase é be, então a resposta usa be.
+g "I didn't like it." "Neither ___ I." | did | do | was | didn't | Passado: did.
+g "I'm going to be late." "So ___ I." | am | do | will | going | Am going: am.
+g He speaks French and so ___ his sister. | does | is | do | speaks | Presente com she: does.
+t "I've finished." "So ___ I." | have | Present perfect: have.
+t "I don't eat meat." "___ do I." | Neither;Nor | Depois de negativa: neither.
+
+# C1 | Elipse e substituição | Não repetir o que já foi dito
+. Falantes fluentes cortam o que se entende: "Are you coming?" "I might." Do so, one, so e not também evitam repetição.
+. Depois de verbos como want, hope e plan, basta o to: "Did you call her?" "I meant to."
++ I haven't replied yet, but I'm about to. | Ainda não respondi, mas já vou responder.
++ If you haven't signed, please do so by Friday. | Se você ainda não assinou, faça isso até sexta.
++ Will it rain? I hope not. | Será que vai chover? Espero que não.
+x Is she coming? I hope that. | Is she coming? I hope so. | Hope, think e believe pedem so.
+g "Did you talk to him?" "No, but I meant ___." | to | it | so | to do | Basta o to do verbo cortado.
+g "Is it going to work?" "I'm afraid ___." | not | no | it not | don't | Resposta negativa: I'm afraid not.
+g She said she would help, and she ___. | did | helped to | would | done | O auxiliar no passado repete a ideia.
+t The red bag is nice, but I prefer the blue ___. | one | One substitui o substantivo.
+t "Will they agree?" "I think ___." | so | Acho que sim: I think so.
+
+# C1 | Subjuntivo e verbos de exigência | Sugerir e exigir em tom formal
+. Depois de suggest, insist, demand, recommend e de it is essential that, o verbo fica na forma simples para todas as pessoas: that he be informed.
+. No dia a dia muita gente usa should no lugar: I suggest that he should wait. A negativa é só not + verbo.
++ I suggest that he see a doctor. | Sugiro que ele vá ao médico.
++ It is essential that everyone be on time. | É essencial que todos cheguem na hora.
++ They insisted that she not pay. | Eles insistiram que ela não pagasse.
+x I suggest you to rest. | I suggest that you rest. | Suggest não aceita pessoa + to.
+g The board demanded that he ___. | resign | resigns | resigned to | to resign | Forma simples, sem S.
+g It is vital that the door ___ closed. | be | is being | to be | been | Subjuntivo de be: be.
+g She recommended that we ___ early. | leave | to leave | leaving | left to | Verbo simples depois de that.
+t I insist that he ___ told the truth. (be) | be | That he be told.
+t They asked that the meeting ___ be recorded. (negativa) | not | Negativa do subjuntivo: só not.
 `;

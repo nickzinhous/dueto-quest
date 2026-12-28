@@ -11,14 +11,16 @@ export const MissionStrip: React.FC<{ me: PlayerProfile; cards: Flashcard[]; pt:
   const seen = useRef(missions.filter((m) => m.done).map((m) => m.id));
   const [open, setOpen] = useState(false);
   const ids = missions.filter((m) => m.done).map((m) => m.id).join();
+  // The room arrives from the server a moment after the page opens. What was already done is not news.
+  const born = useRef(Date.now());
   useEffect(() => {
     const now = ids ? (ids.split(',') as MissionId[]) : [];
-    if (now.some((id) => !seen.current.includes(id))) setOpen(true);
+    if (Date.now() - born.current > 2500 && now.some((id) => !seen.current.includes(id))) setOpen(true);
     seen.current = now;
   }, [ids]);
   useEffect(() => {
     if (!open) return;
-    const t = window.setTimeout(() => setOpen(false), 25000);
+    const t = window.setTimeout(() => setOpen(false), 9000);
     return () => window.clearTimeout(t);
   }, [open]);
   if (!open) return null;

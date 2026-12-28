@@ -26,6 +26,7 @@ import { playSfx, triggerRewardFx } from '../utils/gameFx';
 import { byLevel, levelOf, pickNextStory } from '../utils/nextUp';
 import { isDone, lessonPractice, lessonsFor, Practice } from '../lessons/lessons';
 import { LessonRow } from '../lessons/ListeningView';
+import { LevelTabs } from '../lessons/LevelTabs';
 import { UiLang } from '../utils/i18n';
 
 interface StoriesViewProps {
@@ -69,8 +70,10 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
 }) => {
   const isPt = uiLang === 'pt';
   const me = room.players[activePlayer];
-  // short texts close to the player's reading level, unread first
-  const shortReads = byLevel(lessonsFor(me, 'reading'), levelOf(me, 'reading')).sort((a, b) => Number(isDone(me, a)) - Number(isDone(me, b))).slice(0, 5);
+  const readLevel = levelOf(me, 'reading');
+  const reads = lessonsFor(me, 'reading');
+  const [shortLevel, setShortLevel] = useState<CefrLevel>(readLevel);
+  const nextRead = byLevel(reads, readLevel).find((l) => !isDone(me, l));
   const allStories = useMemo(
     () => [...(room.customStories || []), ...BUILTIN_STORIES],
     [room.customStories]
@@ -898,17 +901,17 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
     <div className="stack-md">
       <div className="page-header" style={{ marginBottom: 4 }}>
         <div>
-          <h1 className="page-title">{isPt ? 'Histórias & Clássicos' : 'Stories & Classics'}</h1>
+          <h1 className="page-title">{isPt ? 'Leitura e histórias' : 'Reading and stories'}</h1>
           <p className="page-subtitle">
             {isPt
-              ? `${myReadCount}/${myTrackStories.length} lidas na sua trilha · modos Imersão, Bilíngue e Foco Zen com áudio.`
-              : `${myReadCount}/${myTrackStories.length} read in your track · Immersion, Bilingual & Zen Focus modes with audio.`}
+              ? `${reads.filter((l) => isDone(me, l)).length} de ${reads.length} leituras e ${myReadCount} de ${myTrackStories.length} histórias concluídas.`
+              : `${reads.filter((l) => isDone(me, l)).length} of ${reads.length} short reads and ${myReadCount} of ${myTrackStories.length} stories done.`}
           </p>
         </div>
 
         <div className="row-wrap story-lib-actions" style={{ gap: 8 }}>
           <button className="btn btn-sm story-lib-btn" onClick={() => setShowWriteForm((v) => !v)}>
-            <Plus size={15} /> {isPt ? 'Escrever História' : 'Write Story'}
+            <Plus size={15} /> {isPt ? 'Escrever história' : 'Write a story'}
           </button>
         </div>
       </div>
@@ -971,8 +974,9 @@ export const StoriesView: React.FC<StoriesViewProps> = ({
 
       <section>
         <h2 className="dash-h2">{isPt ? 'Leituras de três minutos' : 'Three-minute reads'}</h2>
+        <LevelTabs level={shortLevel} mine={readLevel} pt={isPt} items={reads.map((l) => ({ level: l.level, done: isDone(me, l) }))} onPick={setShortLevel} />
         <ul className="ls-list">
-          {shortReads.map((l) => <LessonRow key={l.id} lesson={l} done={isDone(me, l)} pt={isPt} onOpen={() => onOpenPractice(lessonPractice(l))} />)}
+          {reads.filter((l) => l.level === shortLevel).map((l) => <LessonRow key={l.id} lesson={l} done={isDone(me, l)} next={l === nextRead} pt={isPt} onOpen={() => onOpenPractice(lessonPractice(l))} />)}
         </ul>
       </section>
 

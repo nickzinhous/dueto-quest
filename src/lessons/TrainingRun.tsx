@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, RotateCcw, Volume2, X } from 'lucide-react';
 import { CefrLevel, PlayerProfile, RoomState } from '../types';
 import { createInitialBossRaidState, getBossMeta } from '../data/bosses';
-import { accepts, fullText, markSeen, pickItems, TrainingDef, TrainingItem } from '../data/trainings';
+import { accepts, fullText, kindOf, markSeen, noteForm, pickItems, pickMix, TrainingDef, TrainingItem, TrainingKind, TRAININGS } from '../data/trainings';
 import { shuffle } from '../data/rankedEngine';
 import { BossStage } from '../components/BossStage';
 import { bossSays, stopBossVoice } from '../utils/bossVoice';
@@ -15,6 +15,9 @@ import './training.css';
 /** What a right answer takes from the team's boss, by level. */
 const DAMAGE: Record<CefrLevel, number> = { A1: 4000, A2: 5000, B1: 7000, B2: 9000, C1: 12000 };
 const SECONDS = 60;
+
+/** The sentence as it should be. */
+const rightOf = (x: TrainingItem) => (x.ask === 'hear' || x.ask === 'judge' ? x.answers[0] : fullText(x));
 
 /** One training: a series of quick items against the boss the team is fighting. */
 export const TrainingRun: React.FC<{
@@ -29,7 +32,9 @@ export const TrainingRun: React.FC<{
   const [raid] = useState(() => room.bossRaid || createInitialBossRaidState());
   const boss = useMemo(() => getBossMeta(raid.bossIndex).def, [raid]);
   const timed = training.id === 'flash';
-  const [items, setItems] = useState<TrainingItem[]>(() => pickItems(lang, training.id, levelOf(me, training.id === 'sounds' ? 'listening' : training.id === 'pairs' || training.id === 'words' ? 'vocab' : 'grammar'), training.count));
+  const levelFor = (kind: TrainingKind) => levelOf(me, kind === 'sounds' ? 'listening' : kind === 'pairs' || kind === 'words' ? 'vocab' : 'grammar');
+  const results = useRef<{ kind: TrainingKind; ok: boolean }[]>([]);
+  const [items, setItems] = useState<TrainingItem[]>(() => (training.id === 'mix' ? pickMix(lang, levelFor) : pickItems(lang, training.id, levelFor(training.id), training.count)));
   const [planned] = useState(items.length);
   const [at, setAt] = useState(0);
   const [verdict, setVerdict] = useState<null | { ok: boolean; got?: string }>(null);
@@ -82,6 +87,7 @@ export const TrainingRun: React.FC<{
     const again = missed.includes(item);
     setAnswered((n) => n + (again ? 0 : of));
     playSfx(ok ? 'correct' : 'wrong');
+    if (!again) results.current.push({ kind: kindOf(item.id), ok });
     if (points && !again) strike(points, item.level);
     if (!ok) {
       setMiss((n) => n + 1);
@@ -93,7 +99,7 @@ export const TrainingRun: React.FC<{
     }
     if (timed) { setAt((n) => n + 1); if (at + 1 >= items.length) setOver(true); return; }
     setVerdict({ ok, got });
-    if (item.ask !== 'gaps' && item.ask !== 'hear') speakText(fullText(item), lang);
+    if (item.ask !== 'gaps' && item.ask !== 'hear') speakText(rightOf(item), lang);
   };
   const go = () => {
     stopSpeaking();
@@ -107,6 +113,7 @@ export const TrainingRun: React.FC<{
     ended.current = true;
     playSfx('chest');
     markSeen(items.slice(0, timed ? at : items.length).map((x) => x.id));
+    noteForm(results.current);
     if (!answered) return;
     const ok = await onAction('COMPLETE_PRACTICE', { playerId: me.id, kind: 'training', xp: 5 + right * 3, minutes: Math.max(1, Math.round((Date.now() - started.current) / 60000)) });
     setSaved(Boolean(ok));
@@ -116,6 +123,7 @@ export const TrainingRun: React.FC<{
   }
 
   const title = pt ? training.pt[0] : training.en[0];
+  const kindName = (x: TrainingItem) => { const t = TRAININGS.find((d) => d.id === kindOf(x.id))!; return pt ? t.pt[0] : t.en[0]; };
   return (
     <div className="pr tr" role="dialog" aria-modal="true" aria-label={title} ref={box} tabIndex={-1} onKeyDown={(e) => {
       if (e.key === 'Escape') return onClose();
@@ -131,14 +139,9 @@ export const TrainingRun: React.FC<{
       </header>
 
       <main>
-        <div className="tr-boss bs-small">
-          <BossStage boss={boss} hpPct={hp} pt={pt} line={line} hitSeq={hit} missSeq={miss} damageText={hit ? T('Acertou', 'Hit') : null} onPoke={() => setLine(bossSays(boss.key, lang, 'intro'))} />
-          <div className="tr-hp"><span>{name}</span><i><u style={{ width: `${hp}%` }} /></i></div>
-        </div>
-
         {!over && item && (
           <div className="tr-q" key={`${at}`}>
-            <p className="pr-meta">{at >= planned && !timed ? T('De novo, para fixar', 'Once more, to make it stick') : title}</p>
+            <p className="pr-meta">{at >= planned && !timed ? T('De novo, para fixar', 'Once more, to make it stick') : training.id === 'mix' ? (item.ask === 'judge' ? T('Esta frase está certa?', 'Is this sentence right?') : kindName(item)) : title}</p>
             {item.ask === 'judge' && (
               <>
                 {item.hint && <p className="pr-hint">{item.hint}</p>}
@@ -164,6 +167,7 @@ export const TrainingRun: React.FC<{
             <p className="pr-meta">{title}</p>
             <h1>{hp <= 0 ? T(`${name}: derrotado`, `${name}: defeated`) : answered ? T(`${right} de ${answered} certas`, `${right} of ${answered} right`) : T('Nenhuma resposta desta vez', 'No answers this time')}</h1>
             {damage > 0 && <p className="pr-lead">{T(`${(damage / 1000).toLocaleString('pt-BR')} mil de dano no boss da equipe.`, `${(damage / 1000).toLocaleString('en-CA')}k damage to the team’s boss.`)}</p>}
+            {training.id === 'mix' && answered > 0 && <ul className="tr-kinds">{TRAININGS.map((t) => { const r = results.current.filter((x) => x.kind === t.id); return r.length > 0 && <li key={t.id}><span>{pt ? t.pt[0] : t.en[0]}</span><b>{r.filter((x) => x.ok).length}/{r.length}</b></li>; })}</ul>}
             {!saved && <p className="pr-hint">{T('Sem conexão com o servidor: este resultado não foi salvo.', 'No connection to the server: this result was not saved.')}</p>}
             <div className="pr-row">
               <button type="button" className="btn btn-gold pr-main" onClick={onClose}>{T('Concluir', 'Finish')}</button>
@@ -172,18 +176,24 @@ export const TrainingRun: React.FC<{
             {missed.length > 0 && missed[0].ask !== 'gaps' && (
               <section>
                 <h2>{T('Para lembrar', 'Worth remembering')}</h2>
-                <ul className="tr-list">{missed.slice(0, 12).map((x) => { const s = x.ask === 'hear' || x.ask === 'judge' ? x.answers[0] : fullText(x); return <li key={x.id}><button type="button" className="tu-ic" onClick={() => speakText(s, lang)} aria-label={T('Ouvir', 'Listen')}><Volume2 size={18} /></button><p><b lang={lang}>{s}</b>{x.why}</p></li>; })}</ul>
+                <ul className="tr-list">{missed.slice(0, 12).map((x) => { const s = rightOf(x); return <li key={x.id}><button type="button" className="tu-ic" onClick={() => speakText(s, lang)} aria-label={T('Ouvir', 'Listen')}><Volume2 size={18} /></button><p><b lang={lang}>{s}</b>{x.why}</p></li>; })}</ul>
               </section>
             )}
           </div>
         )}
+
+        <div className="tr-boss bs-small">
+          <BossStage boss={boss} hpPct={hp} pt={pt} hitSeq={hit} missSeq={miss} damageText={hit ? T('Acertou', 'Hit') : null} onPoke={() => setLine(bossSays(boss.key, lang, 'intro'))} />
+          <div className="tr-hp"><span>{name}</span><i><u style={{ width: `${hp}%` }} /></i></div>
+          {line && <p className="tr-line-said" aria-live="polite">{line}</p>}
+        </div>
       </main>
 
       {verdict && !over && (
         <footer className={verdict.ok ? 'ok' : 'no'} role="status">
           <div>
             <strong>{verdict.ok ? T('Certo', 'Correct') : T('Ainda não', 'Not yet')}</strong>
-            {item.ask === 'hear' ? <p>{T('Era', 'It was')} <b lang={lang}>{item.answers[0]}</b>. {item.why}</p> : item.ask === 'gaps' ? <p>{T('As lacunas mostram a palavra certa.', 'The gaps show the right word.')}</p> : <p>{!verdict.ok && <b lang={lang}>{fullText(item)} </b>}{item.why}</p>}
+            {item.ask === 'hear' ? <p>{T('Era', 'It was')} <b lang={lang}>{item.answers[0]}</b>. {item.why}</p> : item.ask === 'gaps' ? <p>{T('As lacunas mostram a palavra certa.', 'The gaps show the right word.')}</p> : <p>{(!verdict.ok || (item.ask === 'judge' && item.text !== item.answers[0])) && <b lang={lang}>{rightOf(item)} </b>}{item.why}</p>}
           </div>
           <button ref={next} type="button" className="btn btn-gold" onClick={go}>{at + 1 < items.length ? T('Continuar', 'Continue') : T('Ver resultado', 'See result')} <ArrowRight size={18} /></button>
         </footer>

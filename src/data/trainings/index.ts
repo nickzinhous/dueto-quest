@@ -15,7 +15,7 @@ import * as PT from './pt';
  *   CLOZE    level | title | text with {right/also right} gaps
  *   SOUNDS   level | word | similar word | how to tell them apart
  */
-export type TrainingId = 'flash' | 'order' | 'rewrite' | 'words' | 'pairs' | 'cloze' | 'sounds';
+export type TrainingId = 'mix' | 'flash' | 'order' | 'rewrite' | 'words' | 'pairs' | 'cloze' | 'sounds';
 
 export interface TrainingItem {
   id: string;
@@ -35,7 +35,12 @@ export interface TrainingItem {
 
 export interface TrainingDef { id: TrainingId; count: number; minutes: number; pt: [string, string]; en: [string, string] }
 
-export const TRAININGS: TrainingDef[] = [
+export type TrainingKind = Exclude<TrainingId, 'mix'>;
+
+/** The session the site puts together: a bit of everything, and more of what goes worst. */
+export const MIX: TrainingDef = { id: 'mix', count: 12, minutes: 6, pt: ['Treino do dia', 'Doze questões misturadas, no seu nível.'], en: ['Today’s training', 'Twelve mixed questions, at your level.'] };
+
+export const TRAININGS: (TrainingDef & { id: TrainingKind })[] = [
   { id: 'flash', count: 60, minutes: 1, pt: ['Relâmpago', 'Um minuto. A frase está certa ou errada?'], en: ['Lightning', 'One minute. Is the sentence right or wrong?'] },
   { id: 'order', count: 8, minutes: 3, pt: ['Monte a frase', 'Coloque as palavras na ordem certa.'], en: ['Build the sentence', 'Put the words in the right order.'] },
   { id: 'pairs', count: 10, minutes: 3, pt: ['Combinações', 'Quais palavras andam juntas: make ou do, miss ou lose.'], en: ['Word partners', 'Which words go together: tomar, pegar, dar, fazer.'] },
@@ -47,7 +52,7 @@ export const TRAININGS: TrainingDef[] = [
 
 const rows = (s: string) => s.trim().split('\n').map((l) => l.split(' | '));
 
-function build(lang: LangCode): Record<TrainingId, TrainingItem[]> {
+function build(lang: LangCode): Record<TrainingKind, TrainingItem[]> {
   const bank = lang === 'en-CA' ? EN : PT;
   const L = (l: string) => l as CefrLevel;
   const id = (kind: string, n: number) => `tr-${lang.slice(0, 2)}-${kind}-${n}`;
@@ -67,7 +72,7 @@ function build(lang: LangCode): Record<TrainingId, TrainingItem[]> {
   };
 }
 
-const cache = new Map<LangCode, Record<TrainingId, TrainingItem[]>>();
+const cache = new Map<LangCode, Record<TrainingKind, TrainingItem[]>>();
 export function trainingBank(lang: LangCode) {
   if (!cache.has(lang)) cache.set(lang, build(lang));
   return cache.get(lang)!;
@@ -80,7 +85,7 @@ export function markSeen(ids: string[]) {
 }
 
 /** Items never seen come first, close to the player's level, then the ones seen longest ago. */
-export function pickItems(lang: LangCode, kind: TrainingId, level: CefrLevel, count: number): TrainingItem[] {
+export function pickItems(lang: LangCode, kind: TrainingKind, level: CefrLevel, count: number): TrainingItem[] {
   const seen = seenIds();
   const all = byLevel(shuffle(trainingBank(lang)[kind]), level);
   const fresh = all.filter((x) => !seen.includes(x.id));
@@ -91,6 +96,34 @@ export function pickItems(lang: LangCode, kind: TrainingId, level: CefrLevel, co
     if (x.ask === 'judge') return { ...x, text: Math.random() < 0.5 ? x.answers[0] : x.options![1 + Math.floor(Math.random() * (x.options!.length - 1))] };
     return x;
   });
+}
+
+/** How the last answers of each kind went, newest last. Kept in this browser, only to choose what to practise. */
+const FORM = 'dueto_trainings_form';
+type Form = Partial<Record<TrainingKind, string>>;
+export const trainingForm = (): Form => { try { return JSON.parse(localStorage.getItem(FORM) || '{}'); } catch { return {}; } };
+export function noteForm(results: { kind: TrainingKind; ok: boolean }[]) {
+  const form = trainingForm();
+  for (const { kind, ok } of results) form[kind] = ((form[kind] || '') + (ok ? '1' : '0')).slice(-30);
+  try { localStorage.setItem(FORM, JSON.stringify(form)); } catch { /* storage blocked: the mix stays even */ }
+}
+/** Right answers out of the last ones, or null while there are too few to say. */
+export function hitRate(kind: TrainingKind, form = trainingForm()) {
+  const f = form[kind] || '';
+  return f.length < 6 ? null : [...f].filter((x) => x === '1').length / f.length;
+}
+export const seenCount = (lang: LangCode, kind: TrainingKind) => { const seen = new Set(seenIds()); return trainingBank(lang)[kind].filter((x) => seen.has(x.id)).length; };
+export const kindOf = (id: string): TrainingKind => (id.startsWith('dr-') || id.endsWith('-j') ? 'flash' : (id.split('-')[2] as TrainingKind));
+
+/** One of each kind, then the weakest kinds again, easy ones first. */
+export function pickMix(lang: LangCode, level: (kind: TrainingKind) => CefrLevel, count = MIX.count): TrainingItem[] {
+  const form = trainingForm();
+  const kinds: TrainingKind[] = ['sounds', 'flash', 'pairs', 'order', 'words', 'rewrite'];
+  const weakest = [...kinds].sort((a, b) => (hitRate(a, form) ?? 0.7) - (hitRate(b, form) ?? 0.7));
+  const share = new Map(kinds.map((k) => [k, 1]));
+  for (let i = kinds.length; i < count; i++) { const k = weakest[[0, 1, 0, 2, 3, 1][(i - kinds.length) % 6]]; share.set(k, share.get(k)! + 1); }
+  // From recognising to producing: listening and choosing warm up, writing comes at the end.
+  return kinds.flatMap((k) => pickItems(lang, k, level(k), share.get(k)!));
 }
 
 const plain = (s: string) => s.toLowerCase().replace(/[’‘`]/g, "'").replace(/[.,!?;:"“”]/g, '').replace(/\s+/g, ' ').trim();

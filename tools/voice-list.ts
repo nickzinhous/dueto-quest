@@ -3,6 +3,7 @@ import { LESSONS } from '../src/lessons/lessons';
 import { DRILLS, SCENE_BANK } from '../src/data/scenes';
 import { GRAMMAR } from '../src/data/grammar';
 import { trainingAudio } from '../src/data/trainings';
+import { EXPRESS } from '../src/data/express';
 import { buildSeedCards } from '../src/data/flashcards';
 import { clipKey, speechParts, soundsFemale } from '../src/utils/speech';
 import { LangCode } from '../src/types';
@@ -29,3 +30,4 @@ for (const lang of ['en-CA', 'pt-BR'] as LangCode[]) {
 }
 for (const q of SCENE_BANK) for (const t of [q.audioText, q.dictationTarget, q.speakingTarget]) if (t) add(t, q.lang);
 for (const g of GRAMMAR) for (const e of g.examples) add(e.text, g.lang);
+for (const t of EXPRESS) { for (const [p] of t.phrases) add(p, t.lang, p.replace(/\s*\.\.\.\s*/g, ', ')); add(t.model, t.lang); }

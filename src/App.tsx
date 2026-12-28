@@ -17,9 +17,12 @@ import { GrammarView, grammarPractice, nextGrammar } from './lessons/GrammarView
 import { ListeningView } from './lessons/ListeningView';
 import { MissionsView } from './lessons/MissionsView';
 import { MissionStrip } from './lessons/MissionStrip';
+import { ExpressRun } from './lessons/ExpressRun';
+import { ExpressView, VoiceTool } from './lessons/ExpressView';
+import { ExpressTask, nextTask } from './data/express';
 import { TrainingRun } from './lessons/TrainingRun';
-import { trainingOfDay, TrainingView } from './lessons/TrainingView';
-import { TrainingId, TRAININGS } from './data/trainings';
+import { TrainingView } from './lessons/TrainingView';
+import { MIX, TrainingId, TRAININGS } from './data/trainings';
 import { PracticeRun } from './lessons/PracticeRun';
 import { LESSONS, lessonPractice, nextLesson, Practice, reviewPractice } from './lessons/lessons';
 import { MISSION_TAB, MissionId } from './lessons/missions';
@@ -43,9 +46,8 @@ export default function App() {
   const [levelTestOpen, setLevelTestOpen] = useState(false);
   const [selectedDeckJump, setSelectedDeckJump] = useState<string | null>(null);
   const [selectedStoryJump, setSelectedStoryJump] = useState<string | null>(null);
-  const [voiceJump, setVoiceJump] = useState<{
-    subTab?: 'fluency' | 'shadowing' | 'notes' | null;
-  } | null>(null);
+  const [voiceTool, setVoiceTool] = useState<VoiceTool | null>(null);
+  const [express, setExpress] = useState<ExpressTask | null>(null);
   useEffect(() => { window.scrollTo(0, 0); }, [activeTab]);
   const [randomAiLevel, setRandomAiLevel] = useState<CefrLevel | null>(null);
   const [aiScenarioJump, setAiScenarioJump] = useState<string | null>(null);
@@ -54,7 +56,6 @@ export default function App() {
   const [training, setTraining] = useState<{ id: TrainingId; round: number } | null>(null);
   /** The page should open straight in its activity. */
   const [startNow, setStartNow] = useState<MissionId | null>(null);
-  const [aiTab, setAiTab] = useState<'chat' | 'coach'>('chat');
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     return localStorage.getItem('dueto_game_theme') === 'light' ? 'light' : 'dark';
@@ -79,7 +80,7 @@ export default function App() {
     setActiveTab('today');
     setSelectedDeckJump(null);
     setSelectedStoryJump(null);
-    setVoiceJump(null);
+    setVoiceTool(null);
     setAiScenarioJump(null);
   };
 
@@ -88,7 +89,7 @@ export default function App() {
     const lesson = LESSONS.find((l) => l.id === episodeId);
     if (lesson) return setPractice(lessonPractice(lesson));
     if (subTab === 'listening') return setActiveTab('listening');
-    setVoiceJump({ subTab });
+    setVoiceTool(subTab || null);
     setActiveTab('voice');
   };
 
@@ -115,10 +116,9 @@ export default function App() {
     }
     if (id === 'listening') return setPractice(lessonPractice(nextLesson(activeProfile, 'listening')));
     if (id === 'grammar') return setPractice(grammarPractice(nextGrammar(activeProfile)));
-    if (id === 'training') return setTraining({ id: trainingOfDay(), round: Date.now() });
+    if (id === 'training') return setTraining({ id: 'mix', round: Date.now() });
     if (id === 'ranked' || id === 'cards') setStartNow(id);
-    if (id === 'writing') setAiTab('coach');
-    if (id === 'speaking') setVoiceJump({ subTab: 'fluency' });
+    if (id === 'writing' || id === 'speaking') return setExpress(nextTask(activeProfile, id === 'writing' ? 'write' : 'speak'));
     setActiveTab(MISSION_TAB[id]);
   };
 
@@ -135,7 +135,7 @@ export default function App() {
       onSelectTab={(tab) => {
         setActiveTab(tab);
         if (tab !== 'stories') setSelectedStoryJump(null);
-        setAiTab('chat');
+        setVoiceTool(null);
       }}
       onLogoutProfile={logoutProfile}
       onOpenSettings={() => setSettingsOpen(true)}
@@ -236,12 +236,13 @@ export default function App() {
         />
       )}
 
-      {activeTab === 'voice' && (
+      {activeTab === 'voice' && !voiceTool && <ExpressView me={activeProfile} pt={isPt} onOpen={setExpress} onTool={setVoiceTool} />}
+      {activeTab === 'voice' && voiceTool && (
         <VoiceStudioView
+          tool={voiceTool}
+          onBack={() => setVoiceTool(null)}
           room={room}
           activePlayer={activePlayer}
-          initialSubTab={voiceJump?.subTab}
-          onClearInitialVoice={() => setVoiceJump(null)}
           uiLang={uiLang}
           onAction={sendAction}
         />
@@ -264,7 +265,6 @@ export default function App() {
           uiLang={uiLang}
           randomTriggerLevel={randomAiLevel}
           initialScenarioId={aiScenarioJump}
-          initialTab={aiTab}
           onClearRandomTrigger={() => {
             setRandomAiLevel(null);
             setAiScenarioJump(null);
@@ -279,7 +279,9 @@ export default function App() {
 
       {practice && <PracticeRun key={practice.title + (practice.lesson?.id || '')} me={activeProfile} cards={room.cards[activePlayer] || []} practice={practice} pt={isPt} onAction={sendAction} onOpen={setPractice} onClose={() => setPractice(null)} />}
 
-      {training && <TrainingRun key={training.round} me={activeProfile} room={room} training={TRAININGS.find((t) => t.id === training.id)!} pt={isPt} onAction={sendAction} onAgain={() => setTraining({ id: training.id, round: Date.now() })} onClose={() => setTraining(null)} />}
+      {express && <ExpressRun key={express.id} me={activeProfile} task={express} pt={isPt} onAction={sendAction} onNext={() => { const next = nextTask(activeProfile, express.mode); setExpress(next.id === express.id ? null : next); }} onClose={() => setExpress(null)} />}
+
+      {training && <TrainingRun key={training.round} me={activeProfile} room={room} training={TRAININGS.find((t) => t.id === training.id) || MIX} pt={isPt} onAction={sendAction} onAgain={() => setTraining({ id: training.id, round: Date.now() })} onClose={() => setTraining(null)} />}
 
       <MissionStrip key={`${activePlayer}${syncStatus === 'live'}`} me={activeProfile} cards={room.cards[activePlayer] || []} pt={isPt} onStart={startMission} />
 

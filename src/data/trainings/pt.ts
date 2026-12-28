@@ -26,6 +26,15 @@ C1 | Por mais que eu tente, não consigo esquecer. | However hard I try, I can't
 C1 | Se eu tivesse sabido, teria avisado. | Had I known, I would have warned you.
 C1 | Mal cheguei, o telefone tocou. | No sooner had I arrived than the phone rang.
 C1 | Dê no que der, vou até o fim. | Come what may, I'll see it through.
+A1 | Eu moro com a minha irmã. | I live with my sister.
+A1 | Onde fica o ponto de ônibus? | Where is the bus stop?
+A2 | A gente foi ao cinema ontem à noite. | We went to the movies last night.
+A2 | Você já experimentou pão de queijo? | Have you ever tried pão de queijo?
+A2 | Ela me emprestou o carro dela. | She lent me her car.
+B2 | Se eu tivesse tempo, aprenderia a cozinhar. | If I had time, I would learn to cook.
+B2 | Por mais que eu tente, não consigo dormir. | However hard I try, I can't sleep.
+C1 | Caso haja algum problema, entre em contato. | Should there be any problem, get in touch.
+C1 | Não fosse a chuva, teríamos chegado cedo. | Had it not been for the rain, we would have arrived early.
 `;
 
 export const REWRITE = `
@@ -74,6 +83,13 @@ C1 | Os preços subiram ___. | SIGNIFICAR | significativamente
 C1 | A regra precisa de um ___. | ESCLARECER | esclarecimento
 C1 | Eles ___ o tamanho do problema. | ESTIMAR | subestimaram;subestimam
 C1 | Houve uma grande ___ de votos. | ABSTER | abstenção
+A2 | Minha tia é ___. Ela dá aula de música. | PROFESSOR | professora
+A2 | O bolo está muito ___. | GOSTO | gostoso
+B1 | Ele chegou ___ e pediu desculpas. | ATRASO | atrasado
+B1 | Obrigado pela sua ___. | AJUDAR | ajuda
+B2 | A ___ da ponte levou dois anos. | CONSTRUIR | construção
+B2 | Ela resolveu tudo com muita ___. | FÁCIL | facilidade
+C1 | A decisão é ___. Não dá para voltar atrás. | REVERTER | irreversível
 `;
 
 export const PAIRS = `
@@ -107,6 +123,16 @@ C1 | A lei entra em ___ em maio. | vigor | força | poder | ação de | To come 
 C1 | A notícia ___ à tona ontem. | veio | foi | chegou | subiu em | To surface: vir à tona.
 C1 | Ele não deu o braço a ___. | torcer | virar | quebrar | dobrar | To refuse to admit it: não dar o braço a torcer.
 C1 | O acordo foi por água ___. | abaixo | baixo | fora | acima | To go down the drain: ir por água abaixo.
+A1 | Eu ___ café da manhã às sete. | tomo | faço de | pego | tenho | Breakfast goes with "tomar" in Brazil.
+A1 | Vamos ___ uma foto? | tirar | tomar | pegar | dar | To take a photo is "tirar uma foto".
+A2 | Posso ___ uma pergunta? | fazer | perguntar | dar | tomar | To ask a question is "fazer uma pergunta".
+A2 | Eu ___ um banho rápido. | tomei | fiz | peguei em | tive | To have a shower is "tomar banho".
+B1 | Eu ___ um resfriado na viagem. | peguei | tomei | fiz | dei | To catch a cold is "pegar um resfriado".
+B1 | Ela ___ uma festa surpresa. | deu | tomou | pegou | tirou | To throw a party is "dar uma festa".
+B1 | Não ___ importância a isso. | dê | faça | tome | pegue | To pay no mind is "não dar importância".
+B2 | O plano não ___ certo. | deu | fez | foi de | tomou | To work out is "dar certo".
+B2 | Preciso ___ uma decisão. | tomar | pegar | dar | tirar | To make a decision is "tomar uma decisão".
+C1 | Ele ___ as rédeas da situação. | assumiu | consumiu | pegou em de | vestiu | To take the reins is "assumir as rédeas".
 `;
 
 export const CLOZE = `

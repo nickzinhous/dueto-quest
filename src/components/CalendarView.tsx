@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import { PlayerId, PlayerProfile, RoomState } from '../types';
 import { computeSharedStreak, computeStreak } from '../utils/progress';
-import { daysUntilEndOf2027 } from '../data/curriculum';
 import { UiLang } from '../utils/i18n';
 
 interface CalendarViewProps {
@@ -211,7 +210,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   };
 
   const sharedStreak = computeSharedStreak(room);
-  const daysLeft = daysUntilEndOf2027();
   const todayIso = formatIso(new Date());
   const myTodayMins =
     (me.dailyMinutes?.[todayIso] || 0) || (me.activeDays.includes(todayIso) ? 15 : 0);
@@ -277,8 +275,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           <h2 className="dash-h2" style={{ marginBottom: 4 }}>{isPt ? 'Dias de estudo' : 'Study days'}</h2>
           <p className="page-subtitle">
             {isPt
-              ? `De 30 a 60 minutos por dia, até o C1 em dezembro de 2027. Faltam ${daysLeft} dias.`
-              : `30 to 60 minutes a day, up to C1 in December 2027. ${daysLeft} days left.`}
+              ? 'De 30 a 60 minutos por dia já fazem muita diferença.'
+              : '30 to 60 minutes a day already make a big difference.'}
           </p>
         </div>
 
@@ -322,7 +320,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
           <div>
             <strong style={{ fontSize: 16 }}>
-              {isPt ? 'Gráfico de Ritmo · ' : 'Study Rhythm · '}
+              {isPt ? 'Minutos por dia, ' : 'Minutes a day, '}
               <span className="desktop-only">{isPt ? 'Últimos 14 dias' : 'Last 14 days'}</span>
               <span className="mobile-only">{isPt ? 'Últimos 7 dias' : 'Last 7 days'}</span>
             </strong>
@@ -447,7 +445,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           <div className="row" style={{ gap: 8 }}>
             <CalendarIcon size={17} />
             <strong style={{ fontSize: 16 }}>
-              {isPt ? 'Mapa de Consistência 2027' : '2027 Consistency Graph'}
+              {isPt ? 'O ano de 2027' : 'The year 2027'}
             </strong>
           </div>
 
@@ -617,13 +615,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       </section>
 
       {/* 30-60 MIN FOCUS TIMER + LOG IMMERSION */}
+      <details className="library">
+      <summary>{isPt ? 'Cronômetro e estudo fora do site' : 'Timer and study outside the site'}</summary>
       <div className="grid-2" style={{ alignItems: 'start' }}>
         <section className="card stack-md">
           <div className="row-between cal-timer-head" style={{ flexWrap: 'wrap', gap: 10 }}>
             <div className="row" style={{ gap: 7 }}>
               <Clock size={16} style={{ flexShrink: 0 }} />
               <strong style={{ fontSize: 16 }}>
-                {isPt ? 'Cronômetro de Sessão (30–60 min)' : 'Daily Focus Timer (30–60 min)'}
+                {isPt ? 'Cronômetro' : 'Timer'}
               </strong>
             </div>
             <div className="row cal-timer-presets" style={{ gap: 6 }}>
@@ -668,7 +668,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           <div className="row" style={{ gap: 7 }}>
             <Trophy size={16} style={{ flexShrink: 0 }} />
             <strong style={{ fontSize: 16 }}>
-              {isPt ? 'Registrar Estudo / Imersão Extra' : 'Log External Study / Immersion'}
+              {isPt ? 'Registrar estudo fora do site' : 'Log study outside the site'}
             </strong>
           </div>
           <p className="xs muted" style={{ margin: 0 }}>
@@ -710,6 +710,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           </div>
         </form>
       </div>
+      </details>
     </div>
   );
 };

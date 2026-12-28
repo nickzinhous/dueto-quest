@@ -442,7 +442,9 @@ export function startLiveSpeechSession(
     onInterim: (liveText: string) => void;
     onComplete: (hypotheses: string[]) => void;
     onError: (errorCode: string) => void;
-  }
+  },
+  /** For long answers: pauses are fine, and it only ends when stopAndEvaluate is called. */
+  untilStopped = false
 ): LiveSpeechController | null {
   const Ctor = getSpeechRecognitionCtor();
   if (!Ctor) return null;
@@ -517,7 +519,7 @@ export function startLiveSpeechSession(
 
     // Smart auto-stop after 2.6s of silence once learner has spoken >= 2 words
     clearTimer();
-    if (fullPreview.split(/\s+/).filter(Boolean).length >= 2) {
+    if (!untilStopped && fullPreview.split(/\s+/).filter(Boolean).length >= 2) {
       silenceTimer = window.setTimeout(() => {
         finishNow();
       }, 2600);
@@ -526,6 +528,7 @@ export function startLiveSpeechSession(
 
   rec.onerror = (evt: any) => {
     if (finished) return;
+    if (untilStopped && evt?.error === 'no-speech') return; // onend starts it again
     // If we already captured words before a benign no-speech timeout, evaluate cleanly!
     const hyps = buildHypotheses();
     if (hyps.length > 0 && (evt?.error === 'no-speech' || evt?.error === 'aborted')) {
@@ -538,9 +541,19 @@ export function startLiveSpeechSession(
   };
 
   rec.onend = () => {
-    if (!finished) {
-      finishNow();
+    if (finished) return;
+    if (untilStopped) {
+      // Browsers end the session after a while, or after a long pause. What was heard stays.
+      if (latestInterim) finalSegments.push([latestInterim]);
+      latestInterim = '';
+      try {
+        rec.start();
+        return;
+      } catch {
+        // could not start again: hand over what there is
+      }
     }
+    finishNow();
   };
 
   rec.start();

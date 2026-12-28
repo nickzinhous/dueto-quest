@@ -22,7 +22,7 @@ export function todaysMissions(me: PlayerProfile, cards: Flashcard[], pt: boolea
   const cardGoal = Math.min(12, due + (log.cards || 0));
   const turning: Mission[] = [
     row('reading', T('Ler um texto ou uma história', 'Read a text or a story'), T('Vocabulário novo aparece em contexto.', 'New words turn up in context.'), 8),
-    row('speaking', T('Falar em voz alta', 'Speak out loud'), T('Três rodadas sobre o mesmo tema, cada vez mais solto.', 'Three rounds on one topic, looser each time.'), 8),
+    row('speaking', T('Falar em voz alta', 'Speak out loud'), T('Um tema, a correção e uma segunda versão melhor.', 'One topic, the correction, and a better second version.'), 8),
     row('writing', T('Escrever um texto curto', 'Write a short text'), T('Escrever mostra o que você ainda não sabe dizer.', 'Writing shows what you can’t say yet.'), 10),
   ];
   return [
@@ -31,7 +31,7 @@ export function todaysMissions(me: PlayerProfile, cards: Flashcard[], pt: boolea
     row('listening', T('Fazer uma lição de listening', 'Do a listening lesson'), T('Escutar sem legenda, todo dia.', 'Listening without subtitles, every day.'), 6),
     ...(cardGoal ? [row('cards', T(`Revisar ${cardGoal} cards`, `Review ${cardGoal} cards`), T('Pouco e sempre fixa mais do que muito de uma vez.', 'A few every day beats many at once.'), 5, cardGoal)] : []),
     Math.floor(Date.now() / 86400000) % 2
-      ? row('training', T('Fazer um treino rápido', 'Do a quick training'), T('Uma rodada curta contra o boss da vez.', 'A short round against the current boss.'), 3)
+      ? row('training', T('Fazer o treino do dia', 'Do today’s training'), T('Doze questões misturadas, no seu nível.', 'Twelve mixed questions, at your level.'), 6)
       : row('grammar', T('Fazer uma aula de gramática', 'Do a grammar lesson'), T('Uma ideia, três exemplos e seis exercícios.', 'One idea, three examples and six exercises.'), 5, 1, log.training || 0),
     turning[Math.floor(Date.now() / 86400000) % 3],
   ];
@@ -72,4 +72,4 @@ export function pathToGoal(me: PlayerProfile) {
   return { rating, goal, months, ahead: rating - at(Date.now()), perWeek: Math.max(0, Math.ceil((goal.rating - rating) / weeksLeft)), daysLeft: Math.max(0, Math.round((END.getTime() - Date.now()) / DAY)) };
 }
 
-export const MISSION_TAB: Record<MissionId, NavTab> = { review: 'today', training: 'training', grammar: 'grammar', ranked: 'trail', listening: 'listening', cards: 'flashcards', reading: 'stories', speaking: 'voice', writing: 'ai' };
+export const MISSION_TAB: Record<MissionId, NavTab> = { review: 'today', training: 'training', grammar: 'grammar', ranked: 'trail', listening: 'listening', cards: 'flashcards', reading: 'stories', speaking: 'voice', writing: 'voice' };

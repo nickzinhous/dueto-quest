@@ -15,7 +15,10 @@
 - **Modo Livre Sem Pressão no Rating**:
   - **Flashcards SRS (SM-2)** com pronúncia, completar frases e presente para amigos.
   - **Histórias & Clássicos** (incluindo *O Pequeno Príncipe* adaptado por nível com glossário clicável e áudio).
-  - **Listening por nível** (54 lições de inglês e 25 de português), **Missões** diárias com plano até o C1 e revisão automática dos erros em 1, 3 e 7 dias.
+  - **Fala e escrita**: 40 temas do A1 ao C1 com correção automática (e completa, com a chave do Gemini), exemplo de resposta e segunda versão.
+  - **Treino do dia**: doze questões misturadas no nível do jogador, com mais do que ele erra.
+  - **Leituras curtas** (56 em inglês, 17 em português) e **Gramática** (42 aulas em inglês, 12 em português).
+  - **Listening por nível** (161 lições de inglês e 31 de português), **Missões** diárias com plano até o C1 e revisão automática dos erros em 1, 3 e 7 dias.
   - **Ditado, Fala Rápida (4/3/2), Pronúncia & Notas de Voz** com seletor de voz neural PT-BR / EN-CA.
   - **Calendário 2027 estilo GitHub** + gráficos de ritmo (7d/14d), Radar das 5 Habilidades e Curva de Evolução.
   - **IA Tutor** integrado com Gemini API.
@@ -31,6 +34,14 @@
 1. Clique no botão **Deploy to Render** acima (crie conta grátis entrando com seu GitHub).
 2. Quando o Render pedir a variável **`GEMINI_API_KEY`**, cole sua chave gratuita do [Google AI Studio](https://aistudio.google.com/apikey) — assim **todos os seus amigos já entram com a IA funcionando automaticamente**, sem precisar configurar chave!
 3. Ao finalizar o build (~2 min), o Render gera um link público `https://dueto-quest.onrender.com` — mande para o Struam e seus amigos! Cada um cria seu perfil e todos ficam sincronizados ao vivo.
+
+### Guardar o progresso num banco de dados
+
+O disco do plano grátis do Render é apagado a cada reinício. Com a variável **`DATABASE_URL`** (o endereço de um banco Postgres, por exemplo do [Neon](https://neon.com)), as salas e os áudios ficam salvos no banco. Sem ela, tudo fica em arquivos na pasta `data/`.
+
+1. Crie um projeto no Neon e copie a *connection string*.
+2. No Render, abra o serviço, vá em **Environment**, crie `DATABASE_URL` e cole o endereço.
+3. Depois do novo deploy, `/api/health` responde `"database":"on"`.
 
 ## Como Rodar Localmente
 

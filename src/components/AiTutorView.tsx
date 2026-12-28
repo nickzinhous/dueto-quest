@@ -1,10 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ArrowUp, Check, Mic, RefreshCw, Square, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, ArrowUp, Mic, RefreshCw, Square, Volume2, VolumeX } from 'lucide-react';
 import { CefrLevel, Flashcard, PlayerId, RoomState, Story } from '../types';
 import { LiveSpeechController, speakText, startLiveSpeechSession, stopSpeaking } from '../utils/speech';
 import { getTodayKey } from '../utils/srs';
 import { byLevel, levelOf } from '../utils/nextUp';
 import { UiLang } from '../utils/i18n';
+import { askAi, setGeminiKey, useAiReady } from '../utils/ai';
+import { Fix } from '../utils/selfCheck';
+import { fixCards, Fixes } from './Fixes';
 import { pickRandom, RANDOM_AI_SCENARIOS, RANDOM_COACH_PROMPTS, RANDOM_STORY_TOPICS } from '../data/randomTopics';
 import './tutor.css';
 
@@ -20,32 +23,15 @@ interface AiTutorViewProps {
   initialTab?: 'chat' | 'coach';
 }
 
-/** A correction: what the learner wrote, how it should read, and why. */
-interface Fix { from: string; to: string; why: string }
 interface Message { role: 'user' | 'assistant'; content: string; fix?: Fix }
 interface Topic { title: string; level: CefrLevel; opener?: string }
 interface Review { estimatedLevel: string; polished: string; changes: Fix[]; praise: string }
 
-const LS_GEMINI_KEY = 'dueto_gemini_api_key';
 const LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
 /** Messages the learner sends before the conversation counts as speaking practice. */
 const FULL_CHAT = 5;
 /** The level already stands beside the title. */
 const plain = (title: string) => title.replace(/^(A1|A2|B1|B2|C1)\s+/, '');
-
-const Fixes: React.FC<{ fixes: Fix[]; pt: boolean; onSave: () => Promise<unknown> }> = ({ fixes, pt, onSave }) => {
-  const [saved, setSaved] = useState(false);
-  return (
-    <>
-      <ul className="tu-fixes">
-        {fixes.map((f, i) => <li key={i}><s>{f.from}</s><b>{f.to}</b><span>{f.why}</span></li>)}
-      </ul>
-      <button type="button" className="btn" disabled={saved} onClick={async () => { await onSave(); setSaved(true); }}>
-        {saved ? <><Check size={16} /> {pt ? 'Salvas nos cards' : 'Saved to your cards'}</> : pt ? 'Salvar nos cards para revisar' : 'Save to cards for review'}
-      </button>
-    </>
-  );
-};
 
 export const AiTutorView: React.FC<AiTutorViewProps> = ({ room, activePlayer, uiLang, randomTriggerLevel, initialScenarioId, onClearRandomTrigger, onAction, onOpenStory, initialTab = 'chat' }) => {
   const me = room.players[activePlayer];
@@ -59,22 +45,9 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ room, activePlayer, ui
   const [busy, setBusy] = useState(false);
 
   // The key: one on the server serves the whole room, one here serves this browser.
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem(LS_GEMINI_KEY) || '');
   const [draftKey, setDraftKey] = useState('');
-  const [server, setServer] = useState<'' | 'yes' | 'no'>('');
-  useEffect(() => {
-    fetch('/api/health').then((r) => r.json()).then((d) => setServer(d?.aiConfigured ? 'yes' : 'no')).catch(() => setServer('no'));
-  }, []);
-  const ready = Boolean(apiKey) || server === 'yes';
-
-  const callAi = async (body: Record<string, unknown>) => {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (apiKey) headers['x-gemini-key'] = apiKey;
-    const res = await fetch('/api/ai', { method: 'POST', headers, body: JSON.stringify({ lang, ...body }) });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
-    return data;
-  };
+  const { ready, checked, refresh } = useAiReady();
+  const callAi = (body: Record<string, unknown>) => askAi(lang, body);
   const run = async (work: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
@@ -92,10 +65,7 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ room, activePlayer, ui
     id: `ai_card_${Date.now()}_${i}`, lang, deck, level, front, back, example: back, exampleTranslation: '', createdBy: activePlayer,
     srs: { easeFactor: 2.5, interval: 0, repetitions: 0, dueDate: getTodayKey() }, ...extra,
   });
-  const saveFixes = (fixes: Fix[]) => onAction('ADD_CARDS_BULK', {
-    targetPlayerId: activePlayer, authorId: activePlayer,
-    cards: fixes.map((f, i) => newCard(`${say('Corrija', 'Correct this')}: ${f.from}`, f.to, 'Caderno de Erros', levelOf(me, 'speaking'), i, { note: f.why })),
-  });
+  const saveFixes = (fixes: Fix[]) => onAction('ADD_CARDS_BULK', { targetPlayerId: activePlayer, authorId: activePlayer, cards: fixCards(fixes, me, pt) });
 
   // Conversation
   const speakingLevel = levelOf(me, 'speaking');
@@ -205,8 +175,8 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({ room, activePlayer, ui
     return (
       <div className="tu">
         <header><h1 className="page-title">{say('IA Tutor', 'AI Tutor')}</h1></header>
-        {server === 'no' && (
-          <form className="tu-key" onSubmit={(e) => { e.preventDefault(); const k = draftKey.trim(); if (!k) return; localStorage.setItem(LS_GEMINI_KEY, k); setApiKey(k); }}>
+        {checked && (
+          <form className="tu-key" onSubmit={(e) => { e.preventDefault(); const k = draftKey.trim(); if (!k) return; setGeminiKey(k); refresh(); }}>
             <h2>{say('Falta uma chave gratuita do Gemini', 'One free Gemini key is missing')}</h2>
             <p>{say(`Com ela você conversa em ${langName} sobre qualquer assunto e recebe a correção de cada frase. Ela fica só neste navegador.`, `With it you can talk in ${langName} about anything and get every sentence corrected. It stays in this browser.`)}</p>
             <p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">{say('Criar a chave no Google AI Studio', 'Create the key in Google AI Studio')}</a></p>

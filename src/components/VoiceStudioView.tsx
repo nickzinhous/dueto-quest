@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   Check,
   CheckCircle2,
   Dices,
@@ -27,6 +28,7 @@ import {
 } from '../types';
 import { SHADOWING_PROMPTS, VOICE_NOTE_PROMPTS } from '../data/challenges';
 import { byLevel, levelOf } from '../utils/nextUp';
+import { VoiceTool } from '../lessons/ExpressView';
 import { UiLang } from '../utils/i18n';
 import { CURATED_VIDEO_RESOURCES } from '../data/listening';
 import {
@@ -49,12 +51,14 @@ import { getTodayKey } from '../utils/srs';
 import { FLUENCY_432_PROMPTS, getDailyBundle } from '../utils/dailyRotation';
 import { playSfx, triggerRewardFx } from '../utils/gameFx';
 
+const TITLES: Record<VoiceTool, [string, string]> = { dictation: ['Ditado', 'Dictation'], fluency: ['Três rodadas', 'Three rounds'], shadowing: ['Pronúncia', 'Pronunciation'], notes: ['Áudios com amigos', 'Voice notes'], videos: ['Vídeos', 'Videos'] };
+
 interface VoiceStudioViewProps {
   uiLang?: UiLang;
   room: RoomState;
   activePlayer: PlayerId;
-  initialSubTab?: 'fluency' | 'shadowing' | 'notes' | null;
-  onClearInitialVoice?: () => void;
+  tool: VoiceTool;
+  onBack: () => void;
   onAction: (type: string, payload: Record<string, unknown>) => Promise<unknown>;
 }
 
@@ -75,8 +79,8 @@ function extractYoutubeId(url: string): string | null {
 export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
   room,
   activePlayer,
-  initialSubTab,
-  onClearInitialVoice,
+  tool: tab,
+  onBack,
   uiLang = 'pt',
   onAction,
 }) => {
@@ -93,7 +97,6 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
         ? friends[0].name
         : friends.map((f) => f.name).join(', ');
 
-  const [tab, setTab] = useState<'dictation' | 'fluency' | 'shadowing' | 'notes' | 'videos'>('fluency');
 
   // Neural Voice Selector (fixes robotic PT-BR voices by letting you preview & pick Natural/Google voices!)
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>(() =>
@@ -216,15 +219,6 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
   useEffect(() => {
     setListenLang(me.targetLang);
   }, [me.targetLang]);
-
-  useEffect(() => {
-    if (initialSubTab) {
-      setTab(initialSubTab);
-    }
-    if (initialSubTab) {
-      onClearInitialVoice?.();
-    }
-  }, [initialSubTab, onClearInitialVoice]);
 
   useEffect(() => {
     return () => {
@@ -513,42 +507,8 @@ export const VoiceStudioView: React.FC<VoiceStudioViewProps> = ({
     <div className="stack-lg">
       <div className="page-header">
         <div>
-          <h1 className="page-title">{pt ? 'Fala' : 'Speaking'}</h1>
-          <p className="page-subtitle">{pt ? 'Solte a fala, treine a pronúncia e troque áudios com os amigos.' : 'Loosen up, work on pronunciation, and swap voice notes with friends.'}</p>
-        </div>
-
-        <div className="tabs voice-sub-tabs">
-          <button
-            className={`tab-btn ${tab === 'dictation' ? 'active' : ''}`}
-            onClick={() => setTab('dictation')}
-          >
-            Ditado
-          </button>
-          <button
-            className={`tab-btn ${tab === 'fluency' ? 'active' : ''}`}
-            onClick={() => setTab('fluency')}
-          >
-            <Sparkles size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-            Fala 4/3/2
-          </button>
-          <button
-            className={`tab-btn ${tab === 'shadowing' ? 'active' : ''}`}
-            onClick={() => setTab('shadowing')}
-          >
-            Pronúncia
-          </button>
-          <button
-            className={`tab-btn ${tab === 'notes' ? 'active' : ''}`}
-            onClick={() => setTab('notes')}
-          >
-            {pt ? 'Áudios' : 'Voice notes'} ({room.voiceNotes.length})
-          </button>
-          <button
-            className={`tab-btn ${tab === 'videos' ? 'active' : ''}`}
-            onClick={() => setTab('videos')}
-          >
-            {pt ? 'Vídeos' : 'Videos'}
-          </button>
+          <button type="button" className="ex-back" onClick={onBack}><ArrowLeft size={17} /> {pt ? 'Fala e escrita' : 'Speaking and writing'}</button>
+          <h1 className="page-title">{TITLES[tab][pt ? 0 : 1]}</h1>
         </div>
       </div>
 

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { ArrowRight, Check, Ear, Play } from 'lucide-react';
 import { CefrLevel, LangCode, PlayerProfile } from '../types';
-import { LEVEL_ORDER } from '../utils/rating';
 import { levelOf } from '../utils/nextUp';
 import { earPractice, isDone, Lesson, LESSONS, lessonPractice, lessonsFor, nextLesson, Practice } from './lessons';
+import { LevelTabs } from './LevelTabs';
 import './lessons.css';
 
 export const LessonRow: React.FC<{ lesson: Lesson; done: boolean; next?: boolean; plain?: boolean; pt: boolean; onOpen: () => void }> = ({ lesson, done, next, plain, pt, onOpen }) => (
@@ -56,18 +56,7 @@ export const ListeningView: React.FC<{ me: PlayerProfile; pt: boolean; onOpen: (
 
       <section>
         <h2>{pt ? 'Lições por nível e tema' : 'Lessons by level and theme'}</h2>
-        <div className="ls-levels" role="group" aria-label={pt ? 'Nível' : 'Level'}>
-          {LEVEL_ORDER.map((l) => {
-            const inLevel = all.filter((x) => x.level === l);
-            const ok = inLevel.filter((x) => isDone(me, x)).length;
-            return (
-              <button key={l} type="button" aria-pressed={l === level} onClick={() => setLevel(l)}>
-                <b>{l}</b><small>{ok}/{inLevel.length}</small><i><u style={{ width: `${(ok / inLevel.length) * 100}%` }} /></i>
-                {l === mine && <em>{pt ? 'você' : 'you'}</em>}
-              </button>
-            );
-          })}
-        </div>
+        <LevelTabs level={level} mine={mine} pt={pt} items={all.map((l) => ({ level: l.level, done: isDone(me, l) }))} onPick={setLevel} />
         {units.map(([theme, lessons]) => {
           const ok = lessons.filter((l) => isDone(me, l)).length;
           return (

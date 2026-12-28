@@ -3,9 +3,9 @@ import { ArrowRight, Check, X } from 'lucide-react';
 import { CefrLevel, LangCode, PlayerProfile } from '../types';
 import { GRAMMAR, GrammarLesson } from '../data/grammar';
 import { byLevel, levelOf } from '../utils/nextUp';
-import { LEVEL_ORDER } from '../utils/rating';
 import { SpeakButton } from './SpeakButton';
 import { Practice } from './lessons';
+import { LevelTabs } from './LevelTabs';
 import './lessons.css';
 
 export const grammarFor = (lang: LangCode) => GRAMMAR.filter((g) => g.lang === lang);
@@ -41,18 +41,7 @@ export const GrammarView: React.FC<{ me: PlayerProfile; pt: boolean; onOpen: (p:
       </section>
       <section>
         <h2>{T('Aulas por nível', 'Lessons by level')}</h2>
-        <div className="ls-levels" role="group" aria-label={T('Nível', 'Level')}>
-          {LEVEL_ORDER.map((l) => {
-            const inLevel = all.filter((g) => g.level === l);
-            const ok = inLevel.filter((g) => isDone(me, g)).length;
-            return (
-              <button key={l} type="button" aria-pressed={l === level} onClick={() => setLevel(l)}>
-                <b>{l}</b><small>{ok}/{inLevel.length}</small><i><u style={{ width: `${(ok / Math.max(1, inLevel.length)) * 100}%` }} /></i>
-                {l === mine && <em>{T('você', 'you')}</em>}
-              </button>
-            );
-          })}
-        </div>
+        <LevelTabs level={level} mine={mine} pt={pt} items={all.map((g) => ({ level: g.level, done: isDone(me, g) }))} onPick={setLevel} />
         <ul className="ls-list">
           {all.filter((g) => g.level === level).map((g) => (
             <li key={g.id}>

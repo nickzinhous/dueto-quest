@@ -30,6 +30,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  // Where the server keeps the progress: a database, or only its own disk.
+  const [database, setDatabase] = useState('');
+  useEffect(() => { fetch('/api/health').then((r) => r.json()).then((d) => setDatabase(d?.database || 'off')).catch(() => setDatabase('')); }, []);
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
 
   const handleExportBackup = () => {
@@ -196,9 +199,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           <div className="card-subtle row-between settings-action-card" style={{ flexWrap: 'wrap', gap: 10 }}>
             <div>
-              <strong className="small">Backup da Sala (JSON)</strong>
+              <strong className="small">Seu progresso</strong>
               <div className="xs muted">
-                {backupMsg || 'Baixe ou restaure todo o progresso dos amigos (perfis, cards, Boss e histórico).'}
+                {backupMsg || (database === 'on' ? 'Salvo no banco de dados. Você também pode baixar uma cópia de tudo.' : database === 'error' ? 'O banco de dados não está respondendo. O site tenta de novo sozinho.' : 'Fica no servidor e neste navegador. Baixe uma cópia de vez em quando.')}
               </div>
             </div>
             <div className="row settings-action-btns" style={{ gap: 8 }}>

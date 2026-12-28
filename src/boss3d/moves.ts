@@ -34,23 +34,25 @@ const fall = (c: Ctx, angle: number) => { const d = up(c.dead, 0, 0.55); c.rot('
 function horse(c: Ctx, rears: boolean) {
   const { t, atk, act, hit } = c;
   const load = pulse(atk, 0, 0.24, 0.4);
-  const up_ = rears ? pulse(atk, 0.12, 0.42, 0.66) : 0;
-  const kick = rears ? 0 : pulse(atk, 0.3, 0.46, 0.8);
+  const buck = rears ? 0 : pulse(act, 0.25, 0.45, 0.62) + pulse(act, 0.6, 0.75, 0.92); // the mule kicks the air twice
+  const up_ = rears ? Math.max(pulse(atk, 0.12, 0.42, 0.66), pulse(act, 0.1, 0.42, 0.88) * 0.9) : 0;
+  const kick = rears ? 0 : pulse(atk, 0.3, 0.46, 0.8) + buck * 0.75;
   const spin = rears ? 0 : pulse(atk, 0.02, 0.3, 1);
   const toss = pulse(act, 0.05, 0.35, 0.95);
   const breath = sin(t * 1.5);
+  const sway = sin(t * 0.8);
   c.rot('root', 0, spin * (rears ? 0 : -1.35) + pulse(atk, 0, 0.4, 1) * (rears ? 0.55 : 0), 0);
-  c.move('root', 0, 0, (up_ + kick) * 6);
+  c.move('root', sway * 1.2, 0, (pulse(atk, 0.12, 0.42, 0.7) + pulse(atk, 0.3, 0.46, 0.8)) * 6);
   c.rot('body', 0, 0, -up_ * 0.52 + kick * 0.42 + breath * 0.008 - hit * 0.12 + up(c.dead, 0, 0.5) * 0.3);
   c.move('body', up_ * 12, breath * 0.4 + up_ * 5 + kick * 6 - up(c.dead, 0, 0.5) * 16, 0);
-  const paw = pulse((t / 5) % 1, 0.1, 0.18, 0.36) * (1 - Math.min(1, atk * 8));
+  const paw = pulse((t / 4) % 1, 0.1, 0.2, 0.45) * (1 - Math.min(1, atk * 8));
   const step = Math.abs(sin(t * 6)) * toss;
   const leg = (n: string, a: number, b: number, h: number) => { c.rot(`up${n}`, 0, 0, a); c.rot(`lo${n}`, 0, 0, b); c.rot(`ho${n}`, 0, 0, h); };
   leg('FL', -up_ * 0.75 - paw * 0.6 - step * 0.35 - kick * 0.42, up_ * (1.2 + sin(t * 16) * 0.35) + paw * (0.9 + sin(t * 14) * 0.3) + step * 0.7, up_ * 0.4 + paw * 0.4);
   leg('FR', -up_ * 0.45 - kick * 0.42 - toss * 0.1, up_ * (1.35 + cosine(t * 16) * 0.35) + toss * 0.1, up_ * 0.4);
   leg('BL', up_ * 0.62 + kick * 0.75 - load * 0.12, kick * -0.35 + load * 0.2, 0);
   leg('BR', up_ * 0.62 + kick * 0.95 - load * 0.12, kick * -0.5 + load * 0.2, 0);
-  wave(c, 'neck', 3, (i) => [sin(t * 0.9 - i * 0.5) * 0.04, sin(t * 0.7 - i * 0.4) * 0.07 + toss * sin(t * 8 - i * 0.6) * 0.07, breath * 0.025 - up_ * 0.05 + load * 0.12 - toss * 0.08 + sin(t * 0.6) * 0.03 - hit * 0.12]);
+  wave(c, 'neck', 3, (i) => [sin(t * 0.9 - i * 0.5) * 0.04, sin(t * 0.7 - i * 0.4) * 0.12 + toss * sin(t * 8 - i * 0.6) * 0.07, breath * 0.05 - up_ * 0.05 + load * 0.12 - toss * 0.08 + sin(t * 0.6) * 0.03 - hit * 0.12]);
   c.rot('head', sin(t * 0.8) * 0.05 + toss * sin(t * 8 - 2) * 0.16, sin(t * 0.7 - 1.4) * 0.16, up_ * 0.35 + load * 0.2 - toss * 0.12);
   c.rot('jaw', 0, 0, 0.04 + up_ * 0.4 + toss * 0.3 + hit * 0.3);
   wave(c, 'tail', 4, (i) => [sin(t * 1.9 - i * 0.7) * 0.16, 0, sin(t * 1.2 - i * 0.6) * 0.08 + (up_ + kick) * 0.12]);
@@ -82,9 +84,10 @@ export const MOVES: Record<string, (c: Ctx) => void> = {
     const back = pulse(atk, 0, 0.34, 0.5);
     const bite = pulse(atk, 0.38, 0.5, 0.95);
     const flare = pulse(act, 0.05, 0.4, 0.95);
+    const sweep = flare * sin(t * 7); // tosses its fire from side to side
     for (let i = 0; i < 9; i++) c.move(`coil${i}`, sin(t * 0.9 - i * 0.8) * 0.5, sin(t * 1.3 - i * 0.9) * 0.45 + flare * 0.3, 0);
-    wave(c, 'neck', 7, (i) => [sin(t * 1.1 - i * 0.8) * 0.07 - back * 0.16 + bite * 0.2 - hit * 0.12 - flare * 0.04 + dead * 0.2, sin(t * 0.8 - i * 0.9) * 0.1, sin(t * 0.95 - i * 0.95) * 0.12 + hit * 0.06], 2);
-    c.rot('head', back * 0.7 - bite * 0.75 + flare * 0.1 + sin(t * 1.1 - 4) * 0.08, sin(t * 0.8 - 3) * 0.22, -sin(t * 0.95 - 4) * 0.2);
+    wave(c, 'neck', 7, (i) => [sin(t * 1.1 - i * 0.8) * 0.07 - back * 0.16 + bite * 0.2 - hit * 0.12 - flare * 0.07 + dead * 0.2, sin(t * 0.8 - i * 0.9) * 0.1 + sweep * 0.09, sin(t * 0.95 - i * 0.95) * 0.12 + hit * 0.06 + sweep * 0.08], 2);
+    c.rot('head', back * 0.7 - bite * 0.75 + flare * 0.1 + sin(t * 1.1 - 4) * 0.08, sin(t * 0.8 - 3) * 0.22 + sweep * 0.2, -sin(t * 0.95 - 4) * 0.2 - sweep * 0.2);
     c.rot('jaw', 0.04 + pulse(atk, 0.2, 0.44, 0.56) * 0.85 + flare * 0.7 + hit * 0.3);
     const lick = Math.max(0, sin(t * 1.7)) ** 8;
     c.move('tongue', 0, 0, -9 + lick * 11 + flare * 6);
@@ -177,8 +180,9 @@ export const MOVES: Record<string, (c: Ctx) => void> = {
     const rise = pulse(atk, 0.05, 0.45, 0.95);
     const show = pulse(act, 0.05, 0.4, 0.95);
     const ha = Math.abs(sin(t * 12)) * show;
-    c.move('hips', sin(t * 1.3) * 2, 3 + hop * 5 + rise * 3, rise * 8);
-    c.rot('hips', 0.04 - hit * 0.3, sin(t * 0.8) * 0.3 + whirl, sin(t * 1.3) * 0.1);
+    const flip = up(act, 0.22, 0.72); // a somersault in the air
+    c.move('hips', sin(t * 1.3) * 2, 3 + hop * 5 + rise * 3 + sin(flip * Math.PI) * 26, rise * 8);
+    c.rot('hips', 0.04 - hit * 0.3 + flip * Math.PI * 2, sin(t * 0.8) * 0.3 + whirl, sin(t * 1.3) * 0.1);
     c.rot('legL', -0.18 - (1 - hop) * 0.34);
     c.rot('shinL', 0.24 + (1 - hop) * 0.6);
     c.rot('footL', -0.1 - (1 - hop) * 0.25 + hop * 0.35);
