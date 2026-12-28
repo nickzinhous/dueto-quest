@@ -146,7 +146,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <button type="button" className="dash-tile" onClick={() => onNavigate('boss')}>
             <img className="art" src={`/bosses/${bossMeta.def.artVariant}.webp`} alt="" />
             <strong>Boss Raid</strong>
-            <span>{isPt ? bossMeta.def.namePt : bossMeta.def.nameEn}</span>
+            <span>{(isPt ? bossMeta.def.namePt : bossMeta.def.nameEn).replace(/ \(.*\)/, '')}</span>
             <div className="bar" aria-label={`${bossHpPct}% HP`}><i style={{ width: `${bossHpPct}%`, background: '#ff6b6b' }} /></div>
           </button>
         </div>

@@ -33,6 +33,7 @@
   .bs-info { position: relative; left: 0; top: 0; width: auto; padding: 0 18px 16px; gap: 11px; } .bs-info .th-row .th-go { display: none; } .bs-page .bs::before { content: ''; position: absolute; z-index: 2; left: 0; right: 0; top: calc(min(88vw, 400px) - 90px); bottom: 0; background: linear-gradient(0deg, #0d1424 78%, transparent); pointer-events: none; }
   .bs-page .bs-says { position: relative; z-index: 3; } .bs-all { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
   .bs-page { padding-bottom: 84px; } .bs-dock { display: block; position: fixed; left: 0; right: 0; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); z-index: 44; padding: 12px 14px; background: linear-gradient(0deg, var(--bg) 70%, transparent); } .bs-dock .th-go { width: 100%; justify-content: center; min-height: 54px; }
+  .bs-page .bs-small .bs-says p { animation: bs-in .3s .65s ease-out both; } /* leaves the lunge in sight first */
   .bs-page .bs-small .bs { height: 190px; } .bs-page .bs-small .bs::before { display: none; } .bs-page .bs-small .bs-boss { height: 100%; top: 0; } .bs-page .bs-small .bs-says { position: absolute; } .bs-page .bs-small .bs-says p { padding: 40px 14px 10px; font-size: 15px; background: linear-gradient(0deg, #0b1120f5 25%, #0b1120b8 65%, transparent); }
 }
 @keyframes bs-pulse { 50% { opacity: .35; } }

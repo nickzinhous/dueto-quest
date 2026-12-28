@@ -67,10 +67,10 @@ export const MOVES: Record<string, (c: Ctx) => void> = {
     const bite = pulse(atk, 0.34, 0.52, 1);
     const roar = pulse(act, 0.05, 0.35, 0.95);
     const shake = sin(t * 26) * pulse(act, 0.25, 0.5, 0.85);
-    wave(c, 'neck', 7, (i) => [sin(t * 0.9 - i * 0.55) * 0.05 - back * 0.13 + bite * 0.27 - roar * 0.05 - hit * 0.13 + dead * 0.16, sin(t * 0.55 - i * 0.35) * 0.07 + shake * 0.05, sin(t * 0.7 - i * 0.6) * 0.055 + shake * 0.03 + hit * 0.05 * sin(i)], 1);
-    c.rot('head', sin(t * 0.9 - 2.6) * 0.09 + back * 0.55 - bite * 1.05 + roar * 0.12 - hit * 0.3, sin(t * 0.55 - 2.4) * 0.26 + shake * 0.4, sin(t * 0.8) * 0.06);
-    c.rot('jaw', 0.02 + sin(t * 1.4) * 0.05 + pulse(atk, 0.1, 0.42, 0.56) * 0.6 + roar * 0.5 + hit * 0.3);
-    c.move('root', 0, sin(t * 1.1) * 0.9 - up(dead, 0, 0.8) * 26, bite * 6);
+    wave(c, 'neck', 7, (i) => [sin(t * 0.9 - i * 0.55) * 0.05 - back * 0.15 + bite * 0.17 - roar * 0.05 - hit * 0.13 + dead * 0.16, sin(t * 0.55 - i * 0.35) * 0.07 + shake * 0.05, sin(t * 0.7 - i * 0.6) * 0.055 + shake * 0.03 + hit * 0.05 * sin(i)], 1);
+    c.rot('head', sin(t * 0.9 - 2.6) * 0.09 + back * 0.6 - bite * 0.85 + roar * 0.12 - hit * 0.3, sin(t * 0.55 - 2.4) * 0.26 + shake * 0.4, sin(t * 0.8) * 0.06);
+    c.rot('jaw', 0.02 + sin(t * 1.4) * 0.05 + pulse(atk, 0.1, 0.42, 0.66) * 0.75 + roar * 0.5 + hit * 0.3);
+    c.move('root', 0, sin(t * 1.1) * 0.9 - up(dead, 0, 0.8) * 26, bite * 15);
     c.move('hump', 0, sin(t * 1.1 - 1.2) * 2.4, 0);
     c.move('tail', 0, sin(t * 0.8 - 2) * 2 + roar * 5, 0);
     wave(c, 'tl', 3, (i) => [0, 0, sin(t * 1.7 - i * 0.7) * 0.17 + roar * sin(t * 12 - i) * 0.12]);
